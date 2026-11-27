@@ -16,6 +16,17 @@ import type { Finding } from "../api/client";
  * that there is anything to hover over in the first place. A click is the
  * obvious gesture for "tell me more", so that is the gesture.
  */
+/**
+ * A faint background for a row that has findings, in the mark's colour.
+ *
+ * The mark alone is a single glyph in a long table; scrolling past thirty
+ * oddziały, the eye catches a tinted row long before it finds a small cross.
+ */
+export function findingTint(findings: Finding[]): string {
+  if (findings.length === 0) return "";
+  return findings.some((f) => f.severity === "Blocking") ? "bg-danger-50" : "bg-warning-50";
+}
+
 export function FindingMark({ findings }: { findings: Finding[] }) {
   const [open, setOpen] = useState(false);
   const holder = useRef<HTMLSpanElement>(null);

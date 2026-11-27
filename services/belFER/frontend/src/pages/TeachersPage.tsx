@@ -3,7 +3,7 @@ import { AlertBanner, DataCard } from "@delfin/ui";
 import { rowKey, useSchool } from "../hooks/useSchool";
 import { useConfirm } from "../hooks/useConfirm";
 import { useFindings } from "../hooks/useFindings";
-import { FindingMark } from "../components/FindingMark";
+import { FindingMark, findingTint } from "../components/FindingMark";
 import { NoSchool } from "../components/NoSchool";
 import {
   api,
@@ -307,7 +307,7 @@ function TeacherRow(props: {
 
   return (
     <>
-      <tr className="border-t border-neutral-200">
+      <tr className={`border-t border-neutral-200 ${findingTint(props.findings)}`}>
         <td className="py-2 align-middle">
           <FindingMark findings={props.findings} />
         </td>

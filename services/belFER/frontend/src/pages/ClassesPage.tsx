@@ -3,7 +3,7 @@ import { AlertBanner, DataCard } from "@delfin/ui";
 import { rowKey, useSchool } from "../hooks/useSchool";
 import { useConfirm } from "../hooks/useConfirm";
 import { useFindings } from "../hooks/useFindings";
-import { FindingMark } from "../components/FindingMark";
+import { FindingMark, findingTint } from "../components/FindingMark";
 import { NoSchool } from "../components/NoSchool";
 import {
   api,
@@ -129,6 +129,7 @@ export function ClassesPage() {
           <table className="w-full text-left text-sm">
             <thead className="text-neutral-500">
               <tr>
+                <th className="w-5 pb-2" />
                 <th className="w-28 pb-2">Oddział</th>
                 <th className="pb-2">Profil</th>
                 <th className="pb-2">Wychowawca</th>
@@ -194,7 +195,7 @@ function ClassYear(props: {
           count saves scrolling a block to find out how long it is. */}
       <tr>
         <td
-          colSpan={7 + props.optional.length}
+          colSpan={8 + props.optional.length}
           className="bg-neutral-100 px-2 py-1.5 text-xs font-semibold uppercase tracking-wide text-neutral-500"
         >
           Rocznik {props.year}
@@ -255,7 +256,13 @@ function ClassRow(props: {
   const num = (value: string): number | null => (value === "" ? null : Number(value));
 
   return (
-    <tr className="border-t border-neutral-200">
+    <tr className={`border-t border-neutral-200 ${findingTint(props.findings)}`}>
+      {/* The mark has a column of its own, as on the teachers page. Beside
+          the letter it was pushed out of its cell and drawn over the start of
+          the profile. */}
+      <td className="py-2 align-middle">
+        <FindingMark findings={props.findings} />
+      </td>
       {/* "1A" is one name, so the year and the letter sit on one line. They
           used to be inline content in a cell with no width of its own, and
           with five full-width inputs competing for the table the column was
@@ -263,12 +270,13 @@ function ClassRow(props: {
       <td className="py-2 pr-2">
         <div className="flex items-center gap-1 whitespace-nowrap">
           <span className="font-medium text-neutral-700">{draft.year}</span>
+          {/* Not `field`: its w-full beats w-14 whatever order they are
+              written in, and the box filled the whole column. */}
           <input
-            className={`${field} w-14 shrink-0`}
+            className="w-14 shrink-0 rounded border border-neutral-300 px-2 py-1"
             value={draft.letter}
             onChange={(e) => setDraft({ ...draft, letter: e.target.value })}
           />
-          <FindingMark findings={props.findings} />
         </div>
       </td>
       <td className="py-2 pr-2">
