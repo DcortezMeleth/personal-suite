@@ -101,6 +101,11 @@ From ROADMAP "Open work", in its order:
    keeps the exact CP-SAT formulation of S5, and G9 lists what it lacked.
 2. **Optional experiment:** teacher free periods at most 1 a week, to find
    where the limit is. Not to be adopted without asking the school.
+3. **The laptop as an extra worker** (added 2026-12-14). If generation on the
+   home lab's N150 is too slow, a worker on the laptop pulls seeds from the
+   server and joins the race; the server never has to find it. Proposed in
+   [ADR 0007](decisions/0007-remote-workers-pull-seeds-into-the-race.md).
+   Measure the home lab first.
 
 ## 5. Infrastructure
 
