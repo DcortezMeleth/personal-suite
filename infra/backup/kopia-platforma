@@ -1,0 +1,31 @@
+#!/bin/sh
+# Installed on VM 100 "serwer-domowy" as /usr/local/sbin/kopia-platforma, run
+# nightly by kopia-platforma.timer.
+#
+# Copies the platforma database (delFIN + belFER) onto Dysk Bartka. Pulled
+# from here rather than pushed from platforma, so platforma never gets write
+# access to this disk — the only copy of its owner's files. Its key on
+# platforma can produce a dump and nothing else.
+#
+# The folder is root-only: the dumps hold finances and pupils' data, and
+# everyone with the "dom" share password can read the rest of the disk.
+set -eu
+DEST=/srv/dysk-bartka/Kopie/platforma
+KEEP=7
+
+# Never write into the bare mountpoint: if the disk is missing, fail loudly.
+mountpoint -q /srv/dysk-bartka || { echo "Dysk Bartka is not mounted" >&2; exit 1; }
+mkdir -p "$DEST"
+chown root:root "$DEST" /srv/dysk-bartka/Kopie
+chmod 700 "$DEST"
+
+f="$DEST/platforma-$(date +%F).dump"
+ssh -i /root/.ssh/kopia_platforma -o BatchMode=yes -o IdentitiesOnly=yes \
+    kopia@10.10.10.11 > "$f.tmp"
+if [ "$(head -c 5 "$f.tmp")" != "PGDMP" ]; then
+  rm -f "$f.tmp"; echo "what came back is not a pg_dump archive" >&2; exit 1
+fi
+chmod 600 "$f.tmp" && mv "$f.tmp" "$f"
+echo "saved $f ($(du -h "$f" | cut -f1))"
+
+ls -1t "$DEST"/platforma-*.dump | tail -n +$((KEEP + 1)) | xargs -r rm --

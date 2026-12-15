@@ -1,0 +1,12 @@
+#!/bin/sh
+# Installed on VM 101 "platforma" as /usr/local/bin/pg-dump-platforma.
+#
+# The only thing user "kopia" may run there: the forced command of the SSH key
+# serwer-domowy (VM 100) uses for its nightly backup, via a sudoers rule for
+# exactly this file. Writes a custom-format dump of the whole "delfin"
+# database — both schemas, delfin and belfer — to stdout. Nothing is kept on
+# this machine.
+set -eu
+cd /home/claude/platforma
+exec docker compose -f docker-compose.yml -f docker-compose.homelab.yml \
+  exec -T postgres pg_dump -U delfin -Fc delfin

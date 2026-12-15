@@ -1,0 +1,9 @@
+# Installed on VM 100 "serwer-domowy" in /etc/systemd/system/.
+[Unit]
+Description=Copy the platforma database (delFIN + belFER) onto Dysk Bartka
+After=network-online.target srv-dysk\x2dbartka.mount
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/kopia-platforma
