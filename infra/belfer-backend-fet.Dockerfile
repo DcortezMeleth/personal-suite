@@ -16,19 +16,48 @@
 #
 # and compose knows the second depends on the first having happened.
 #
-# The base is eclipse-temurin:25-jre-noble, so this is Ubuntu's FET — 6.8.5
-# rather than the 7.0.8 Debian ships. That difference is recorded rather than
-# papered over: see services/belFER/fet/Dockerfile, which is built from the
-# same archive for the same reason, so that a laptop and the home lab run the
-# same engine. FET warns that the file declares a newer format and carries on;
-# it lays this school out completely, and ADR 0004's whole arrangement is that
-# we check what comes back against our own rules rather than trusting it.
+# FET is compiled from upstream source, pinned by version and checksum, with
+# exactly the recipe in services/belFER/fet/Dockerfile — the image a laptop
+# runs — so that a laptop and the home lab run the same engine. Keep the two
+# in step: same FET_VERSION, same FET_SHA256, same build lines. Ubuntu's own
+# package is 6.8.5, which cannot say "begins or ends the students' day", and
+# the exporter now does (docs/RULES.md G1).
+#
+# The build stage is Ubuntu Noble, the same archive eclipse-temurin:25-jre-noble
+# draws from, so the binary links against the QtCore the final image installs.
+# Under compose it builds for linux/amd64 like everything else here; on an
+# arm64 laptop that compile runs emulated and takes a while, once.
+FROM ubuntu:24.04 AS fet
+
+ARG FET_VERSION=7.12.1
+ARG FET_SHA256=6a4305d5dda5efecde920fafc7c6b51d80ce47966b9e8e60bb76078da0bd4246
+
+RUN apt-get update \
+ && apt-get install --no-install-recommends -y \
+      build-essential ca-certificates curl xz-utils qt6-base-dev qmake6 \
+ && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /src
+# FET moves a release to download/old/ once a newer one is out, so the pinned
+# version is looked for in both places; the checksum below decides either way.
+RUN (curl -fsSL -o fet.tar.xz "https://lalescu.ro/liviu/fet/download/fet-${FET_VERSION}.tar.xz" \
+     || curl -fsSL -o fet.tar.xz "https://lalescu.ro/liviu/fet/download/old/fet-${FET_VERSION}.tar.xz") \
+ && echo "${FET_SHA256}  fet.tar.xz" | sha256sum -c - \
+ && tar -xJf fet.tar.xz
+
+WORKDIR /src/fet-${FET_VERSION}/src
+RUN qmake6 src-cl.pro \
+ && make -j"$(nproc)" \
+ && strip ../fet-cl \
+ && cp ../fet-cl /fet-cl
+
 FROM belfer-backend:local
 
 USER root
 RUN apt-get update \
- && apt-get install --no-install-recommends -y fet \
+ && apt-get install --no-install-recommends -y libqt6core6t64 \
  && rm -rf /var/lib/apt/lists/*
+COPY --from=fet /fet-cl /usr/bin/fet-cl
 
 # Somewhere writable for the file FET is given and the directory it answers
 # in. Not the default under $HOME: a container's home is an accident of the

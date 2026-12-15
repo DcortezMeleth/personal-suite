@@ -109,11 +109,10 @@ From ROADMAP "Open work", in its order:
 
 ## 5. Infrastructure
 
-1. **Home-lab image.** `infra/belfer-backend-fet.Dockerfile` (uncommitted)
-   cannot compile FET 7 for amd64 on the arm64 laptop. Build natively on an
-   x86-64 host, or use upstream's prebuilt binary. **Do not redeploy the home
-   lab until this is settled:** the image there has FET 6.8.5, which cannot
-   read today's files.
+1. ~~**Home-lab image.** `infra/belfer-backend-fet.Dockerfile` cannot compile
+   FET 7 for amd64 on the arm64 laptop.~~ Settled 2026-12-15: the FET layer
+   is now built on the home lab itself (VM 101 "platforma", x86-64), where it
+   compiles natively; FET 7.12.1 runs there. `infra/deploy-homelab.sh`.
 2. ~~**The local server on 8081** runs code from 2026-11-01.~~ Restarted on
    2026-11-22 with current code; log in `~/.belfer/server.log`.
 3. ~~**Frontend production build in this shell.**~~ Solved 2026-11-22: the
