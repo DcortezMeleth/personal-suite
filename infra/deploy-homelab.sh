@@ -1,0 +1,128 @@
+#!/usr/bin/env bash
+# Deploy delFIN and belFER to the home lab: VM 101 "platforma" on pve01.
+#
+#   infra/deploy-homelab.sh            build, ship, (re)start everything
+#   infra/deploy-homelab.sh --no-build ship and restart what was built last
+#
+# Needs the `platforma` SSH alias (ProxyJump through pve01). Nothing here
+# needs Docker on the laptop: Bazel writes each image as a tarball and the
+# VM's Docker loads it.
+#
+# The images Bazel builds are linux/amd64 already. The one step Bazel cannot
+# do — compiling FET into the belFER backend image — runs on the VM, which is
+# an x86-64 machine, so it compiles natively instead of under emulation.
+#
+# The VM keeps its own infra/.env (the Postgres password). It is created on
+# the first deploy from a random value, readable only by its owner, and never
+# printed or copied back.
+
+set -euo pipefail
+
+HOST=platforma
+REMOTE_DIR=platforma          # under the remote user's home
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+cd "$ROOT"
+
+IMAGES=(
+  //services/delFIN/backend:server_image_load
+  //services/delFIN/frontend:frontend_image_load
+  //services/belFER/backend:server_image_load
+  //services/belFER/frontend:frontend_image_load
+)
+
+COMPOSE="docker compose -f docker-compose.yml -f docker-compose.homelab.yml"
+
+say() { printf '\n== %s\n' "$*"; }
+
+if [[ "${1:-}" != "--no-build" ]]; then
+  say "Building images"
+  bazel build --output_groups=+tarball "${IMAGES[@]}"
+fi
+
+# Images go over in short bursts rather than one stream. pve01 reaches the
+# house over Wi-Fi, and on 2026-12-14 every transfer that lasted more than a
+# couple of minutes took it off the network — uncapped, at 3 MB/s and at
+# 1 MB/s alike — and the printer and shares with it, while 100 MB sent in a
+# few seconds went through untouched. So each image is cut into pieces sent
+# one at a time, with a pause after each until pve01 answers again.
+# (rsync's resume did not help: macOS's openrsync starts a new temporary file
+# on every attempt.) An image the VM already holds, by checksum, is skipped.
+PIECE=25m
+PVE01=192.168.0.183
+
+wait_for_pve01() {
+  local ok=0
+  until (( ok >= 3 )); do
+    if ping -c 1 -W 2000 "$PVE01" >/dev/null 2>&1; then ok=$((ok + 1)); else ok=0; sleep 5; fi
+  done
+}
+
+ship() {  # ship <local tarball> <name on the VM>
+  local tarball="$1" dest="$2" sum remote parts p attempt
+  sum="$(shasum -a 256 "$tarball" | cut -d' ' -f1)"
+  remote="$(ssh "$HOST" "sha256sum $REMOTE_DIR/images/$dest 2>/dev/null | cut -d' ' -f1" || true)"
+  if [[ "$sum" == "$remote" ]]; then echo "  $dest unchanged"; return; fi
+
+  parts="$(mktemp -d)"
+  split -b "$PIECE" "$tarball" "$parts/part."
+  ssh "$HOST" "rm -rf $REMOTE_DIR/images/parts && mkdir -p $REMOTE_DIR/images/parts"
+  for p in "$parts"/part.*; do
+    for attempt in 1 2 3 4 5 6 7 8; do
+      scp -q -o ConnectTimeout=20 "$p" "$HOST:$REMOTE_DIR/images/parts/" && break
+      [[ $attempt == 8 ]] && { echo "giving up on $dest" >&2; rm -rf "$parts"; exit 1; }
+      echo "  piece $(basename "$p") broke, retrying" >&2
+      sleep 10; wait_for_pve01
+    done
+    sleep 10; wait_for_pve01
+  done
+  rm -rf "$parts"
+  ssh "$HOST" "cd $REMOTE_DIR/images && cat parts/part.* > $dest.new \
+    && [ \"\$(sha256sum $dest.new | cut -d' ' -f1)\" = $sum ] \
+    && mv $dest.new $dest && rm -rf parts" \
+    || { echo "$dest arrived damaged" >&2; exit 1; }
+  echo "  $dest"
+}
+
+say "Copying images to $HOST"
+ssh "$HOST" "mkdir -p $REMOTE_DIR/images"
+loads=()
+for target in "${IMAGES[@]}"; do
+  pkg="${target#//}"; pkg="${pkg%%:*}"; name="${target##*:}"
+  tarball="bazel-bin/$pkg/$name/tarball.tar"
+  [[ -f "$tarball" ]] || { echo "missing $tarball — run without --no-build" >&2; exit 1; }
+  dest="$(echo "$pkg" | tr / _).tar"
+  ship "$tarball" "$dest"
+  loads+=("docker load -q -i images/$dest")
+done
+
+say "Loading images on $HOST"
+ssh "$HOST" "cd $REMOTE_DIR && $(IFS=';'; echo "${loads[*]}")"
+
+say "Copying compose files"
+ssh "$HOST" "mkdir -p $REMOTE_DIR"
+scp -q infra/docker-compose.yml infra/docker-compose.homelab.yml \
+       infra/belfer-backend-fet.Dockerfile "$HOST:$REMOTE_DIR/"
+
+say "Ensuring $REMOTE_DIR/.env exists"
+ssh "$HOST" "cd $REMOTE_DIR && if [ ! -f .env ]; then
+  umask 077
+  printf 'POSTGRES_DB=delfin\nPOSTGRES_USER=delfin\nPOSTGRES_PASSWORD=%s\n' \
+    \"\$(head -c 24 /dev/urandom | base64 | tr -d '/+=')\" > .env
+  echo created
+else
+  echo kept
+fi"
+
+say "Building the belFER backend's FET layer on $HOST"
+ssh "$HOST" "cd $REMOTE_DIR && $COMPOSE build belfer-backend"
+
+say "Starting"
+ssh "$HOST" "cd $REMOTE_DIR && $COMPOSE up -d --remove-orphans"
+
+say "Waiting for both apps"
+for port in 9300 9301; do
+  ssh "$HOST" "curl -sf --retry 40 --retry-delay 3 --retry-all-errors \
+    http://localhost:$port/health" && echo "  :$port ok"
+done
+
+ssh "$HOST" "cd $REMOTE_DIR && $COMPOSE ps --format 'table {{.Service}}\t{{.Status}}'"

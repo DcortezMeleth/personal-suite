@@ -1,0 +1,40 @@
+# The home-lab variant of docker-compose.yml, layered on top of it:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.homelab.yml up -d
+#
+# It runs in VM 101 "platforma" (10.10.10.11) on pve01, behind pve01's NAT.
+# infra/deploy-homelab.sh puts it there; the home network reaches it through
+# port forwards on pve01 (see the Homelab Overview note).
+#
+# Only the two frontends are published. Each one's nginx forwards /api to its
+# own backend over the compose network, so Postgres and the backends need no
+# port of their own — publishing them would only make the database and an API
+# without a login reachable from the rest of the house.
+
+services:
+  postgres:
+    ports: !reset []
+    restart: unless-stopped
+
+  backend:
+    ports: !reset []
+    restart: unless-stopped
+
+  frontend:
+    ports: !override
+      - "9300:80"
+    restart: unless-stopped
+
+  belfer-backend:
+    ports: !reset []
+    restart: unless-stopped
+    environment:
+      # pve01 has four cores (Intel N150) and the VM gets all four; three
+      # searches leave one for Postgres, the JVMs and the household services
+      # in VM 100. Each search is a whole single-threaded FET (ADR 0006).
+      BELFER_FET_WORKERS: "3"
+
+  belfer-frontend:
+    ports: !override
+      - "9301:80"
+    restart: unless-stopped
