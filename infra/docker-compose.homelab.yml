@@ -11,6 +11,17 @@
 # port of their own — publishing them would only make the database and an API
 # without a login reachable from the rest of the house.
 
+# Fixed addresses for the backends. Each frontend's nginx looks its backend up
+# once, at start-up, and keeps that address. Docker hands addresses out again
+# when containers restart, so a restarted backend can come back elsewhere —
+# on 2026-12-15 the two swapped, and delFIN's nginx was left calling belFER's
+# backend. With fixed addresses the one nginx remembered stays right.
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.30.10.0/24
+
 services:
   postgres:
     ports: !reset []
@@ -19,6 +30,9 @@ services:
   backend:
     ports: !reset []
     restart: unless-stopped
+    networks:
+      default:
+        ipv4_address: 172.30.10.10
 
   frontend:
     ports: !override
@@ -28,6 +42,9 @@ services:
   belfer-backend:
     ports: !reset []
     restart: unless-stopped
+    networks:
+      default:
+        ipv4_address: 172.30.10.11
     environment:
       # pve01 has four cores (Intel N150) and the VM gets all four; three
       # searches leave one for Postgres, the JVMs and the household services
