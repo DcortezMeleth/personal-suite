@@ -8,8 +8,8 @@ server {
     index index.html;
 
     # belFER's backend mounts /api itself, so the prefix is passed through
-    # rather than stripped. delFIN's config does the opposite — its backend
-    # serves the routes at the root — which is why the two cannot share a file.
+    # rather than stripped. delFIN's does too; the two files differ in the
+    # backend's address and in the limits below.
     location /api/ {
         proxy_pass ${BELFER_BACKEND};
 
