@@ -38,7 +38,10 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /src
-RUN curl -fsSL -o fet.tar.xz "https://lalescu.ro/liviu/fet/download/fet-${FET_VERSION}.tar.xz" \
+# FET moves a release to download/old/ once a newer one is out, so the pinned
+# version is looked for in both places; the checksum below decides either way.
+RUN (curl -fsSL -o fet.tar.xz "https://lalescu.ro/liviu/fet/download/fet-${FET_VERSION}.tar.xz" \
+     || curl -fsSL -o fet.tar.xz "https://lalescu.ro/liviu/fet/download/old/fet-${FET_VERSION}.tar.xz") \
  && echo "${FET_SHA256}  fet.tar.xz" | sha256sum -c - \
  && tar -xJf fet.tar.xz
 
