@@ -327,9 +327,12 @@ export function TuitionPage() {
     (p) => p.kind === null || (p.kind === "MIXED" && p.half === null && p.classSplit),
   ).length;
 
+  // Hours, as the banner says: a lesson of 1, 1, 2 without a teacher is four
+  // hours nobody's week is blocked for, not one.
   const withoutTeacher = tuition.byClass
     .flatMap((p) => p.lessons)
-    .filter((l) => l.teacher === null).length;
+    .filter((l) => l.teacher === null)
+    .reduce((sum, l) => sum + l.hours, 0);
 
   return (
     <div className="space-y-4">
