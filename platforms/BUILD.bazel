@@ -1,3 +1,5 @@
+load("@rules_java//java:defs.bzl", "java_runtime")
+
 # Target platform for container images (Proxmox + GitHub Actions runners are
 # both linux/amd64). Only used explicitly when building image targets — day to
 # day `bazel build`/`test` still targets the host platform, unaffected.
@@ -6,6 +8,8 @@ platform(
     constraint_values = [
         "@platforms//os:linux",
         "@platforms//cpu:x86_64",
+        # Java from the base image, not from the runfiles (see below).
+        ":java_from_image",
     ],
     visibility = ["//visibility:public"],
 )
@@ -20,4 +24,39 @@ platform(
         "@platforms//cpu:arm64",
     ],
     visibility = ["//visibility:public"],
+)
+
+# ── The Java a container image runs on ──────────────────────────────────────
+#
+# A java_binary carries the JDK it runs on in its runfiles. For the images
+# that was Bazel's remotejdk25, a full 300 MB JDK, put on top of
+# eclipse-temurin's JRE, which already sat unused in /opt/java/openjdk: two
+# Javas in every backend image. Images built for linux_amd64 now run on the
+# Temurin the base image provides, so the runfiles carry no JDK at all.
+#
+# Scoped by a constraint that only linux_amd64 has, so builds and tests on a
+# laptop still run on the hermetic JDK. Registered in MODULE.bazel ahead of
+# rules_java's toolchains, which is what makes it win for that platform.
+
+constraint_setting(name = "java_runtime_source")
+
+constraint_value(
+    name = "java_from_image",
+    constraint_setting = ":java_runtime_source",
+)
+
+java_runtime(
+    name = "temurin_in_image",
+    # Where eclipse-temurin puts it. An absolute path: nothing of it is in
+    # the runfiles, and the launcher runs $java_home/bin/java.
+    java_home = "/opt/java/openjdk",
+    # Must match the image's major version (MODULE.bazel, temurin_jre).
+    version = 25,
+)
+
+toolchain(
+    name = "temurin_in_image_toolchain",
+    target_compatible_with = [":java_from_image"],
+    toolchain = ":temurin_in_image",
+    toolchain_type = "@bazel_tools//tools/jdk:runtime_toolchain_type",
 )

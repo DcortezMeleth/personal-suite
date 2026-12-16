@@ -15,6 +15,12 @@ bazel_dep(name = "platforms", version = "1.1.0")
 # written in Java. 9.3.0 is the version rules_scala and rules_jvm_external
 # already resolve to, so this pins what is in the graph rather than adding to it.
 bazel_dep(name = "rules_java", version = "9.9.0")
+
+# Container images run on the Temurin in their base image instead of carrying
+# a second JDK in their runfiles (platforms/BUILD.bazel). Only platforms with
+# //platforms:java_from_image pick it; everything else gets rules_java's.
+register_toolchains("//platforms:temurin_in_image_toolchain")
+
 bazel_dep(name = "rules_scala", version = "7.4.1")
 bazel_dep(name = "rules_jvm_external", version = "7.2")
 
@@ -131,11 +137,15 @@ bazel_dep(name = "rules_oci", version = "2.3.5")
 bazel_dep(name = "aspect_bazel_lib", version = "2.22.5")
 
 oci = use_extension("@rules_oci//oci:extensions.bzl", "oci")
+# The Java every backend image runs on (platforms/BUILD.bazel), and the base of
+# the runtime stage in infra/belfer-backend-fet.Dockerfile, which must stay the
+# same image: change the digest in both places together. Pinned rather than
+# followed by tag, so that what runs only changes when this line does. This is
+# eclipse-temurin:25-jre-noble for linux/amd64 (JDK 25.0.5.1+2) as first pulled.
 oci.pull(
     name = "temurin_jre",
     image = "eclipse-temurin",
-    tag = "25-jre-noble",
-    platforms = ["linux/amd64"],
+    digest = "sha256:334f294a3edd3fc7c2a7b12ed0f4b3f43c2e9bd39de2867996b4ae6a652721bf",
 )
 
 # Both architectures, unlike the JRE below. The services ship linux/amd64 for
@@ -155,7 +165,6 @@ oci.pull(
 use_repo(
     oci,
     "temurin_jre",
-    "temurin_jre_linux_amd64",
     "nginx_base",
     "nginx_base_linux_amd64",
     "nginx_base_linux_arm64_v8",

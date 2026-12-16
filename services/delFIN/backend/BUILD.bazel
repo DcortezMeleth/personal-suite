@@ -76,8 +76,9 @@ scala_binary(
 # same way they'd appear under bazel-bin. No deploy jar needed.
 #
 # `:server` itself is built for whatever platform you're on (e.g. darwin/arm64
-# on a Mac) — its embedded JDK would be a macOS binary, useless inside a Linux
-# container. `platform_transition_filegroup` cross-builds just this target for
+# on a Mac) — its launcher would be set up for a macOS JDK, useless inside a
+# Linux container. Built for //platforms:linux_amd64 it runs the base image's
+# own Temurin instead, and the runfiles carry no JDK (platforms/BUILD.bazel). `platform_transition_filegroup` cross-builds just this target for
 # linux/amd64 (matching Proxmox and GitHub Actions runners) without needing a
 # global `--platforms` flag, which would also force host-side build/run tooling
 # (e.g. the `tar`/`docker load` step below) onto the wrong platform to execute.
@@ -104,7 +105,7 @@ oci_image(
     # but pkg_tar's include_runfiles names it after the jar, not the launcher
     # (`server.jar.runfiles`, not `server.runfiles`) — set it explicitly rather
     # than relying on the script's fragile self-detection. Both vars are needed:
-    # JAVA_RUNFILES builds the classpath, TEST_SRCDIR locates the JVM binary —
+    # JAVA_RUNFILES builds the classpath, TEST_SRCDIR locates the wrapper that starts the JVM —
     # and TEST_SRCDIR is normally only derived FROM JAVA_RUNFILES inside the
     # auto-detect block, which presetting JAVA_RUNFILES skips entirely.
     env = {

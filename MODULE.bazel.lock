@@ -420,7 +420,7 @@
     "@@rules_oci+//oci:extensions.bzl%oci": {
       "general": {
         "bzlTransitiveDigest": "lelyH+ipPCv8jwxYCLAC/eiW4Ml3DDaIwwAOjNQh2Ag=",
-        "usagesDigest": "YzkPJkBffEzT+gXUM87WcRC7+m3uKRRmHSmRk4XwnrI=",
+        "usagesDigest": "T6cxWbBIQ/yMSAw5WpNVnUljt/gzLO1f+KkrVkkFvWw=",
         "recordedInputs": [
           "REPO_MAPPING:aspect_bazel_lib+,bazel_lib bazel_lib+",
           "REPO_MAPPING:aspect_bazel_lib+,bazel_tools bazel_tools",
@@ -436,16 +436,15 @@
           "REPO_MAPPING:rules_oci+,tar.bzl tar.bzl+"
         ],
         "generatedRepoSpecs": {
-          "temurin_jre_linux_amd64": {
+          "temurin_jre_single": {
             "repoRuleId": "@@rules_oci+//oci/private:pull.bzl%oci_pull",
             "attributes": {
               "www_authenticate_challenges": {},
               "scheme": "https",
               "registry": "index.docker.io",
               "repository": "library/eclipse-temurin",
-              "identifier": "25-jre-noble",
-              "platform": "linux/amd64",
-              "target_name": "temurin_jre_linux_amd64",
+              "identifier": "sha256:334f294a3edd3fc7c2a7b12ed0f4b3f43c2e9bd39de2867996b4ae6a652721bf",
+              "target_name": "temurin_jre_single",
               "bazel_tags": []
             }
           },
@@ -457,10 +456,8 @@
               "scheme": "https",
               "registry": "index.docker.io",
               "repository": "library/eclipse-temurin",
-              "identifier": "25-jre-noble",
-              "platforms": {
-                "@@platforms//cpu:x86_64": "@temurin_jre_linux_amd64"
-              },
+              "identifier": "sha256:334f294a3edd3fc7c2a7b12ed0f4b3f43c2e9bd39de2867996b4ae6a652721bf",
+              "platform": "@@rules_oci+//oci:temurin_jre_single",
               "bzlmod_repository": "temurin_jre",
               "reproducible": true
             }
@@ -625,7 +622,6 @@
         "moduleExtensionMetadata": {
           "explicitRootModuleDirectDeps": [
             "temurin_jre",
-            "temurin_jre_linux_amd64",
             "nginx_base",
             "nginx_base_linux_amd64",
             "nginx_base_linux_arm64_v8"
