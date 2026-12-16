@@ -27,7 +27,14 @@
 # FET is AGPL v3. This image is built locally and not published; publishing it
 # would mean offering FET's source alongside, which is a link rather than a
 # difficulty, but it is a thing to do knowingly.
-FROM ubuntu:24.04 AS build
+# Pinned by digest, not only by tag. ubuntu:24.04 is re-published every few
+# weeks, and a new digest under the same tag throws away the build cache:
+# the home lab then recompiled FET, about ten minutes, on a deploy that
+# changed nothing in it (2026-12-16). To move to a newer Noble, replace the
+# digest with the one `docker buildx imagetools inspect ubuntu:24.04` shows,
+# in services/belFER/fet/Dockerfile and infra/belfer-backend-fet.Dockerfile
+# together.
+FROM ubuntu:24.04@sha256:b70dd3c4c01054b2d52f59986b17a9b070612a0a8eee1bc8a8dde885bd120e18 AS build
 
 ARG FET_VERSION=7.12.1
 ARG FET_SHA256=6a4305d5dda5efecde920fafc7c6b51d80ce47966b9e8e60bb76078da0bd4246
@@ -51,7 +58,7 @@ RUN qmake6 src-cl.pro \
  && strip ../fet-cl \
  && cp ../fet-cl /fet-cl
 
-FROM ubuntu:24.04
+FROM ubuntu:24.04@sha256:b70dd3c4c01054b2d52f59986b17a9b070612a0a8eee1bc8a8dde885bd120e18
 
 RUN apt-get update \
  && apt-get install --no-install-recommends -y libqt6core6t64 \
