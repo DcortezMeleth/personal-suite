@@ -39,12 +39,13 @@ if [[ "${1:-}" != "--no-build" ]]; then
   bazel build --output_groups=+tarball "${IMAGES[@]}"
 fi
 
-# Images go over in short bursts rather than one stream. pve01 reaches the
-# house over Wi-Fi, and on 2026-12-14 every transfer that lasted more than a
-# couple of minutes took it off the network — uncapped, at 3 MB/s and at
-# 1 MB/s alike — and the printer and shares with it, while 100 MB sent in a
-# few seconds went through untouched. So each image is cut into pieces sent
-# one at a time, with a pause after each until pve01 answers again.
+# Images go over in pieces, one at a time, so that a broken transfer costs one
+# piece rather than the whole image. pve01 reaches the house over Wi-Fi, and
+# on 2026-12-14 every transfer that lasted more than a couple of minutes took
+# it off the network, the printer and shares with it. Until 2026-12-16 each
+# piece was followed by a pause until pve01 answered again. The cause was the
+# Wi-Fi card's power saving; with it off, 250 MB went over in one stream
+# without a drop, so the pause now comes only after a piece that broke.
 # (rsync's resume did not help: macOS's openrsync starts a new temporary file
 # on every attempt.) An image the VM already holds, by checksum, is skipped.
 PIECE=25m
@@ -73,7 +74,6 @@ ship() {  # ship <local tarball> <name on the VM>
       echo "  piece $(basename "$p") broke, retrying" >&2
       sleep 10; wait_for_pve01
     done
-    sleep 10; wait_for_pve01
   done
   rm -rf "$parts"
   ssh "$HOST" "cd $REMOTE_DIR/images && cat parts/part.* > $dest.new \
