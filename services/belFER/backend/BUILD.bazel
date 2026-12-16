@@ -90,17 +90,21 @@ scala_binary(
 # Mirrors the delFIN backend's packaging, including two workarounds that are
 # not obvious and should not be "simplified" away:
 #
-#  * platform_transition_filegroup cross-builds :server for linux/amd64. The
-#    binary embeds a JDK, so a host build on darwin/arm64 would ship a macOS
-#    JVM inside a Linux image. Using a global --platforms flag instead would
-#    drag the host-side tar/docker-load tooling onto the wrong platform too.
+#  * platform_transition_filegroup cross-builds :server for linux/amd64. A
+#    host build would ship a macOS launcher set up for a macOS JDK. Built for
+#    //platforms:linux_amd64, the launcher instead runs the base image's own
+#    Temurin and the runfiles carry no JDK (platforms/BUILD.bazel). Using a
+#    global --platforms flag instead would drag the host-side tar/docker-load
+#    tooling onto the wrong platform too.
 #
 #  * The env block names the runfiles directory explicitly. pkg_tar's
 #    include_runfiles names it after the jar (server.jar.runfiles), not the
 #    launcher, so the launcher's self-detection looks in the wrong place.
 #    Both vars are needed: JAVA_RUNFILES builds the classpath and TEST_SRCDIR
-#    locates the JVM, and TEST_SRCDIR is only derived from JAVA_RUNFILES inside
-#    the auto-detect block that presetting JAVA_RUNFILES skips.
+#    locates rules_scala's wrapper, which starts the JVM, and TEST_SRCDIR is
+#    only derived from JAVA_RUNFILES inside the auto-detect block that
+#    presetting JAVA_RUNFILES skips. infra/belfer-backend-fet.Dockerfile
+#    repeats this env and entrypoint, as it copies only /app from this image.
 
 platform_transition_filegroup(
     name = "server_linux_amd64",

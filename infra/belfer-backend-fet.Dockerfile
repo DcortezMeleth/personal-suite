@@ -8,8 +8,9 @@
 # is `fet-cl`, the way it would be on a machine with the package installed,
 # and belfer.fet.command says exactly that.
 #
-# Layered rather than built: the image underneath comes from Bazel, which has
-# no RUN step, and the layer needs a package manager. So the order is
+# Assembled rather than built: the app comes from the image Bazel builds,
+# which has no RUN step, and FET's runtime needs a package manager. So the
+# order is
 #
 #   bazel run //services/belFER/backend:server_image_load
 #   docker compose build belfer-backend
@@ -58,13 +59,35 @@ RUN qmake6 src-cl.pro \
  && strip ../fet-cl \
  && cp ../fet-cl /fet-cl
 
-FROM belfer-backend:local
+# Everything the app runs on, apart from the app: Java, QtCore and FET. It
+# depends on nothing that changes between deploys, so Docker builds it once
+# and keeps it. It used to be laid on top of the Bazel image instead, which is
+# new on every deploy, so QtCore was downloaded and installed again each time
+# (1.5 minutes on the home lab, 2026-12-16).
+#
+# The base is the image Bazel builds the app on, pinned to the same digest
+# (MODULE.bazel, temurin_jre): the app's launcher runs /opt/java/openjdk
+# (platforms/BUILD.bazel), so it must find the same Java here. Change the
+# digest in both places together.
+FROM eclipse-temurin@sha256:334f294a3edd3fc7c2a7b12ed0f4b3f43c2e9bd39de2867996b4ae6a652721bf AS runtime
 
-USER root
 RUN apt-get update \
  && apt-get install --no-install-recommends -y libqt6core6t64 \
  && rm -rf /var/lib/apt/lists/*
 COPY --from=fet /fet-cl /usr/bin/fet-cl
+
+FROM belfer-backend:local AS app
+
+# The app's files from the Bazel image, and the settings that image starts
+# them with (services/belFER/backend/BUILD.bazel, oci_image server_image;
+# keep the two in step). JAVA_RUNFILES builds the classpath, TEST_SRCDIR
+# finds the launcher's wrapper; both are explained there.
+FROM runtime
+COPY --from=app /app /app
+ENV JAVA_RUNFILES=/app/server.jar.runfiles
+ENV TEST_SRCDIR=/app/server.jar.runfiles
+EXPOSE 8081
+ENTRYPOINT ["/app/server"]
 
 # Somewhere writable for the file FET is given and the directory it answers
 # in. Not the default under $HOME: a container's home is an accident of the
