@@ -19,7 +19,13 @@ object ImportSummary:
     classes: Int,
     lessonLines: Int,
     crossClassUnits: Int,
-    crossClassGroups: Int
+    crossClassGroups: Int,
+    /**
+     * Lessons of individual tuition. Shown because they are now edited by hand
+     * on their own page as well (INDIVIDUAL_TUITION.md §6.5), and an import
+     * replaces those edits with whatever the arkusz says.
+     */
+    individualLessons: Int
   )
   case class Note(level: String, message: String)
   case class Segment(from: Int, to: Int, weeks: Int, allocations: Int, hoursPerWeek: Int)
@@ -59,7 +65,8 @@ class ImportRoutes(repo: ImportRepository, schools: bel.repository.SchoolReposit
     classes = plan.classes.size,
     lessonLines = plan.lessonLines.size,
     crossClassUnits = plan.crossClassUnits.size,
-    crossClassGroups = plan.crossClassUnits.map(_.groups.size).sum
+    crossClassGroups = plan.crossClassUnits.map(_.groups.size).sum,
+    individualLessons = plan.individualPlans.map(_.lessons.size).sum
   )
 
   private def readUpload(mp: Multipart[IO]): IO[Either[String, (Array[Byte], ArkuszMapper.WeekRange)]] =
@@ -110,7 +117,7 @@ class ImportRoutes(repo: ImportRepository, schools: bel.repository.SchoolReposit
                 notes = plan.notes.map(n => ImportSummary.Note(n.level.toString, n.message)),
                 replaces = ImportSummary.Counts(
                   existing.teachers, existing.subjects, existing.classes,
-                  existing.lessonLines, existing.crossClassUnits, 0),
+                  existing.lessonLines, existing.crossClassUnits, 0, existing.individualLessons),
                 discards = discards,
                 segments = ArkuszSegments.suggested(doc).map(s =>
                   ImportSummary.Segment(s.from, s.to, s.weeks, s.allocations, s.hoursPerWeek))

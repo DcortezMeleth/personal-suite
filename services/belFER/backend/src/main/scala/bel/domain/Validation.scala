@@ -448,7 +448,12 @@ object Validation:
     val split = s.lessonLines.filter(_.audience != LessonAudience.WHOLE_CLASS).map(_.classId).toSet
     s.individualPlans.sortBy(p => (classes.getOrElse(p.classId, "?"), p.ordinal)).flatMap { plan =>
       val who = s"${classes.getOrElse(plan.classId, "?")} / ${plan.ordinal}"
-      plan.kind match
+      // A pupil added on the tuition page starts empty. Harmless to the
+      // week, but most likely forgotten halfway.
+      val empty = Option.when(plan.lessons.isEmpty)(Finding(Severity.Warning, who,
+        "Uczeń nie ma żadnych zajęć — dodaj je na stronie Nauczanie indywidualne albo usuń ucznia",
+        Some(plan.classId)))
+      empty.toList ++ (plan.kind match
         case None => List(Finding(Severity.Blocking, who,
           "Nie wybrano rodzaju nauczania indywidualnego (zdalne, stacjonarne, mieszane) — " +
             "do tego czasu uczeń jest planowany jak stacjonarny", Some(plan.classId)))
@@ -456,5 +461,5 @@ object Validation:
           List(Finding(Severity.Blocking, who,
             "Uczeń mieszany bez wybranej grupy — nie wiadomo, na które lekcje w grupach chodzi " +
               "z oddziałem", Some(plan.classId)))
-        case _ => Nil
+        case _ => Nil)
     }

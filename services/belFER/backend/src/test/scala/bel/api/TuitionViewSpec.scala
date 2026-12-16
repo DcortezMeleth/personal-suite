@@ -91,3 +91,11 @@ class TuitionViewSpec extends AnyFunSuite:
     val plan = IndividualPlan(UUID.randomUUID, a1.id, 1, List(lesson(maths, Some(piotr), List(1))))
     assert(TuitionView.of(school(List(plan))).byClass.head.lessons.head.teacher
       === Some("Nowak Jan (PI)"))
+
+  /** The page edits rows in place, so each row carries what it is made of. */
+  test("a lesson carries its own id, subject and teacher, and the plan its class"):
+    val maths1 = lesson(maths, Some(anna), List(1))
+    val view = TuitionView.of(school(List(IndividualPlan(UUID.randomUUID, a1.id, 1, List(maths1)))))
+    val row = view.byClass.head.lessons.head
+    assert((row.id, row.subjectId, row.teacherId) === (maths1.id, maths, Some(anna)))
+    assert(view.byClass.head.classId === a1.id)

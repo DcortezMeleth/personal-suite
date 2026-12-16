@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { Fragment, useCallback, useState } from "react";
 import { AlertBanner, DataCard } from "@delfin/ui";
 import { useSchool } from "../hooks/useSchool";
 import { useConfirm } from "../hooks/useConfirm";
@@ -18,6 +18,7 @@ const LABELS: { key: keyof ImportCounts; label: string }[] = [
   { key: "classes", label: "Oddziały" },
   { key: "lessonLines", label: "Przydziały" },
   { key: "crossClassUnits", label: "Zajęcia międzyoddziałowe" },
+  { key: "individualLessons", label: "Nauczanie indywidualne (zajęcia)" },
 ];
 
 export function ImportPage() {
@@ -158,21 +159,26 @@ export function ImportPage() {
             <table className="text-sm">
               <tbody>
                 {LABELS.map(({ key, label }) => (
-                  <tr key={key}>
-                    <td className="py-1 pr-6 text-neutral-600">{label}</td>
-                    <td className="py-1 pr-6 font-medium text-neutral-900">{preview.counts[key]}</td>
-                    <td className="py-1 text-neutral-500">
-                      {replaces && replaces[key] > 0 ? `zastąpi ${replaces[key]}` : ""}
-                    </td>
-                  </tr>
+                  <Fragment key={key}>
+                    <tr>
+                      <td className="py-1 pr-6 text-neutral-600">{label}</td>
+                      <td className="py-1 pr-6 font-medium text-neutral-900">{preview.counts[key]}</td>
+                      <td className="py-1 text-neutral-500">
+                        {replaces && replaces[key] > 0 ? `zastąpi ${replaces[key]}` : ""}
+                      </td>
+                    </tr>
+                    {/* The groups belong to the cross-class units, so they sit under them. */}
+                    {key === "crossClassUnits" && (
+                      <tr>
+                        <td className="py-1 pr-6 text-neutral-600">w tym grup</td>
+                        <td className="py-1 pr-6 font-medium text-neutral-900">
+                          {preview.counts.crossClassGroups}
+                        </td>
+                        <td />
+                      </tr>
+                    )}
+                  </Fragment>
                 ))}
-                <tr>
-                  <td className="py-1 pr-6 text-neutral-600">w tym grup</td>
-                  <td className="py-1 pr-6 font-medium text-neutral-900">
-                    {preview.counts.crossClassGroups}
-                  </td>
-                  <td />
-                </tr>
               </tbody>
             </table>
 
@@ -211,7 +217,8 @@ export function ImportPage() {
                 onClick={() =>
                   replacingAnything
                     ? confirm(
-                        "Import zastąpi obecnych nauczycieli, przedmioty, oddziały i przydziały. " +
+                        "Import zastąpi obecnych nauczycieli, przedmioty, oddziały, przydziały i nauczanie " +
+                          "indywidualne, razem ze zmianami wprowadzonymi w nim ręcznie. " +
                           (preview.discards.length > 0
                             ? "Przepadną też dane wpisane ręcznie: " + preview.discards.join("; ") + ". "
                             : "") +

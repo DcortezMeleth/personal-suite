@@ -191,6 +191,30 @@ hours.
    on-site: a class of their own with no windows, which never double-books
    them and never leaves them waiting, though it misses a mixed pupil's class
    lessons. Proposed; to confirm.
+5. **Lessons are edited in the app too (2026-12-16).** Until now the tuition
+   page showed the lessons read-only, on the view that the arkusz is where
+   they are corrected. In practice the arkusz is sometimes wrong, and
+   re-importing it to fix one pupil replaces everything else as well. So on
+   the Nauczanie indywidualne page the planner can now:
+   - **add a pupil** to a class. It is numbered after the class's last pupil
+     and starts with no lessons; Walidacja warns about a pupil with none;
+   - **remove a pupil** with all of their lessons. Numbers are never reused
+     or closed up, so "3A / 3" keeps meaning the same pupil;
+   - **add, change and remove lessons:** subject, teacher (optional, as
+     before) and blocks, as on a class's allocation.
+
+   One subject from one teacher is one lesson: a second row of it is refused,
+   and the hours go into the first row's blocks. The same subject with another
+   teacher is allowed, as in a class's allocation. The import has left 6 such
+   repeated rows in the school's data (same subject and teacher, for example
+   `{1}` and `{1,1,1}`); they stay editable, and merging them is the
+   planner's call.
+
+   Privacy is unchanged: a pupil is a class and a number, exactly what an
+   import records. **A re-import still replaces all of it,** as it replaces a
+   class's allocation; the import preview now counts the tuition lessons it
+   will replace, and its confirmation says so. A saved week whose individual
+   lesson is deleted shows it as a lesson the school no longer has (V20).
 
 ---
 

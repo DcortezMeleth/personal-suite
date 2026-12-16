@@ -253,6 +253,8 @@ export interface ImportCounts {
   lessonLines: number;
   crossClassUnits: number;
   crossClassGroups: number;
+  /** Lessons of individual tuition, which may have been edited by hand since. */
+  individualLessons: number;
 }
 
 export interface ImportNote {
@@ -423,6 +425,9 @@ export interface ValidationReport {
  * a teacher: five hours of tuition is five fewer for everything else.
  */
 export interface TuitionLesson {
+  id: string;
+  subjectId: string;
+  teacherId: string | null;
   subject: string;
   teacher: string | null;
   blocks: number[];
@@ -434,6 +439,7 @@ export type TuitionKind = "REMOTE" | "ON_SITE" | "MIXED";
 
 export interface TuitionPlan {
   id: string;
+  classId: string;
   className: string;
   ordinal: number;
   hours: number;
@@ -449,6 +455,13 @@ export interface TuitionPlan {
 export interface TuitionSettings {
   kind: TuitionKind | null;
   half: 1 | 2 | null;
+}
+
+/** One lesson of a plan as the tuition page saves it; blocks as on a class's allocation. */
+export interface TuitionLessonInput {
+  subjectId: string;
+  teacherId: string | null;
+  blocks: number[];
 }
 
 export interface TuitionSummary {
@@ -504,6 +517,16 @@ export const api = {
 
   setTuitionKind: (schoolId: string, planId: string, settings: TuitionSettings) =>
     sendNoContent("PUT", `/schools/${schoolId}/individual-plans/${planId}`, settings),
+  addTuitionPupil: (schoolId: string, classId: string) =>
+    send<{ id: string }>("POST", `/schools/${schoolId}/individual-plans`, { classId }),
+  deleteTuitionPupil: (schoolId: string, planId: string) =>
+    sendNoContent("DELETE", `/schools/${schoolId}/individual-plans/${planId}`),
+  addTuitionLesson: (schoolId: string, planId: string, input: TuitionLessonInput) =>
+    send<{ id: string }>("POST", `/schools/${schoolId}/individual-plans/${planId}/lessons`, input),
+  updateTuitionLesson: (schoolId: string, lessonId: string, input: TuitionLessonInput) =>
+    sendNoContent("PUT", `/schools/${schoolId}/individual-lessons/${lessonId}`, input),
+  deleteTuitionLesson: (schoolId: string, lessonId: string) =>
+    sendNoContent("DELETE", `/schools/${schoolId}/individual-lessons/${lessonId}`),
 
   updateSubject: (id: string, input: SubjectInput) => send<Subject>("PUT", `/subjects/${id}`, input),
   deleteSubject: (id: string) => sendNoContent("DELETE", `/subjects/${id}`),

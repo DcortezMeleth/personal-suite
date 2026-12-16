@@ -96,3 +96,57 @@ case class IndividualLesson(
   blocks: List[Int]
 ):
   def hours: Int = blocks.sum
+
+/**
+ * One lesson of a plan as the planner enters it on the Nauczanie
+ * indywidualne page. Since 2026-12-16 the lessons are editable there, not only
+ * through the arkusz: the arkusz is sometimes wrong, and a school has had no
+ * way to put a pupil's tuition right short of correcting the file and
+ * re-importing everything (INDIVIDUAL_TUITION.md §6.5).
+ */
+case class IndividualLessonInput(subjectId: UUID, teacherId: Option[UUID], blocks: List[Int])
+
+object IndividualLessonInput:
+  given Decoder[IndividualLessonInput] = Decoder.instance { c =>
+    for
+      subject <- c.get[UUID]("subjectId")
+      teacher <- c.getOrElse[Option[UUID]]("teacherId")(None)
+      blocks  <- c.get[List[Int]]("blocks")
+    yield IndividualLessonInput(subject, teacher, blocks)
+  }
+
+  /**
+   * Whether this lesson may be saved into `plan`, as a new lesson or in place
+   * of `editing`.
+   *
+   * A subject may appear twice in a plan only with two different teachers, as
+   * in a class's allocation: the same subject from the same teacher is one
+   * lesson with more hours, so it is entered as more blocks. The import has
+   * left such pairs in some plans (two rows, one subject, one teacher); a row
+   * of one stays editable as long as the edit does not change its subject or
+   * teacher, so that fixing its hours does not first demand merging it.
+   */
+  def validate(
+    input: IndividualLessonInput,
+    school: SchoolSnapshot,
+    plan: IndividualPlan,
+    editing: Option[IndividualLesson]
+  ): Either[String, Unit] =
+    val sameAs = (l: IndividualLesson) => l.subjectId == input.subjectId && l.teacherId == input.teacherId
+    val others = plan.lessons.filterNot(l => editing.exists(_.id == l.id))
+    if !school.subjects.exists(_.id == input.subjectId) then Left("Nie ma takiego przedmiotu w tej szkole")
+    else if input.teacherId.exists(t => !school.teachers.exists(_.id == t)) then
+      Left("Nie ma takiego nauczyciela w tej szkole")
+    else
+      BlockValidation.validate(input.blocks, school.slotsPerDay).flatMap { _ =>
+        if others.exists(sameAs) && !editing.exists(sameAs) then
+          Left("Ten uczeń ma już ten przedmiot u tego nauczyciela — dopisz godziny (bloki) " +
+            "w istniejącym wierszu")
+        else Right(())
+      }
+
+/** A new plan: a pupil of this class, numbered after the class's last one. */
+case class NewIndividualPlan(classId: UUID)
+
+object NewIndividualPlan:
+  given Decoder[NewIndividualPlan] = Decoder.forProduct1("classId")(NewIndividualPlan.apply)

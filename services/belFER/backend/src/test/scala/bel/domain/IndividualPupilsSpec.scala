@@ -57,3 +57,11 @@ class IndividualPupilsSpec extends AnyFunSuite:
     for kind <- List(TuitionKind.REMOTE, TuitionKind.ON_SITE) do
       assert(!Validation.run(school(List(plan(Some(kind))), split = true))
         .exists(f => f.message.startsWith("Nie wybrano") || f.message.startsWith("Uczeń mieszany")))
+
+  test("a pupil added without lessons is a warning, and only while it has none"):
+    def empty(p: IndividualPlan) = Validation.run(school(List(p), split = false))
+      .filter(_.message.startsWith("Uczeń nie ma żadnych zajęć"))
+    val added = plan(Some(TuitionKind.ON_SITE)).copy(lessons = Nil)
+    assert(empty(added).map(_.severity) === List(Severity.Warning))
+    assert(empty(added).head.subject === "1C / 1")
+    assert(empty(plan(Some(TuitionKind.ON_SITE))).isEmpty)
