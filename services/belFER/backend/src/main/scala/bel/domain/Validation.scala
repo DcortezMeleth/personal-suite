@@ -190,7 +190,7 @@ object Validation:
         (lines.map(l => l.subjectId -> l.blocks.size) ++ units.map(u => u.subjectId -> u.blocks.size))
           .groupMapReduce(_._1)(_._2)(_ + _).toList
           .map((id, n) => s"${optional(id)} $n").sorted.mkString(", ")
-      val what = s"$worst lekcji musi być pierwszą albo ostatnią lekcją dnia ($bySubject)"
+      val what = s"${lessons(worst)} być pierwszą albo ostatnią lekcją dnia ($bySubject)"
       if worst > places then
         Some(Finding(Severity.Blocking, cls.name,
           s"$what, a w tygodniu jest tylko $places takich miejsc — nie da się ułożyć",
@@ -207,6 +207,12 @@ object Validation:
           Some(cls.id)))
       else None
     }
+
+  /** "1 lekcja musi", "4 lekcje muszą", "5 lekcji musi" — Polish counts three ways. */
+  private def lessons(n: Int): String =
+    if n == 1 then "1 lekcja musi"
+    else if Set(2, 3, 4)(n % 10) && !Set(12, 13, 14)(n % 100) then s"$n lekcje muszą"
+    else s"$n lekcji musi"
 
   /** From this many first-or-last lessons a class is reported; see edgeOfDay. */
   val EdgeOfDaySlow = 4

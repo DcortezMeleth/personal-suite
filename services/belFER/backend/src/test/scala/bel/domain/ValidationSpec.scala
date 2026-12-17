@@ -123,7 +123,7 @@ class ValidationSpec extends AnyFunSuite:
     val lines = List(line(c.id, List(1), subject = religiaId), line(c.id, List(1, 1, 1), subject = zrzuId))
     val found = edge(Validation.run(snapshot(classes = List(c), lines = lines)))
     assert(found.map(_.severity) == List(Severity.Warning))
-    assert(found.head.message.startsWith("4 lekcji"))
+    assert(found.head.message.startsWith("4 lekcje muszą być"))
     assert(found.head.message.contains("Religia 1") && found.head.message.contains("Zajęcia rozwijające 3"))
     assert(found.head.message.contains("bardzo długo"))
   }
@@ -143,7 +143,7 @@ class ValidationSpec extends AnyFunSuite:
       line(c.id, List(1, 1, 1, 1), subject = etykaId), line(c.id, List(1, 1, 1), subject = zrzuId))
     val found = edge(Validation.run(snapshot(classes = List(c), lines = lines)))
     assert(found.map(_.severity) == List(Severity.Blocking))
-    assert(found.head.message.startsWith("11 lekcji") && found.head.message.contains("10 takich miejsc"))
+    assert(found.head.message.startsWith("11 lekcji musi być") && found.head.message.contains("10 takich miejsc"))
   }
 
   test("a cross-class optional unit counts once per block for each of its classes") {
