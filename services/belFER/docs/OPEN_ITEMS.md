@@ -74,20 +74,21 @@ at a time and log a run after each.
 
 ## 3. Application
 
-From ROADMAP "Open work", in its order:
+From ROADMAP "Open work", in its order (reordered 2026-12-17):
 
-1. **5.1 Move and swap** (UC-41–43): say immediately what a hand edit breaks.
-2. **7 Re-plan without upheaval** (UC-45): seed FET from the current plan.
-3. **4.5 Plan list and history** in the UI.
-4. **4.6 Week-segment view.**
-5. **2.3 Re-import with a diff** (UC-26).
-6. **3.5 Infeasibility explanation,** redesigned for FET.
-7. **Comparing two settings fairly:** same seed, two configurations. Done by
+1. **E1 The laptop as an extra worker** (ADR 0007, section 4 item 3).
+2. **2.4 Import an existing plan from Vulcan** (Plan lekcji Optivum's HTML).
+3. **7 Re-plan without upheaval** (UC-45): seed FET from the imported plan.
+4. **5.1 Move and swap** (UC-41–43): say immediately what a hand edit breaks.
+5. ~~**4.5 Plan list and history**~~ in the UI. Done 2026-12-17.
+6. **4.6 Week-segment view** and **2.3 Re-import with a diff** (UC-26): parked.
+7. **3.5 Infeasibility explanation,** redesigned for FET.
+8. **Comparing two settings fairly:** same seed, two configurations. Done by
    hand in RUNLOG; nothing in the app does it.
-8. **Import faults found on the first real import:**
+9. **Import faults found on the first real import:**
    - *zajęcia z wychowawcą* with nobody assigned is not reported;
-   - tuition cannot be edited in the UI (its kind and half can, since
-     2026-11-22; the lessons themselves still come only from the arkusz);
+   - ~~tuition cannot be edited in the UI~~ — it can, since 2026-12-16
+     (INDIVIDUAL_TUITION.md §6.5);
    - the importer recreates the phantom support-teacher tuition.
    - Fixed 2026-11-22 (REVIEW I2, I4–I7, I11): tuition by week range and
      merged codes, minimal doubles, unknown references reported, the upload
@@ -105,7 +106,9 @@ From ROADMAP "Open work", in its order:
    home lab's N150 is too slow, a worker on the laptop pulls seeds from the
    server and joins the race; the server never has to find it. Proposed in
    [ADR 0007](decisions/0007-remote-workers-pull-seeds-into-the-race.md).
-   Measure the home lab first.
+   Measured 2026-12-16: about 5 minutes on the home lab for the week as it
+   was, and over an hour without finishing once ZRZU (4–5 first-or-last
+   lessons per fourth-year class) was marked optional. Being built next.
 
 ## 5. Infrastructure
 

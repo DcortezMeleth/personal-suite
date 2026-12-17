@@ -17,18 +17,23 @@ week is rather than only a legal one. Asking for at most four teacher windows
 a week took the school's 331 window-hours down to 183.
 
 All open items, including data and rules, are listed in
-[OPEN_ITEMS.md](OPEN_ITEMS.md). The product work left, roughly in the order it
-is worth doing:
+[OPEN_ITEMS.md](OPEN_ITEMS.md). The product work left, in the order agreed on
+2026-12-17:
 
 | | What | Why it matters |
 |---|---|---|
+| **E1** | Laptop as an extra FET worker — [ADR 0007](decisions/0007-remote-workers-pull-seeds-into-the-race.md) | The home lab is now the planner's machine, and with ZRZU marked optional (4–5 first-or-last lessons in each fourth-year class) a run had not finished after an hour. The laptop's cores join the race when it is around. |
+| **2.4** | Import an existing plan from Vulcan | The school's current week, as made in Plan lekcji Optivum, read into belFER as a plan. Optivum publishes a finished plan as HTML (one page per class, teacher and room); its XML goes the other way, from Arkusz into Optivum. Needs a sample export and a mapping of Optivum's abbreviations to our subjects and teachers. |
+| **7** | Re-plan without upheaval — UC-45 | From the imported plan. Much smaller than this roadmap assumed. FET takes a weighted `ConstraintActivityPreferredStartingTime` per activity — verified — so seeding a run from the current plan's placements *is* minimal-disruption re-planning, with the weight as the disruption dial. No new solver machinery, a loop in the exporter. |
 | **5.1** | Move and swap — UC-41 … UC-43 | What the rule checker was built for: tell the planner immediately what a hand edit breaks. |
-| **7** | Re-plan without upheaval — UC-45 | Much smaller than this roadmap assumed. FET takes a weighted `ConstraintActivityPreferredStartingTime` per activity — verified — so seeding a run from the current plan's placements *is* minimal-disruption re-planning, with the weight as the disruption dial. No new solver machinery, a loop in the exporter. |
-| **4.5** | Plan list and history in the UI | `/plans` and "mark current" are served but nothing calls them; the app only ever shows the current plan. |
-| **4.6** | Week-segment view | Where the active assignment set changes, so a planner can see where a plan would have to change. |
-| **2.3** | Re-import with a diff — UC-26 | Import previews and applies; it does not yet diff against what is already there. |
+| ~~**4.5**~~ | ~~Plan list and history in the UI~~ | Done 2026-12-17: "Wersje planu" on the plan page — show an earlier plan, make it current, rename, delete (never the current one). |
 
 Also open, and deliberately parked:
+
+- **4.6 — week-segment view.** Segments exist only while an arkusz is being
+  imported, and only one is kept, so this is more than a view. Parked
+  2026-12-17 until it is clear what the planner would use it for.
+- **2.3 — re-import with a diff** (UC-26). Parked 2026-12-17.
 
 - **A student taught with a class that is not their own.** Found in the first
   real arkusz and not yet modelled: one girl attends some of her lessons with
@@ -45,7 +50,8 @@ Also open, and deliberately parked:
     absent teacher differs from nobody — so a class where the hour belongs to
     no one passes silently. Three cases to tell apart: taught by someone
     else, taught by no one, no wychowawca at all.
-  - *Tuition assignments cannot be edited.* "Obowiązki nauczyciela
+  - ~~*Tuition assignments cannot be edited.*~~ Done 2026-12-16
+    (INDIVIDUAL_TUITION.md §6.5). "Obowiązki nauczyciela
     wspomagającego" came in as thirty hours of phantom tuition and had to be
     deleted in SQL. The planner should be able to do that herself, which
     means the read-only tuition page gains add, edit and delete — and a
@@ -263,9 +269,8 @@ Each subphase is a migration + repository + routes + a page.
 - ✅ **4.2** Per teacher — UC-36
 - ✅ **4.3** Per room — UC-37
 - ✅ **4.4** Whole-school grid — UC-38
-- ◐ **4.5** PE rendering, plan list and history — UC-40. Rendering is
-  done; the list and history are served but have no screen
-- **4.6** Week-segment view: where the active assignment set changes, so the
+- ✅ **4.5** PE rendering, plan list and history — UC-40
+- **4.6** *(parked)* Week-segment view: where the active assignment set changes, so the
   planner can choose an interval and see where a plan would have to change
 
 ---
