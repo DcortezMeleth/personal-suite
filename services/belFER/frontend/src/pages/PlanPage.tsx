@@ -210,13 +210,29 @@ export function PlanPage() {
   // number that climbs is a search working and a number sitting still for an
   // hour is a search wedged. The two read very differently and used to look
   // identical.
-  const progress = running && run?.placedSoFar != null && run.activities != null && (
-    <p className="mt-2 text-sm tabular-nums text-neutral-600">
-      Umieszczono {run.placedSoFar} z {run.activities} zajęć
-      <span className="ml-1 text-neutral-400">
-        ({Math.round((run.placedSoFar / run.activities) * 100)}%)
-      </span>
+  // Who is searching: the server's own searches and any laptop that has
+  // joined (ADR 0007), so a run that suddenly finishes faster is explained.
+  const searchers = running && run && run.searchers.length > 0 && (
+    <p className="mt-1 text-xs text-neutral-500">
+      Szukają:{" "}
+      {run.searchers
+        .map((s) => `${s.where} (${s.searches} ${s.searches === 1 ? "wyszukiwanie" : s.searches < 5 ? "wyszukiwania" : "wyszukiwań"})`)
+        .join(", ")}
     </p>
+  );
+
+  const progress = running && (
+    <>
+      {run?.placedSoFar != null && run.activities != null && (
+        <p className="mt-2 text-sm tabular-nums text-neutral-600">
+          Umieszczono {run.placedSoFar} z {run.activities} zajęć
+          <span className="ml-1 text-neutral-400">
+            ({Math.round((run.placedSoFar / run.activities) * 100)}%)
+          </span>
+        </p>
+      )}
+      {searchers}
+    </>
   );
 
   const stopButton = running && (
@@ -237,7 +253,8 @@ export function PlanPage() {
         <AlertBanner
           level="success"
           message={`Ułożono w ${took} — ${run.placed} zajęć, ` +
-            `${run.rulesKept} z ${run.rulesTotal} reguł spełnionych.`}
+            `${run.rulesKept} z ${run.rulesTotal} reguł spełnionych` +
+            (run.foundOn && run.foundOn !== "serwer" ? ` (znalazł: ${run.foundOn}).` : ".")}
           onDismiss={() => setRun(null)}
         />
       );

@@ -2,7 +2,7 @@ package bel.solver
 
 import bel.domain.*
 import bel.repository.{PlanRepository, SnapshotLoader}
-import cats.effect.{Deferred, IO, Ref}
+import cats.effect.{Deferred, IO, Ref, Resource}
 import cats.syntax.parallel.*
 import java.util.UUID
 
@@ -66,38 +66,60 @@ object PlanGenerator:
    * race and cancels everything still going; cancelling a search unwinds its
    * hold on its process, which kills it.
    */
+  /**
+   * Entrants from elsewhere (ADR 0007), joined for as long as the race lasts.
+   * Given how to enter a finished week — answering whether it won — and how
+   * to report progress.
+   */
+  type Joiner = (FetRunner.Outcome => IO[Boolean], FetRunner.Progress => IO[Unit]) => Resource[IO, Unit]
+
+  val nobodyJoins: Joiner = (_, _) => Resource.unit
+
+  /** What a plan found by this server's own searches records as where. */
+  val ThisServer = "serwer"
+
   def race(workers: Int, control: FetRunner.Control,
-           search: FetRunner.Control => IO[FetRunner.Outcome]): IO[FetRunner.Outcome] =
+           search: FetRunner.Control => IO[FetRunner.Outcome],
+           join: Joiner = nobodyJoins): IO[FetRunner.Outcome] =
     val many = workers.max(1)
-    if many == 1 then search(control)
-    else
-      for
-        // Each search keeps its own high-water mark; the screen wants the best
-        // of them, and it must not go backwards because one worker happened to
-        // report after another that was further along.
-        best  <- Ref[IO].of(0)
-        also  <- Ref[IO].of(List.empty[FetRunner.Outcome])
-        broke <- Ref[IO].of(List.empty[Throwable])
-        won   <- Deferred[IO, FetRunner.Outcome]
-        watch  = (p: FetRunner.Progress) =>
-                   best.modify(was => if p.placed > was then (p.placed, true) else (was, false))
-                     .flatMap(IO.whenA(_)(control.onProgress(p)))
-        // One search failing is not the generation failing: others are still
-        // going, and what broke is usually local to the process — a container
-        // that would not start, a workspace that could not be written. The
-        // failure is kept for the one case where it is the answer, which is
-        // every search failing.
-        one    = search(control.copy(onProgress = watch)).attempt.flatMap {
-                   case Right(o) if o.report.sound && o.result.complete => won.complete(o).void
-                   case Right(o)    => also.update(o :: _)
-                   case Left(error) => broke.update(error :: _)
-                 }
-        // Whichever happens first: somebody wins, or they all give up.
-        ended <- List.fill(many)(one).parSequence_.race(won.get)
-        out   <- ended match
-                   case Right(winner) => IO.pure(winner)
-                   case Left(_)       => bestOfTheRest(also, broke)
-      yield out
+    for
+      // Each search keeps its own high-water mark; the screen wants the best
+      // of them, and it must not go backwards because one worker happened to
+      // report after another that was further along.
+      best  <- Ref[IO].of(0)
+      also  <- Ref[IO].of(List.empty[FetRunner.Outcome])
+      broke <- Ref[IO].of(List.empty[Throwable])
+      won   <- Deferred[IO, FetRunner.Outcome]
+      watch  = (p: FetRunner.Progress) =>
+                 best.modify(was => if p.placed > was then (p.placed, true) else (was, false))
+                   .flatMap(IO.whenA(_)(control.onProgress(p)))
+      // Every entrant, local or remote, ends the same way: a sound,
+      // complete week wins if nothing has won yet; anything else is kept
+      // as a candidate for the report.
+      enter  = (o: FetRunner.Outcome) =>
+                 if o.report.sound && o.result.complete then won.complete(o)
+                 else also.update(o :: _).as(false)
+      // One search failing is not the generation failing: others are still
+      // going, and what broke is usually local to the process — a container
+      // that would not start, a workspace that could not be written. The
+      // failure is kept for the one case where it is the answer, which is
+      // every search failing.
+      one    = search(control.copy(onProgress = watch)).attempt.flatMap {
+                 case Right(o)    => enter(o).void
+                 case Left(error) => broke.update(error :: _)
+               }
+      // Whichever happens first: somebody wins, or the local searches all
+      // give up. Remote entrants are help, never the run itself: when the
+      // server's own searches are over, so is the race.
+      ended <- join(enter, watch).use(_ =>
+                 List.fill(many)(one).parSequence_.race(won.get))
+      // The last search to finish can be the winner, and then both sides of
+      // the race are done at once and either may be reported first — so a
+      // finished field still asks whether somebody won before falling back.
+      out   <- ended match
+                 case Right(winner) => IO.pure(winner)
+                 case Left(_)       => won.tryGet.flatMap(_.fold(bestOfTheRest(also, broke))(IO.pure))
+    yield out
 
   /**
    * What to report when no search produced a usable week.
@@ -120,7 +142,8 @@ object PlanGenerator:
                    RuntimeException("Żadne z układań nie zwróciło wyniku")))
     yield outcome
 
-class PlanGenerator(loader: SnapshotLoader, plans: PlanRepository, fet: FetRunner.Config):
+class PlanGenerator(loader: SnapshotLoader, plans: PlanRepository, fet: FetRunner.Config,
+                    remote: Option[RemoteWork] = None):
 
   import PlanGenerator.Result
 
@@ -141,7 +164,7 @@ class PlanGenerator(loader: SnapshotLoader, plans: PlanRepository, fet: FetRunne
   def generateFrom(schoolId: UUID, snapshot: SchoolSnapshot, rooms: List[Room],
                    control: FetRunner.Control = FetRunner.Control()): IO[Result] =
     for
-      outcome <- race(snapshot, rooms, control)
+      outcome <- race(schoolId, snapshot, rooms, control)
       result  <- keepIfSound(schoolId, rooms, outcome)
     yield result
 
@@ -162,10 +185,28 @@ class PlanGenerator(loader: SnapshotLoader, plans: PlanRepository, fet: FetRunne
    * fallback is the one that got furthest, so a school that cannot be laid
    * out at all still reports the best account of why.
    */
-  private def race(snapshot: SchoolSnapshot, rooms: List[Room],
+  private def race(schoolId: UUID, snapshot: SchoolSnapshot, rooms: List[Room],
                    control: FetRunner.Control): IO[FetRunner.Outcome] =
     PlanGenerator.race(fet.workers, control, c =>
-      FetRunner(snapshot, rooms, fet, control = c))
+      FetRunner(snapshot, rooms, fet, control = c), joiner(schoolId, snapshot, rooms))
+
+  /**
+   * The run offered to remote workers (ADR 0007), if any are let in. The file
+   * they are sent is written once here, and their answers are read back
+   * against this same export — FET names activities by number, and only the
+   * export that numbered them knows what the numbers mean.
+   */
+  private def joiner(schoolId: UUID, snapshot: SchoolSnapshot,
+                     rooms: List[Room]): PlanGenerator.Joiner =
+    remote.filter(_.enabled).fold(PlanGenerator.nobodyJoins) { work => (enter, watch) =>
+      val written = FetExport(snapshot, rooms)
+      work.offer(schoolId, written.xml, written.activities,
+        onResult = (worker, seed, millis, timetable) =>
+          IO(FetRunner.judge(snapshot, rooms, written,
+              FetRunner.Searched(Some(timetable), millis, seed, stopped = false, diagnosis = None)))
+            .flatMap(o => enter(o.copy(by = Some(worker)))),
+        onProgress = placed => watch(FetRunner.Progress(placed, written.activities)))
+    }
 
   private def keepIfSound(schoolId: UUID, rooms: List[Room],
                           outcome: FetRunner.Outcome): IO[Result] =
@@ -180,6 +221,7 @@ class PlanGenerator(loader: SnapshotLoader, plans: PlanRepository, fet: FetRunne
         saved <- plans.save(schoolId, NewPlan(
                    name = s"FET $today",
                    madeBy = "fet",
+                   madeOn = Some(outcome.by.getOrElse(PlanGenerator.ThisServer)),
                    tookMillis = Some(outcome.millis.toInt),
                    rulesKept = Some(outcome.report.kept),
                    rulesTotal = Some(outcome.report.rules.size),

@@ -27,7 +27,9 @@ case class Plan(
    * made before they were recorded, which cannot be reproduced and should not
    * pretend otherwise.
    */
-  randomSeed: Option[String]
+  randomSeed: Option[String],
+  /** Where it was found: "serwer", or a remote worker's name (ADR 0007). */
+  madeOn: Option[String] = None
 ):
   def sound: Boolean = (rulesKept, rulesTotal) match
     case (Some(kept), Some(total)) => kept == total
@@ -52,5 +54,6 @@ case class NewPlan(
   rulesKept: Option[Int],
   rulesTotal: Option[Int],
   randomSeed: Option[String],
-  placements: List[Placement]
+  placements: List[Placement],
+  madeOn: Option[String] = None
 )

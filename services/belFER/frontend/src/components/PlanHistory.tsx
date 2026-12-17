@@ -49,6 +49,7 @@ export function PlanHistory({
               <th className="py-2 pr-4 font-medium">Nazwa</th>
               <th className="py-2 pr-4 font-medium">Ułożony</th>
               <th className="py-2 pr-4 font-medium">Czas układania</th>
+              <th className="py-2 pr-4 font-medium">Znalazł</th>
               <th className="py-2 pr-4 font-medium">Reguły</th>
               <th className="py-2 font-medium" />
             </tr>
@@ -123,6 +124,7 @@ export function PlanHistory({
                   <td className="py-2 pr-4 tabular-nums text-neutral-600">
                     {plan.tookMillis != null ? minutes(plan.tookMillis) : "—"}
                   </td>
+                  <td className="py-2 pr-4 text-neutral-600">{plan.madeOn ?? "—"}</td>
                   <td
                     className={[
                       "py-2 pr-4 tabular-nums",

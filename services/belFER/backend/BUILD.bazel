@@ -79,6 +79,14 @@ scala_binary(
     deps = [":belfer_lib"],
 )
 
+# The laptop as an extra FET worker for the home lab (ADR 0007). Started by
+# services/belFER/worker/run-worker.sh, which makes sure docker is up first.
+scala_binary(
+    name = "worker",
+    main_class = "bel.worker.Worker",
+    deps = [":belfer_lib"],
+)
+
 scala_binary(
     name = "server",
     main_class = "bel.Main",
@@ -165,5 +173,6 @@ scala_test(
         "@maven//:org_typelevel_cats_effect_3",
         "@maven//:org_typelevel_cats_effect_kernel_3",
         "@maven//:org_typelevel_cats_effect_std_3",
+        "@maven//:org_typelevel_cats_mtl_3",
     ],
 )

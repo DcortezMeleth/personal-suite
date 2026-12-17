@@ -12,7 +12,8 @@ class PlanRepository(xa: Transactor[IO]):
   // Qualified, because `current` joins two tables that both carry a school.
   private val columns =
     fr"""plan.id, plan.school_id, plan.name, plan.created_at, plan.made_by,
-         plan.took_millis, plan.rules_kept, plan.rules_total, plan.random_seed"""
+         plan.took_millis, plan.rules_kept, plan.rules_total, plan.random_seed,
+         plan.made_on"""
 
   def list(schoolId: UUID): IO[List[Plan]] =
     (fr"SELECT" ++ columns ++
@@ -41,10 +42,10 @@ class PlanRepository(xa: Transactor[IO]):
     val insert =
       sql"""
         INSERT INTO plan (school_id, name, made_by, took_millis, rules_kept,
-                          rules_total, random_seed)
+                          rules_total, random_seed, made_on)
         VALUES ($schoolId, ${plan.name.trim}, ${plan.madeBy},
                 ${plan.tookMillis}, ${plan.rulesKept}, ${plan.rulesTotal},
-                ${plan.randomSeed})
+                ${plan.randomSeed}, ${plan.madeOn})
       """.update.withUniqueGeneratedKeys[UUID]("id")
 
     val tx = for

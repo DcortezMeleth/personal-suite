@@ -63,13 +63,20 @@ object FetRunner:
      * Somewhere under the user's home is shared everywhere we care about and
      * is a predictable place to look when something goes wrong.
      */
-    workRoot: Path = Path.of(System.getProperty("user.home"), ".belfer", "fet"))
+    workRoot: Path = Path.of(System.getProperty("user.home"), ".belfer", "fet"),
+    /**
+     * How to ask this FET its version — the same binary as `command`, asked
+     * `--version` instead of given a file. A remote worker must run the
+     * server's version (ADR 0007), so both sides ask their own.
+     */
+    versionCommand: List[String] = List("fet-cl", "--version"))
 
   object Config:
     /** What a laptop uses: the image built from services/belFER/fet. */
     val container: Config = Config(List(
       "docker", "run", "--rm", "-v", "{dir}:/data", "belfer-fet:local",
-      "--inputfile=/data/school.fet", "--outputdir=/data/out"))
+      "--inputfile=/data/school.fet", "--outputdir=/data/out"),
+      versionCommand = List("docker", "run", "--rm", "belfer-fet:local", "--version"))
 
     /** What a machine with FET installed uses. */
     val installed: Config = Config(List(
@@ -89,7 +96,14 @@ object FetRunner:
         case args: java.util.List[?] => args.asScala.map(String.valueOf).toList
         case one                     => String.valueOf(one).split("\\s+").filter(_.nonEmpty).toList
       require(command.nonEmpty, "belfer.fet.command is empty — nothing to run")
+      // FET reached through docker is asked through docker; one on the path
+      // is asked directly. Either way the binary that answers is the one
+      // that searches.
+      val version =
+        if command.head == "docker" then Config.container.versionCommand
+        else List(command.head, "--version")
       Config(
+        versionCommand = version,
         command = command,
         timeout = FiniteDuration(fet.getDuration("timeout").toMillis, MILLISECONDS),
         // Optional, because a configuration written before this existed is
@@ -105,7 +119,24 @@ object FetRunner:
                      /** Whether somebody called it off rather than it ending. */
                      stopped: Boolean = false,
                      /** Where it got to, when it did not get all the way. */
-                     diagnosis: Option[Diagnosis] = None)
+                     diagnosis: Option[Diagnosis] = None,
+                     /** The remote worker that found it (ADR 0007); None for this server. */
+                     by: Option[String] = None)
+
+  /**
+   * One search of a file already written, before anything is read back.
+   *
+   * What a remote worker runs (ADR 0007): it has the `.fet` file and the
+   * dice but not the school, so the reading back and checking — `judge` —
+   * happens on the server, which has both.
+   */
+  case class Searched(
+    /** FET's `*_activities.xml`, if it wrote one. */
+    timetable: Option[String],
+    millis: Long,
+    seed: FetSeed,
+    stopped: Boolean,
+    diagnosis: Option[Diagnosis])
 
   /**
    * How far FET has got, while it is still going.
@@ -165,26 +196,60 @@ object FetRunner:
   def apply(snapshot: SchoolSnapshot, rooms: List[Room], config: Config,
             seed: Option[FetSeed] = None,
             control: Control = Control()): IO[Outcome] =
+    val written = FetExport(snapshot, rooms)
+    for
+      dice     <- seed.fold(FetSeed.random)(IO.pure)
+      searched <- search(written.xml, written.activities, config, dice, control)
+    yield judge(snapshot, rooms, written, searched)
+
+  /** Run FET once on a written file; see `Searched`. */
+  def search(xml: String, activities: Int, config: Config, seed: FetSeed,
+             control: Control = Control()): IO[Searched] =
     workspace(config.workRoot).use { dir =>
-      val written = FetExport(snapshot, rooms)
       for
-        dice <- seed.fold(FetSeed.random)(IO.pure)
-        _ <- IO.blocking(Files.writeString(dir.resolve("school.fet"), written.xml))
+        _ <- IO.blocking(Files.writeString(dir.resolve("school.fet"), xml))
         started <- IO.monotonic
-        ending <- run(config, dir, dice, written.activities, control)
+        ending <- run(config, dir, seed, activities, control)
         done <- IO.monotonic
         stopped = ending == Ending.Stopped
         // A stopped search has usually written a partial week, but it may
         // have been called off before it wrote anything at all, so absence is
         // an outcome here rather than a fault. A finished one must have left
         // the file, and still says so if it has not.
-        xml <- if stopped then readAnswerIfAny(dir) else readAnswer(dir).map(Some(_))
-        diagnosis <- readDiagnosis(dir, written.activities)
-        result = xml.fold(FetImport.Result(Nil, written.means.size))(
-          FetImport(_, written.means, FetExport.dayNames(snapshot.teachingDays)))
-        report = PlanCheck(snapshot, FetImport.expand(snapshot, result.placed, rooms), rooms)
-      yield Outcome(result, report, (done - started).toMillis, dice, stopped, diagnosis)
+        timetable <- if stopped then readAnswerIfAny(dir) else readAnswer(dir).map(Some(_))
+        diagnosis <- readDiagnosis(dir, activities)
+      yield Searched(timetable, (done - started).toMillis, seed, stopped, diagnosis)
     }
+
+  /**
+   * Read a search's answer back against the school it was written from, and
+   * hold it against our rules. `written` must be the export the file came
+   * from: FET names activities by number, and only it knows what they mean.
+   */
+  def judge(snapshot: SchoolSnapshot, rooms: List[Room], written: FetExport.Written,
+            searched: Searched): Outcome =
+    val result = searched.timetable.fold(FetImport.Result(Nil, written.means.size))(
+      FetImport(_, written.means, FetExport.dayNames(snapshot.teachingDays)))
+    val report = PlanCheck(snapshot, FetImport.expand(snapshot, result.placed, rooms), rooms)
+    Outcome(result, report, searched.millis, searched.seed, searched.stopped, searched.diagnosis)
+
+  /**
+   * What `fet-cl --version` says, as "7.12.1". Fails if FET cannot be
+   * reached or says something else — a worker that cannot tell which FET it
+   * has must not join a race (ADR 0007).
+   */
+  private val VersionLine = """FET version (\d+(?:\.\d+)+)""".r
+
+  def version(config: Config): IO[String] =
+    IO.blocking {
+      val p = ProcessBuilder(config.versionCommand.asJava).redirectErrorStream(true).start()
+      val said = String(p.getInputStream.readAllBytes())
+      p.waitFor(60, TimeUnit.SECONDS)
+      said
+    }.flatMap(said => VersionLine.findFirstMatchIn(said) match
+      case Some(m) => IO.pure(m.group(1))
+      case None    => IO.raiseError(RuntimeException(
+        s"Nie da się ustalić wersji FET (${config.versionCommand.mkString(" ")}): ${said.take(300)}")))
 
   private def workspace(root: Path): Resource[IO, Path] =
     Resource.make(IO.blocking {

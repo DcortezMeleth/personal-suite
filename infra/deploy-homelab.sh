@@ -113,6 +113,18 @@ else
   echo kept
 fi"
 
+# The token remote FET workers present (ADR 0007). Added to an existing .env
+# the same way the password was made — random, owner-only, never printed.
+# The laptop fetches it into ~/.belfer/worker-token (run-worker.sh).
+say "Ensuring the worker token exists"
+ssh "$HOST" "cd $REMOTE_DIR && if ! grep -q '^BELFER_WORKER_TOKEN=' .env; then
+  umask 077
+  printf 'BELFER_WORKER_TOKEN=%s\n' \"\$(head -c 24 /dev/urandom | base64 | tr -d '/+=')\" >> .env
+  echo created
+else
+  echo kept
+fi"
+
 say "Building the belFER backend's FET layer on $HOST"
 ssh "$HOST" "cd $REMOTE_DIR && $COMPOSE build belfer-backend"
 

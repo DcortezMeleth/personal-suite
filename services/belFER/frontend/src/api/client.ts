@@ -390,6 +390,19 @@ export interface Generation {
    */
   placedSoFar: number | null;
   activities: number | null;
+  /**
+   * Who is searching while it runs: "serwer" with its own searches, and any
+   * remote worker that has joined (ADR 0007). Empty once it is over.
+   */
+  searchers: Searcher[];
+  /** Where the saved week was found: "serwer" or a worker's name. */
+  foundOn: string | null;
+}
+
+export interface Searcher {
+  where: string;
+  searches: number;
+  placed: number | null;
 }
 
 /** A teacher's idle hours in the finished week, for the ones who have any. */
@@ -409,6 +422,8 @@ export interface PlanSummary {
   rulesKept: number | null;
   rulesTotal: number | null;
   current: boolean;
+  /** Where it was found: "serwer" or a remote worker's name; null before it was recorded. */
+  madeOn: string | null;
 }
 
 export interface ValidationReport {

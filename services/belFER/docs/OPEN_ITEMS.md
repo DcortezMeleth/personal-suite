@@ -76,7 +76,7 @@ at a time and log a run after each.
 
 From ROADMAP "Open work", in its order (reordered 2026-12-17):
 
-1. **E1 The laptop as an extra worker** (ADR 0007, section 4 item 3).
+1. ~~**E1 The laptop as an extra worker**~~ (ADR 0007, section 4 item 3). Built 2026-12-17.
 2. **2.4 Import an existing plan from Vulcan** (Plan lekcji Optivum's HTML).
 3. **7 Re-plan without upheaval** (UC-45): seed FET from the imported plan.
 4. **5.1 Move and swap** (UC-41–43): say immediately what a hand edit breaks.
@@ -108,7 +108,8 @@ From ROADMAP "Open work", in its order (reordered 2026-12-17):
    [ADR 0007](decisions/0007-remote-workers-pull-seeds-into-the-race.md).
    Measured 2026-12-16: about 5 minutes on the home lab for the week as it
    was, and over an hour without finishing once ZRZU (4–5 first-or-last
-   lessons per fourth-year class) was marked optional. Being built next.
+   lessons per fourth-year class) was marked optional. Built 2026-12-17:
+   `services/belFER/worker/run-worker.sh`; ADR 0007 "As built".
 
 ## 5. Infrastructure
 

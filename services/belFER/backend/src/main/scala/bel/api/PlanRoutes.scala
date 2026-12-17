@@ -2,7 +2,7 @@ package bel.api
 
 import bel.domain.*
 import bel.repository.*
-import bel.solver.{PlanGenerationRuns, PlanGenerator}
+import bel.solver.{PlanGenerationRuns, PlanGenerator, RemoteWork}
 import cats.effect.IO
 import io.circe.{Decoder, Encoder}
 import io.circe.generic.semiauto.*
@@ -105,8 +105,18 @@ object PlanView:
      */
     placedSoFar: Option[Int],
     /** What that is out of. */
-    activities: Option[Int]
+    activities: Option[Int],
+    /**
+     * Who is searching, while it runs: this server, and any remote worker
+     * that has joined (ADR 0007). Empty once it is over.
+     */
+    searchers: List[Searcher] = Nil,
+    /** Where the saved week was found: "serwer" or a worker's name. */
+    foundOn: Option[String] = None
   )
+
+  /** One machine taking part in a run, and how many searches it is running. */
+  case class Searcher(where: String, searches: Int, placed: Option[Int])
 
   case class Summary(
     id: UUID,
@@ -117,7 +127,8 @@ object PlanView:
     rulesKept: Option[Int],
     rulesTotal: Option[Int],
     randomSeed: Option[String],
-    current: Boolean
+    current: Boolean,
+    madeOn: Option[String]
   )
 
   /** What a planner may change about a saved plan: only what it is called. */
@@ -128,11 +139,13 @@ object PlanView:
   given Encoder[Timetable] = deriveEncoder
   given Encoder[Summary]     = deriveEncoder
   given Encoder[RuleResult]  = deriveEncoder
+  given Encoder[Searcher]    = deriveEncoder
   given Encoder[Generation]  = deriveEncoder
   given Encoder[TeacherGaps] = deriveEncoder
 
 class PlanRoutes(plans: PlanRepository, loader: SnapshotLoader,
-                 generation: PlanGenerationRuns):
+                 generation: PlanGenerationRuns,
+                 remote: Option[RemoteWork] = None, localSearches: Int = 1):
 
   val routes: HttpRoutes[IO] = HttpRoutes.of[IO] {
 
@@ -142,7 +155,7 @@ class PlanRoutes(plans: PlanRepository, loader: SnapshotLoader,
         current <- plans.current(schoolId)
         body = all.map(p => PlanView.Summary(
           p.id, p.name, p.madeBy, p.createdAt.toString, p.tookMillis,
-          p.rulesKept, p.rulesTotal, p.randomSeed, current.exists(_.id == p.id)))
+          p.rulesKept, p.rulesTotal, p.randomSeed, current.exists(_.id == p.id), p.madeOn))
         response <- Ok(body.asJson)
       yield response
 
@@ -190,9 +203,9 @@ class PlanRoutes(plans: PlanRepository, loader: SnapshotLoader,
         case None => NotFound(ApiError.body("Nie ma takiej szkoły"))
         case Some(s) =>
           Validation.ruleOutAnyWeek(s) match
-            case Nil => generation.start(schoolId).flatMap(run => Accepted(view(run).asJson))
+            case Nil => generation.start(schoolId).flatMap(run => viewOf(schoolId, run).flatMap(v => Accepted(v.asJson)))
             case blocking =>
-              UnprocessableEntity(ApiError.body(
+              UnprocessableContent(ApiError.body(
                 "Tego planu nie da się ułożyć — popraw najpierw na stronie Kontrola: " +
                   blocking.map(f => s"${f.subject}: ${f.message}").mkString("; ")))
       }
@@ -205,14 +218,14 @@ class PlanRoutes(plans: PlanRepository, loader: SnapshotLoader,
     case DELETE -> Root / "schools" / UUIDVar(schoolId) / "plans" / "generation" =>
       generation.cancel(schoolId).flatMap {
         case None      => NotFound(ApiError.body("Nie uruchamiano jeszcze układania"))
-        case Some(run) => Ok(view(run).asJson)
+        case Some(run) => viewOf(schoolId, run).flatMap(v => Ok(v.asJson))
       }
 
     // What became of it. Also how a reloaded page finds a run still going.
     case GET -> Root / "schools" / UUIDVar(schoolId) / "plans" / "generation" =>
       generation.status(schoolId).flatMap {
         case None      => NotFound(ApiError.body("Nie uruchamiano jeszcze układania"))
-        case Some(run) => Ok(view(run).asJson)
+        case Some(run) => viewOf(schoolId, run).flatMap(v => Ok(v.asJson))
       }
 
     case POST -> Root / "schools" / UUIDVar(schoolId) / "plans" / UUIDVar(planId) / "current" =>
@@ -227,8 +240,8 @@ class PlanRoutes(plans: PlanRepository, loader: SnapshotLoader,
     case req @ PUT -> Root / "schools" / UUIDVar(schoolId) / "plans" / UUIDVar(planId) =>
       req.as[PlanView.Rename].flatMap { body =>
         val name = body.name.trim
-        if name.isEmpty then UnprocessableEntity(ApiError.body("Podaj nazwę planu"))
-        else if name.length > 120 then UnprocessableEntity(ApiError.body("Nazwa może mieć najwyżej 120 znaków"))
+        if name.isEmpty then UnprocessableContent(ApiError.body("Podaj nazwę planu"))
+        else if name.length > 120 then UnprocessableContent(ApiError.body("Nazwa może mieć najwyżej 120 znaków"))
         else plans.find(planId).flatMap {
           case Some(plan) if plan.schoolId == schoolId => plans.rename(planId, name) *> NoContent()
           case _ => NotFound(ApiError.body("Nie ma takiego planu"))
@@ -248,6 +261,19 @@ class PlanRoutes(plans: PlanRepository, loader: SnapshotLoader,
         case _ => NotFound(ApiError.body("Nie ma takiego planu"))
       }
   }
+
+  /**
+   * The run, and while it is going, who is searching: this server's own
+   * searches, and any remote worker heard from lately (ADR 0007).
+   */
+  private def viewOf(schoolId: UUID, run: PlanGenerationRuns.Run): IO[PlanView.Generation] =
+    val seen = view(run)
+    if !run.running then IO.pure(seen)
+    else remote.fold(IO.pure(Nil))(_.helpers(schoolId)).map { helpers =>
+      seen.copy(searchers =
+        PlanView.Searcher(PlanGenerator.ThisServer, localSearches, None) ::
+          helpers.map(h => PlanView.Searcher(h.worker, h.searches, h.placed)))
+    }
 
   private def view(run: PlanGenerationRuns.Run): PlanView.Generation =
     val base = PlanView.Generation(
@@ -305,7 +331,7 @@ class PlanRoutes(plans: PlanRepository, loader: SnapshotLoader,
 
       case PlanGenerationRuns.State.Finished(
              PlanGenerator.Result.Saved(plan, report, placed, millis)) =>
-        withReport("saved", report, placed, 0, millis, Some(plan.id))
+        withReport("saved", report, placed, 0, millis, Some(plan.id)).copy(foundOn = plan.madeOn)
 
   private def timetable(schoolId: UUID, plan: Plan): IO[Response[IO]] =
     loader.loadWithRooms(schoolId).flatMap {

@@ -124,3 +124,53 @@ class PlanRaceSpec extends AnyFunSuite:
     yield list.reverse).unsafeRunSync()
 
     assert(seen === List(800), s"the straggler's 50 should never have been shown: $seen")
+
+  test("a remote worker's week wins the race, and the local searches are called off"):
+    val (winner, cancelled) = (for
+      stoppedEarly <- Ref[IO].of(0)
+      search = (_: FetRunner.Control) =>
+        IO.sleep(1.hour).as(good).onCancel(stoppedEarly.update(_ + 1))
+      remoteWeek = good.copy(by = Some("laptop"))
+      join: PlanGenerator.Joiner = (enter, _) =>
+        cats.effect.Resource.make(
+          (IO.sleep(20.millis) *> enter(remoteWeek)).start)(_.cancel).map(_ => ())
+      won  <- PlanGenerator.race(3, FetRunner.Control(), search, join)
+      gone <- stoppedEarly.get
+    yield (won, gone)).unsafeRunSync()
+    assert(winner.by === Some("laptop"))
+    assert(cancelled == 3)
+
+  test("a remote week that is not complete does not win, and the run goes on"):
+    val (winner, entered) = (for
+      verdict <- Ref[IO].of(Option.empty[Boolean])
+      search = (_: FetRunner.Control) => IO.sleep(100.millis).as(good)
+      join: PlanGenerator.Joiner = (enter, _) =>
+        cats.effect.Resource.make(
+          enter(outcome(unplaced = 3).copy(by = Some("laptop"))).flatMap(v => verdict.set(Some(v))).start
+        )(_.join.void).map(_ => ())
+      won <- PlanGenerator.race(2, FetRunner.Control(), search, join)
+      v   <- verdict.get
+    yield (won, v)).unsafeRunSync()
+    assert(winner.by.isEmpty, "the server's own week won")
+    assert(entered === Some(false))
+
+  test("progress from a remote worker counts toward the run's furthest point"):
+    val seen = (for
+      reported <- Ref[IO].of(List.empty[Int])
+      control = FetRunner.Control(onProgress = p => reported.update(p.placed :: _))
+      search = (c: FetRunner.Control) =>
+        c.onProgress(FetRunner.Progress(100, 1331)) *> IO.sleep(100.millis).as(good)
+      join: PlanGenerator.Joiner = (_, watch) =>
+        cats.effect.Resource.eval(watch(FetRunner.Progress(700, 1331)))
+      _ <- PlanGenerator.race(1, control, search, join)
+      r <- reported.get
+    yield r).unsafeRunSync()
+    assert(seen.max == 700)
+
+  // Found end to end on 2026-12-17: with one local search the winner finishes
+  // the field in the same instant, and the race reported "nobody returned a
+  // result" for a complete, sound week. Repeated because it is a race.
+  test("a single search's good week is the answer, every time"):
+    val answers = (1 to 200).toList.map(_ =>
+      PlanGenerator.race(1, FetRunner.Control(), _ => IO.pure(good)).attempt.unsafeRunSync())
+    assert(answers.forall(_ == Right(good)))

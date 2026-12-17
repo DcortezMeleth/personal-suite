@@ -1,6 +1,6 @@
 # 0007 — Remote workers pull seeds into the race
 
-**Status:** Proposed (2026-12-14)
+**Status:** Accepted (2026-12-17). Proposed 2026-12-14.
 **Builds on** [0006](0006-spend-cores-on-seeds-not-on-one-search.md) and
 [0004](0004-generate-with-fet-verify-with-our-own-rules.md).
 
@@ -85,9 +85,42 @@ race, so workers carry a shared token from the start.
 a week found on the laptop's cores says nothing about how fast the home lab
 is.
 
-**Not built yet, and possibly never needed.** The home lab's own speed is to
-be measured first. If three N150 searches find a week in acceptable time, this
-stays a proposal.
+**Measured, and needed.** On 2026-12-16 the home lab's three searches found
+the week in about five minutes. The same evening ZRZU was marked optional,
+putting four or five first-or-last lessons in each fourth-year class, and a
+run had not finished after an hour.
+
+## As built (2026-12-17)
+
+What the sketch above left open, settled:
+
+- **One claim, several seeds.** A worker says how many searches it will run
+  (`searches`, 6 on the laptop) and the claim hands it that many fresh seeds
+  at once, so the worker races them locally and reports for all of them in
+  one heartbeat. Seeds are drawn at random for every claim; two entrants
+  sharing dice is as likely as FET's own seeding colliding.
+- **The calls.** All under `/api/workers`, all carrying
+  `Authorization: Bearer <token>`:
+
+  | Call | Answer |
+  |---|---|
+  | `GET /work?worker=&searches=&fet=` | 200 with `{claimId, activities, seeds, fet}` (the `.fet` file itself), or 204 after about 25 s with nothing open. 409 when the worker's FET version is not the server's. |
+  | `POST /claims/{id}/progress` `{placed}` | `{stop}`. Every 5 s; a claim silent for 2 minutes is no longer shown. |
+  | `POST /claims/{id}/result` `{seed, millis, timetable}` | `{accepted, stop}`. `timetable` is FET's `*_activities.xml`, read back and checked by `PlanCheck` exactly as a local search's is. A seed the claim was not given is refused. |
+
+  A claim of a run that has ended is answered `stop` — which is also what
+  an unknown claim gets, so a worker restarted mid-run simply stops.
+- **The token** is `BELFER_WORKER_TOKEN` on the server, created at random
+  on the home lab by the deploy like the Postgres password, and kept on the
+  laptop in `~/.belfer/worker-token`. Without it set, the calls answer 404:
+  helping is off.
+- **The FET version** is what `fet-cl --version` says on each side.
+- **Who found the week** is kept with the plan (`plan.made_on`: "serwer", or
+  the worker's name), shown in the plan's history, and the generation screen
+  lists who is searching while it runs.
+- **Started by hand**, for now: `services/belFER/worker/run-worker.sh` starts
+  colima if it is stopped and runs the worker in the terminal until Ctrl-C.
+  It holds `caffeinate -i` only while it holds a claim.
 
 ## Alternatives considered
 

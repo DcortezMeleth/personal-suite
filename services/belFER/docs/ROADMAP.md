@@ -22,7 +22,7 @@ All open items, including data and rules, are listed in
 
 | | What | Why it matters |
 |---|---|---|
-| **E1** | Laptop as an extra FET worker — [ADR 0007](decisions/0007-remote-workers-pull-seeds-into-the-race.md) | The home lab is now the planner's machine, and with ZRZU marked optional (4–5 first-or-last lessons in each fourth-year class) a run had not finished after an hour. The laptop's cores join the race when it is around. |
+| ~~**E1**~~ | ~~Laptop as an extra FET worker~~ — built 2026-12-17 — [ADR 0007](decisions/0007-remote-workers-pull-seeds-into-the-race.md) | The home lab is now the planner's machine, and with ZRZU marked optional (4–5 first-or-last lessons in each fourth-year class) a run had not finished after an hour. The laptop's cores join the race when it is around. |
 | **2.4** | Import an existing plan from Vulcan | The school's current week, as made in Plan lekcji Optivum, read into belFER as a plan. Optivum publishes a finished plan as HTML (one page per class, teacher and room); its XML goes the other way, from Arkusz into Optivum. Needs a sample export and a mapping of Optivum's abbreviations to our subjects and teachers. |
 | **7** | Re-plan without upheaval — UC-45 | From the imported plan. Much smaller than this roadmap assumed. FET takes a weighted `ConstraintActivityPreferredStartingTime` per activity — verified — so seeding a run from the current plan's placements *is* minimal-disruption re-planning, with the weight as the disruption dial. No new solver machinery, a loop in the exporter. |
 | **5.1** | Move and swap — UC-41 … UC-43 | What the rule checker was built for: tell the planner immediately what a hand edit breaks. |
