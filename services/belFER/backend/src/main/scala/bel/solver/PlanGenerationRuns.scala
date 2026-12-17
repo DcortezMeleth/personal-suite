@@ -50,6 +50,8 @@ object PlanGenerationRuns:
      * the right answer to give whenever the question comes.
      */
     progress: Option[FetRunner.Progress] = None,
+    /** How far this server's own searches have got, for the searcher list. */
+    ownPlaced: Option[Int] = None,
     /**
      * Set when somebody has asked this run to stop. The search reads it once
      * a second and winds itself up; the run then settles as `Stopped` with
@@ -139,6 +141,8 @@ class PlanGenerationRuns private (
   private def run(schoolId: UUID): IO[Unit] =
     val control = FetRunner.Control(
       onProgress = note(schoolId),
+      onOwnProgress = placed =>
+        runs.update(_.updatedWith(schoolId)(_.map(_.copy(ownPlaced = Some(placed))))),
       stopAsked = runs.get.map(_.get(schoolId).exists(_.stopping)))
     generate(schoolId, control).attempt.flatMap { outcome =>
       val state = outcome match

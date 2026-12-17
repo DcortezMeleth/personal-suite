@@ -216,7 +216,10 @@ export function PlanPage() {
     <p className="mt-1 text-xs text-neutral-500">
       Szukają:{" "}
       {run.searchers
-        .map((s) => `${s.where} (${s.searches} ${s.searches === 1 ? "wyszukiwanie" : s.searches < 5 ? "wyszukiwania" : "wyszukiwań"})`)
+        .map((s) => {
+          const searches = `${s.searches} ${s.searches === 1 ? "wyszukiwanie" : s.searches < 5 ? "wyszukiwania" : "wyszukiwań"}`;
+          return s.placed != null ? `${s.where} (${searches}, doszedł do ${s.placed})` : `${s.where} (${searches})`;
+        })
         .join(", ")}
     </p>
   );

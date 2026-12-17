@@ -167,6 +167,25 @@ class PlanRaceSpec extends AnyFunSuite:
     yield r).unsafeRunSync()
     assert(seen.max == 700)
 
+  test("the server's own progress is kept apart from a remote worker's"):
+    val (all, own) = (for
+      reported <- Ref[IO].of(List.empty[Int])
+      mine     <- Ref[IO].of(List.empty[Int])
+      control = FetRunner.Control(
+                  onProgress = p => reported.update(p.placed :: _),
+                  onOwnProgress = n => mine.update(n :: _))
+      search = (c: FetRunner.Control) =>
+        IO.sleep(20.millis) *> c.onProgress(FetRunner.Progress(100, 1331)) *>
+          IO.sleep(100.millis).as(good)
+      join: PlanGenerator.Joiner = (_, watch) =>
+        cats.effect.Resource.eval(watch(FetRunner.Progress(700, 1331)))
+      _ <- PlanGenerator.race(1, control, search, join)
+      a <- reported.get
+      o <- mine.get
+    yield (a, o)).unsafeRunSync()
+    assert(all == List(700))
+    assert(own == List(100))
+
   // Found end to end on 2026-12-17: with one local search the winner finishes
   // the field in the same instant, and the race reported "nobody returned a
   // result" for a complete, sound week. Repeated because it is a race.

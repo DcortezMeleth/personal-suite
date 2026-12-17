@@ -170,7 +170,14 @@ object FetRunner:
    */
   case class Control(
     onProgress: Progress => IO[Unit] = _ => IO.unit,
-    stopAsked: IO[Boolean] = IO.pure(false))
+    stopAsked: IO[Boolean] = IO.pure(false),
+    /**
+     * How far this machine's own searches have got, as against everyone's
+     * best in `onProgress` — so the screen can say what the server is doing
+     * while a remote worker is ahead of it (ADR 0007). FET itself never calls
+     * this; the race does.
+     */
+    onOwnProgress: Int => IO[Unit] = _ => IO.unit)
 
   /** How the search ended. */
   private enum Ending:

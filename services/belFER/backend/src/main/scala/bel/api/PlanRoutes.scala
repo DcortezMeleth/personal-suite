@@ -271,7 +271,7 @@ class PlanRoutes(plans: PlanRepository, loader: SnapshotLoader,
     if !run.running then IO.pure(seen)
     else remote.fold(IO.pure(Nil))(_.helpers(schoolId)).map { helpers =>
       seen.copy(searchers =
-        PlanView.Searcher(PlanGenerator.ThisServer, localSearches, None) ::
+        PlanView.Searcher(PlanGenerator.ThisServer, localSearches, run.ownPlaced) ::
           helpers.map(h => PlanView.Searcher(h.worker, h.searches, h.placed)))
     }
 

@@ -87,6 +87,7 @@ object PlanGenerator:
       // of them, and it must not go backwards because one worker happened to
       // report after another that was further along.
       best  <- Ref[IO].of(0)
+      own   <- Ref[IO].of(0)
       also  <- Ref[IO].of(List.empty[FetRunner.Outcome])
       broke <- Ref[IO].of(List.empty[Throwable])
       won   <- Deferred[IO, FetRunner.Outcome]
@@ -104,7 +105,12 @@ object PlanGenerator:
       // that would not start, a workspace that could not be written. The
       // failure is kept for the one case where it is the answer, which is
       // every search failing.
-      one    = search(control.copy(onProgress = watch)).attempt.flatMap {
+      // The local searches also keep a mark of their own, so the server's
+      // part can be told apart from a helper's that is further along.
+      mine   = (p: FetRunner.Progress) =>
+                 own.modify(was => if p.placed > was then (p.placed, true) else (was, false))
+                   .flatMap(IO.whenA(_)(control.onOwnProgress(p.placed))) *> watch(p)
+      one    = search(control.copy(onProgress = mine)).attempt.flatMap {
                  case Right(o)    => enter(o).void
                  case Left(error) => broke.update(error :: _)
                }
