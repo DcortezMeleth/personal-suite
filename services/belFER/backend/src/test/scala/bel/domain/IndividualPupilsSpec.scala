@@ -65,3 +65,8 @@ class IndividualPupilsSpec extends AnyFunSuite:
     assert(empty(added).map(_.severity) === List(Severity.Warning))
     assert(empty(added).head.subject === "1C / 1")
     assert(empty(plan(Some(TuitionKind.ON_SITE))).isEmpty)
+
+  test("a pupil with no kind yet is blocking but does not stop generation"):
+    val s = school(List(plan(None)), split = false)
+    assert(Validation.run(s).exists(_.severity == Severity.Blocking))
+    assert(Validation.ruleOutAnyWeek(s).isEmpty)

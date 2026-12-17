@@ -176,8 +176,21 @@ class PlanRoutes(plans: PlanRepository, loader: SnapshotLoader,
     // every hop in between has an opinion about how long a reply may take.
     // Answers with the run so that pressing twice joins the one already
     // going rather than starting a second search.
+    //
+    // Refused up front when Kontrola already says no week exists: a search
+    // cannot find what counting has ruled out, and before this it would spend
+    // an hour trying.
     case POST -> Root / "schools" / UUIDVar(schoolId) / "plans" / "generate" =>
-      generation.start(schoolId).flatMap(run => Accepted(view(run).asJson))
+      loader.load(schoolId).flatMap {
+        case None => NotFound(ApiError.body("Nie ma takiej szkoły"))
+        case Some(s) =>
+          Validation.ruleOutAnyWeek(s) match
+            case Nil => generation.start(schoolId).flatMap(run => Accepted(view(run).asJson))
+            case blocking =>
+              UnprocessableEntity(ApiError.body(
+                "Tego planu nie da się ułożyć — popraw najpierw na stronie Kontrola: " +
+                  blocking.map(f => s"${f.subject}: ${f.message}").mkString("; ")))
+      }
 
     // Stopping one somebody no longer wants. Asked for rather than imposed:
     // FET answers SIGTERM by writing down how far it got and which lesson it

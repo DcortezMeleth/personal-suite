@@ -76,6 +76,7 @@ object Validation:
     val capacity = s.slotsPerDay * s.teachingDays
     classCapacity(s, capacity) ++
       halfCapacity(s, capacity) ++
+      edgeOfDay(s) ++
       roomCapacity(s, capacity) ++
       specialistRooms(s, capacity) ++
       blocksAcrossDays(s) ++
@@ -89,6 +90,19 @@ object Validation:
       homeroomHour(s) ++
       crossClassBalance(s) ++
       individualPupils(s)
+
+  /**
+   * The blocking findings that rule out any week, so generation is refused
+   * rather than left to search for an hour.
+   *
+   * Not every blocking finding: an individual pupil with no kind or half yet
+   * is blocking because the week will be wrong for them, but FET still lays
+   * one out (they are planned as on-site meanwhile), and the planner may want
+   * to see it before deciding.
+   */
+  def ruleOutAnyWeek(s: SchoolSnapshot): List[Finding] =
+    val incomplete = individualPupils(s).toSet
+    run(s).filter(f => f.severity == Severity.Blocking && !incomplete.contains(f))
 
   // ── Classes ───────────────────────────────────────────────────────────────
 
@@ -139,6 +153,63 @@ object Validation:
           Some(cls.id)))
       }
     }
+
+  /**
+   * Lessons that have to open or close the day, counted per class.
+   *
+   * An optional subject nobody has entered attendance for is sent to FET as
+   * "first or last" (RULES S2), and a day has only two such places, so a week
+   * has `2 × days` of them. Past that no week exists. Well before it the
+   * search gets slow: in December 2026 the first-to-third years, at one or two
+   * such lessons each, were planned in under five minutes, and the same school
+   * with four or five in each fourth-year class (ZRZU marked optional) had not
+   * finished after an hour. The thresholds are that observation, not a proof.
+   *
+   * Counted per half, as FET checks the rule per subgroup: a half-class
+   * optional line binds only its own half. The class is reported at its worse
+   * half.
+   */
+  private def edgeOfDay(s: SchoolSnapshot): List[Finding] =
+    val optional = s.subjects.filter(_.optional).map(x => x.id -> x.name).toMap
+    def known(classId: UUID, subjectId: UUID) =
+      s.optionalAttendance.get((classId, subjectId)).exists(_ > 0)
+    val places = 2 * s.teachingDays
+    s.classes.flatMap { cls =>
+      val lines = s.lessonLines.filter(l =>
+        l.classId == cls.id && optional.contains(l.subjectId) && !known(cls.id, l.subjectId))
+      // As FetExport words it: one rule for the whole unit, dropped only when
+      // every class in it has its attendance entered.
+      val units = s.crossClassUnits.filter(u =>
+        u.classIds.contains(cls.id) && optional.contains(u.subjectId) &&
+          !u.classIds.forall(known(_, u.subjectId)))
+      def count(half: LessonAudience) =
+        lines.filter(l => l.audience == LessonAudience.WHOLE_CLASS || l.audience == half)
+          .map(_.blocks.size).sum + units.map(_.blocks.size).sum
+      val worst = List(LessonAudience.GROUP_1, LessonAudience.GROUP_2).map(count).max
+      val bySubject =
+        (lines.map(l => l.subjectId -> l.blocks.size) ++ units.map(u => u.subjectId -> u.blocks.size))
+          .groupMapReduce(_._1)(_._2)(_ + _).toList
+          .map((id, n) => s"${optional(id)} $n").sorted.mkString(", ")
+      val what = s"$worst lekcji musi być pierwszą albo ostatnią lekcją dnia ($bySubject)"
+      if worst > places then
+        Some(Finding(Severity.Blocking, cls.name,
+          s"$what, a w tygodniu jest tylko $places takich miejsc — nie da się ułożyć",
+          Some(cls.id)))
+      else if worst >= places - 1 then
+        Some(Finding(Severity.Warning, cls.name,
+          s"$what — to prawie wszystkie początki i końce dni w tygodniu. " +
+            "Plan może okazać się niewykonalny",
+          Some(cls.id)))
+      else if worst >= EdgeOfDaySlow then
+        Some(Finding(Severity.Warning, cls.name,
+          s"$what. Przy tylu takich lekcjach generowanie może trwać bardzo długo " +
+            "albo nie skończyć się wcale",
+          Some(cls.id)))
+      else None
+    }
+
+  /** From this many first-or-last lessons a class is reported; see edgeOfDay. */
+  val EdgeOfDaySlow = 4
 
   /**
    * Two lessons cannot share a room, so the week has only so much room-time in

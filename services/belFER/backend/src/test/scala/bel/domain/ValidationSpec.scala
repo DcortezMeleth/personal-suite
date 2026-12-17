@@ -8,6 +8,10 @@ class ValidationSpec extends AnyFunSuite:
   private val settings = SchedulingSettings(2, 5, 8)
   private val mathsId = UUID.randomUUID
   private val homeroomId = UUID.randomUUID
+  // Optional subjects: each lesson of them has to open or close the day.
+  private val religiaId = UUID.randomUUID
+  private val etykaId = UUID.randomUUID
+  private val zrzuId = UUID.randomUUID
 
   private def cls(name: String, wychowawca: Option[UUID] = Some(UUID.randomUUID)) =
     SchoolClass(UUID.randomUUID, name.head.asDigit, name.tail, None, wychowawca, None, None)
@@ -45,7 +49,10 @@ class ValidationSpec extends AnyFunSuite:
     settings, slotsPerDay = 8, teachingDays = 5, classes, teachers,
     subjects = List(
       Subject(mathsId, "matematyka", "Matematyka", false, None, false),
-      Subject(homeroomId, "zaj. z wych.", "Zajęcia z wychowawcą", false, None, false)
+      Subject(homeroomId, "zaj. z wych.", "Zajęcia z wychowawcą", false, None, false),
+      Subject(religiaId, "religia", "Religia", true, None, false),
+      Subject(etykaId, "etyka", "Etyka", true, None, false),
+      Subject(zrzuId, "zrzu", "Zajęcia rozwijające", true, None, false)
     ),
     lines, units, Nil, teacherSubjects, roomsOfKind = rooms,
     // Enough that rooms are never the thing under test here; the room bound
@@ -99,6 +106,70 @@ class ValidationSpec extends AnyFunSuite:
     val c = cls("1A")
     val found = Validation.run(snapshot(classes = List(c), lines = List(line(c.id, List(1,1,1,1,1,1)))))
     assert(found.exists(f => f.severity == Severity.Blocking && f.message.contains("bloków")))
+  }
+
+  // ── Lessons that must open or close the day ──────────────────────────────
+
+  private def edge(found: List[Finding]) = found.filter(_.message.contains("pierwszą albo ostatnią"))
+
+  test("two first-or-last lessons a week raise nothing") {
+    val c = cls("1A")
+    val lines = List(line(c.id, List(1), subject = religiaId), line(c.id, List(1), subject = etykaId))
+    assert(edge(Validation.run(snapshot(classes = List(c), lines = lines))).isEmpty)
+  }
+
+  test("four first-or-last lessons are reported as slow, naming the subjects") {
+    val c = cls("4A")
+    val lines = List(line(c.id, List(1), subject = religiaId), line(c.id, List(1, 1, 1), subject = zrzuId))
+    val found = edge(Validation.run(snapshot(classes = List(c), lines = lines)))
+    assert(found.map(_.severity) == List(Severity.Warning))
+    assert(found.head.message.startsWith("4 lekcji"))
+    assert(found.head.message.contains("Religia 1") && found.head.message.contains("Zajęcia rozwijające 3"))
+    assert(found.head.message.contains("bardzo długo"))
+  }
+
+  test("nine first-or-last lessons are reported as possibly impossible") {
+    val c = cls("4A")
+    val lines = List(line(c.id, List(1, 1, 1), subject = religiaId),
+      line(c.id, List(1, 1, 1), subject = etykaId), line(c.id, List(1, 1, 1), subject = zrzuId))
+    val found = edge(Validation.run(snapshot(classes = List(c), lines = lines)))
+    assert(found.map(_.severity) == List(Severity.Warning))
+    assert(found.head.message.contains("niewykonalny"))
+  }
+
+  test("more first-or-last lessons than a week has day edges blocks generation") {
+    val c = cls("4A")
+    val lines = List(line(c.id, List(1, 1, 1, 1), subject = religiaId),
+      line(c.id, List(1, 1, 1, 1), subject = etykaId), line(c.id, List(1, 1, 1), subject = zrzuId))
+    val found = edge(Validation.run(snapshot(classes = List(c), lines = lines)))
+    assert(found.map(_.severity) == List(Severity.Blocking))
+    assert(found.head.message.startsWith("11 lekcji") && found.head.message.contains("10 takich miejsc"))
+  }
+
+  test("a cross-class optional unit counts once per block for each of its classes") {
+    val a = cls("4A")
+    val b = cls("4B")
+    val unit = CrossClassUnit(UUID.randomUUID, etykaId, "etyka", None, List(1, 1),
+      List(CrossClassGroup(UUID.randomUUID, "gr", None, List(a.id, b.id))))
+    val lines = List(line(a.id, List(1, 1), subject = zrzuId))
+    val found = edge(Validation.run(snapshot(classes = List(a, b), lines = lines, units = List(unit))))
+    assert(found.map(_.subject) == List("4A"))
+  }
+
+  test("a half-class optional line binds only its own half") {
+    val c = cls("4A")
+    val lines = List(
+      line(c.id, List(1, 1), subject = religiaId, audience = LessonAudience.GROUP_1),
+      line(c.id, List(1, 1), subject = etykaId, audience = LessonAudience.GROUP_2),
+      line(c.id, List(1), subject = zrzuId))
+    assert(edge(Validation.run(snapshot(classes = List(c), lines = lines))).isEmpty)
+  }
+
+  test("entered attendance lifts the rule, so those lessons are not counted") {
+    val c = cls("4A")
+    val lines = List(line(c.id, List(1, 1, 1, 1), subject = zrzuId))
+    val s = snapshot(classes = List(c), lines = lines).copy(optionalAttendance = Map((c.id, zrzuId) -> 12))
+    assert(edge(Validation.run(s)).isEmpty)
   }
 
   // ── Teachers ──────────────────────────────────────────────────────────────
