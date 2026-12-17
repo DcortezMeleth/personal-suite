@@ -4,7 +4,7 @@ import bel.domain.*
 import bel.repository.*
 import bel.solver.{PlanGenerationRuns, PlanGenerator}
 import cats.effect.IO
-import io.circe.Encoder
+import io.circe.{Decoder, Encoder}
 import io.circe.generic.semiauto.*
 import io.circe.syntax.*
 import org.http4s.*
@@ -113,11 +113,16 @@ object PlanView:
     name: String,
     madeBy: String,
     createdAt: String,
+    tookMillis: Option[Int],
     rulesKept: Option[Int],
     rulesTotal: Option[Int],
     randomSeed: Option[String],
     current: Boolean
   )
+
+  /** What a planner may change about a saved plan: only what it is called. */
+  case class Rename(name: String)
+  given Decoder[Rename] = deriveDecoder
 
   given Encoder[Entry]     = deriveEncoder
   given Encoder[Timetable] = deriveEncoder
@@ -136,7 +141,7 @@ class PlanRoutes(plans: PlanRepository, loader: SnapshotLoader,
         all <- plans.list(schoolId)
         current <- plans.current(schoolId)
         body = all.map(p => PlanView.Summary(
-          p.id, p.name, p.madeBy, p.createdAt.toString,
+          p.id, p.name, p.madeBy, p.createdAt.toString, p.tookMillis,
           p.rulesKept, p.rulesTotal, p.randomSeed, current.exists(_.id == p.id)))
         response <- Ok(body.asJson)
       yield response
@@ -214,6 +219,32 @@ class PlanRoutes(plans: PlanRepository, loader: SnapshotLoader,
       plans.find(planId).flatMap {
         case Some(plan) if plan.schoolId == schoolId =>
           plans.makeCurrent(schoolId, planId) *> NoContent()
+        case _ => NotFound(ApiError.body("Nie ma takiego planu"))
+      }
+
+    // A name is how a planner tells "wariant z późniejszymi startami" from
+    // the run before it; the lessons themselves are never edited here.
+    case req @ PUT -> Root / "schools" / UUIDVar(schoolId) / "plans" / UUIDVar(planId) =>
+      req.as[PlanView.Rename].flatMap { body =>
+        val name = body.name.trim
+        if name.isEmpty then UnprocessableEntity(ApiError.body("Podaj nazwę planu"))
+        else if name.length > 120 then UnprocessableEntity(ApiError.body("Nazwa może mieć najwyżej 120 znaków"))
+        else plans.find(planId).flatMap {
+          case Some(plan) if plan.schoolId == schoolId => plans.rename(planId, name) *> NoContent()
+          case _ => NotFound(ApiError.body("Nie ma takiego planu"))
+        }
+      }
+
+    // History may be pruned, but never the plan the school is running: that
+    // would leave it with none, and the timetable page blank.
+    case DELETE -> Root / "schools" / UUIDVar(schoolId) / "plans" / UUIDVar(planId) =>
+      plans.find(planId).flatMap {
+        case Some(plan) if plan.schoolId == schoolId =>
+          plans.deleteUnlessCurrent(schoolId, planId).flatMap {
+            case true  => NoContent()
+            case false => Conflict(ApiError.body(
+              "To obecny plan szkoły — najpierw ustaw jako obecny inny plan"))
+          }
         case _ => NotFound(ApiError.body("Nie ma takiego planu"))
       }
   }

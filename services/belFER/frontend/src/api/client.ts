@@ -405,6 +405,7 @@ export interface PlanSummary {
   name: string;
   madeBy: string;
   createdAt: string;
+  tookMillis: number | null;
   rulesKept: number | null;
   rulesTotal: number | null;
   current: boolean;
@@ -592,4 +593,9 @@ export const api = {
     send<TeacherGaps[]>("GET", `/schools/${schoolId}/plans/current/gaps`),
   makePlanCurrent: (schoolId: string, planId: string) =>
     sendNoContent("POST", `/schools/${schoolId}/plans/${planId}/current`),
+  renamePlan: (schoolId: string, planId: string, name: string) =>
+    sendNoContent("PUT", `/schools/${schoolId}/plans/${planId}`, { name }),
+  /** Refused (409) for the school's current plan. */
+  deletePlan: (schoolId: string, planId: string) =>
+    sendNoContent("DELETE", `/schools/${schoolId}/plans/${planId}`),
 };

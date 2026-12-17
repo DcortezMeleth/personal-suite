@@ -72,5 +72,19 @@ class PlanRepository(xa: Transactor[IO]):
       ON CONFLICT (school_id) DO UPDATE SET plan_id = EXCLUDED.plan_id
     """.update.run.transact(xa).void
 
+  def rename(id: UUID, name: String): IO[Unit] =
+    sql"UPDATE plan SET name = ${name.trim} WHERE id = $id".update.run.transact(xa).void
+
+  /**
+   * Deletes a plan the school is not running. The check and the delete are one
+   * statement, so a plan made current a moment earlier is not lost: false
+   * when it is (or has become) the current one, or does not exist.
+   */
+  def deleteUnlessCurrent(schoolId: UUID, id: UUID): IO[Boolean] =
+    sql"""
+      DELETE FROM plan WHERE id = $id AND school_id = $schoolId
+        AND NOT EXISTS (SELECT 1 FROM plan_current WHERE plan_current.plan_id = plan.id)
+    """.update.run.transact(xa).map(_ > 0)
+
   def delete(id: UUID): IO[Boolean] =
     sql"DELETE FROM plan WHERE id = $id".update.run.transact(xa).map(_ > 0)

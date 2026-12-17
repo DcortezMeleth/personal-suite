@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertBanner, DataCard } from "@delfin/ui";
-import { api, type Generation, type PlanEntry, type Timetable } from "../api/client";
+import { api, type Generation, type PlanEntry, type PlanSummary, type Timetable } from "../api/client";
 import { useSchool } from "../hooks/useSchool";
 import { NoSchool } from "../components/NoSchool";
 import { TimetableGrid } from "../components/TimetableGrid";
+import { PlanHistory } from "../components/PlanHistory";
+import { useConfirm } from "../hooks/useConfirm";
 
 /**
  * The plan, to be looked at.
@@ -45,14 +47,38 @@ export function PlanPage() {
   const [missing, setMissing] = useState(false);
   const [run, setRun] = useState<Generation | null>(null);
   const [elapsed, setElapsed] = useState(0);
+  const [plans, setPlans] = useState<PlanSummary[]>([]);
+  // An earlier plan being looked at instead of the current one; null means
+  // the current plan. A ref rather than state: it is read by the reload that
+  // always follows a change, and the grid re-renders from what that loads.
+  const shownRef = useRef<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [confirmDialog, confirm] = useConfirm();
+
+  const show = (id: string | null) => {
+    shownRef.current = id;
+  };
 
   const { school, error, setError, reload, gate } = useSchool({
     title: "Plan lekcji",
     load: async (school) => {
+      setPlans(await api.listPlans(school.id));
+      const wanted = shownRef.current;
       try {
-        setPlan(await api.currentPlan(school.id));
+        setPlan(wanted ? await api.plan(school.id, wanted) : await api.currentPlan(school.id));
         setMissing(false);
       } catch {
+        if (wanted) {
+          // Deleted meanwhile, or never there: fall back to the current one.
+          show(null);
+          try {
+            setPlan(await api.currentPlan(school.id));
+            setMissing(false);
+            return;
+          } catch {
+            // Falls through to "no plan yet".
+          }
+        }
         // No plan yet is an ordinary state, not a failure: the school has
         // simply not generated one.
         setPlan(null);
@@ -60,6 +86,27 @@ export function PlanPage() {
       }
     },
   });
+
+  // Everything the history list does goes through here: one at a time, the
+  // error where the page shows errors, and the page reloaded afterwards so the
+  // list, the "obecny" mark and the grid all agree.
+  const act = useCallback(
+    async (what: () => Promise<void>): Promise<boolean> => {
+      setBusy(true);
+      try {
+        await what();
+        setError(null);
+        await reload();
+        return true;
+      } catch (err) {
+        setError(err instanceof Error ? err.message : String(err));
+        return false;
+      } finally {
+        setBusy(false);
+      }
+    },
+    [reload, setError],
+  );
 
   const running = run?.status === "running";
 
@@ -117,7 +164,11 @@ export function PlanPage() {
   // has to catch up with it.
   const settled = run && run.status !== "running" ? run.finishedAt : null;
   useEffect(() => {
-    if (settled && run?.status === "saved") void reload();
+    // A saved run is the new current plan, whatever was being looked at.
+    if (settled && run?.status === "saved") {
+      show(null);
+      void reload();
+    }
   }, [settled, run?.status, reload]);
 
   const generate = useCallback(async () => {
@@ -294,6 +345,19 @@ export function PlanPage() {
 
   const kept = plan.rulesKept ?? 0;
   const total = plan.rulesTotal ?? 0;
+  const current = plans.find((p) => p.current) ?? null;
+
+  // Asked first: it changes the plan the whole school sees.
+  const makeCurrent = (id: string, name: string) =>
+    confirm(
+      `Ustawić „${name}” jako obecny plan szkoły? Dotychczasowy zostanie na liście wersji.`,
+      () =>
+        void act(async () => {
+          await api.makePlanCurrent(school.id, id);
+          show(null);
+        }),
+      { title: "Zmienić obecny plan?", confirmLabel: "Ustaw jako obecny" },
+    );
 
   return (
     <div className="space-y-4">
@@ -307,6 +371,31 @@ export function PlanPage() {
       )}
 
       {outcomeBanner}
+
+      {/* Looking at history must never be mistaken for the plan in force. */}
+      {current && current.id !== plan.planId && (
+        <div className="flex flex-wrap items-center gap-3 rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <span>
+            To wcześniejsza wersja planu — obecny plan szkoły to „{current.name}”.
+          </span>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void act(async () => show(null))}
+            className="rounded border border-amber-400 px-2 py-1 hover:bg-amber-100 disabled:opacity-60"
+          >
+            Wróć do obecnego
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => makeCurrent(plan.planId, plan.name)}
+            className="rounded bg-amber-600 px-2 py-1 text-white hover:bg-amber-700 disabled:opacity-60"
+          >
+            Ustaw ten jako obecny
+          </button>
+        </div>
+      )}
 
       <DataCard title={plan.name} actions={<>{generateButton}{stopButton}</>}>
         {progress}
@@ -385,6 +474,30 @@ export function PlanPage() {
         Zielony pasek po lewej to pierwsza grupa, fioletowy — druga. Kursywą zaznaczone jest
         nauczanie indywidualne, które nie zajmuje oddziału.
       </p>
+
+      {plans.length > 0 && (
+        <PlanHistory
+          plans={plans}
+          shownId={plan.planId}
+          busy={busy}
+          onShow={(p) => void act(async () => show(p.current ? null : p.id))}
+          onMakeCurrent={(p) => makeCurrent(p.id, p.name)}
+          onRename={(p, name) => act(() => api.renamePlan(school.id, p.id, name))}
+          onDelete={(p) =>
+            confirm(
+              `Usunąć plan „${p.name}” z ${new Date(p.createdAt).toLocaleString("pl-PL")}? ` +
+                "Nie da się go potem przywrócić.",
+              () =>
+                void act(async () => {
+                  await api.deletePlan(school.id, p.id);
+                  if (shownRef.current === p.id) show(null);
+                }),
+              { title: "Usunąć plan?", confirmLabel: "Usuń plan" },
+            )
+          }
+        />
+      )}
+      {confirmDialog}
     </div>
   );
 }
