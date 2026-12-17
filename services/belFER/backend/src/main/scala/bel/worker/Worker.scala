@@ -33,7 +33,7 @@ object Worker extends IOApp:
   private val usage =
     """usage: worker [options]
       |
-      |  --server=URL    belFER as the browser reaches it (default http://192.168.0.183:9301)
+      |  --server=URL    belFER as the browser reaches it (default https://plan.lab.piernik.dev)
       |  --name=NAME     how the server shows this machine (default laptop)
       |  --searches=N    FET searches to run at once (default 6)
       |
@@ -86,7 +86,7 @@ object Worker extends IOApp:
       .map(_.trim).filter(_.nonEmpty)
     for
       _        <- Either.cond(unknown.isEmpty, (), s"Nieznane: ${unknown.mkString(" ")}")
-      server   <- Uri.fromString(value("server").getOrElse("http://192.168.0.183:9301")).left.map(_.message)
+      server   <- Uri.fromString(value("server").getOrElse("https://plan.lab.piernik.dev")).left.map(_.message)
       searches <- value("searches").getOrElse("6").toIntOption.filter(n => n >= 1 && n <= 16)
                     .toRight("--searches musi być liczbą od 1 do 16")
       token    <- token.toRight(s"Brak tokenu: ustaw BELFER_WORKER_TOKEN albo zapisz go w $tokenFile")
