@@ -51,9 +51,7 @@ object Worker extends IOApp:
 
   /** "1 wyszukiwanie", "3 wyszukiwania", "6 wyszukiwań". */
   private def searches(n: Int): String =
-    if n == 1 then "1 wyszukiwanie"
-    else if Set(2, 3, 4)(n % 10) && !Set(12, 13, 14)(n % 100) then s"$n wyszukiwania"
-    else s"$n wyszukiwań"
+    s"$n ${bel.domain.Polish.plural(n, "wyszukiwanie", "wyszukiwania", "wyszukiwań")}"
 
   private val clock = DateTimeFormatter.ofPattern("HH:mm:ss")
   private def say(what: String): IO[Unit] = IO(LocalTime.now.format(clock)).flatMap(t => IO.println(s"$t  $what"))

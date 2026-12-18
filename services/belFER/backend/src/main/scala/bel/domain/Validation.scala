@@ -210,9 +210,7 @@ object Validation:
 
   /** "1 lekcja musi", "4 lekcje muszą", "5 lekcji musi" — Polish counts three ways. */
   private def lessons(n: Int): String =
-    if n == 1 then "1 lekcja musi"
-    else if Set(2, 3, 4)(n % 10) && !Set(12, 13, 14)(n % 100) then s"$n lekcje muszą"
-    else s"$n lekcji musi"
+    s"$n ${Polish.plural(n, "lekcja musi", "lekcje muszą", "lekcji musi")}"
 
   /** From this many first-or-last lessons a class is reported; see edgeOfDay. */
   val EdgeOfDaySlow = 4

@@ -436,11 +436,7 @@ object PlanCheck:
 
   /** "1 okienko", "2 okienka", "5 okienek". */
   private def okienka(n: Int): String =
-    val word =
-      if n == 1 then "okienko"
-      else if n % 10 >= 2 && n % 10 <= 4 && !(n % 100 >= 12 && n % 100 <= 14) then "okienka"
-      else "okienek"
-    s"$n $word"
+    s"$n ${Polish.plural(n, "okienko", "okienka", "okienek")}"
 
   /** The longest run of consecutive hours in a set. */
   private def longestRun(hours: Set[Int]): Int =
