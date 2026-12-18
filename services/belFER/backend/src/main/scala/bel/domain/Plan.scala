@@ -29,7 +29,9 @@ case class Plan(
    */
   randomSeed: Option[String],
   /** Where it was found: "serwer", or a remote worker's name (ADR 0007). */
-  madeOn: Option[String] = None
+  madeOn: Option[String] = None,
+  /** The version it was re-planned from (REPLAN.md), if it was. */
+  basedOn: Option[UUID] = None
 ):
   def sound: Boolean = (rulesKept, rulesTotal) match
     case (Some(kept), Some(total)) => kept == total
@@ -61,5 +63,6 @@ case class NewPlan(
   rulesTotal: Option[Int],
   randomSeed: Option[String],
   placements: List[Placement],
-  madeOn: Option[String] = None
+  madeOn: Option[String] = None,
+  basedOn: Option[UUID] = None
 )

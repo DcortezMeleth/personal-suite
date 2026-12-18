@@ -314,3 +314,36 @@ class FetRoundTripSpec extends AnyFunSuite:
   test("a week longer than the days that have names is refused, not truncated"):
     assertThrows[IllegalArgumentException](SchoolWeek.names(8))
     assert(SchoolWeek.names(SchoolWeek.TeachingDays).size === SchoolWeek.TeachingDays)
+
+  // ── A re-plan's base (REPLAN.md §4) ─────────────────────────────────────
+
+  test("a re-plan asks each kept lesson to start where it was, and its room too"):
+    val room12 = rooms.head
+    val base = PlanGenerator.described(snapshot, List(
+      Placement(Some(mathsLine.id), None, None, 0, 1, 1, Some(room12.id)),
+      Placement(Some(mathsLine.id), None, None, 1, 3, 4, None)))
+    val written = FetExport(snapshot, rooms, Some(FetExport.Keep(base, 95)))
+    val doc = parse(written.xml)
+    def all(tag: String) =
+      val n = doc.getElementsByTagName(tag)
+      (0 until n.getLength).map(n.item(_).asInstanceOf[Element]).toList
+    val idOf = written.means.map(_.swap)
+
+    val starts = all("ConstraintActivityPreferredStartingTime").map(e =>
+      (text(e, "Activity_Id").get.toInt, text(e, "Preferred_Day").get,
+        text(e, "Preferred_Hour").get, text(e, "Weight_Percentage").get))
+    assert(starts.toSet == Set(
+      (idOf(LessonRef.Line(mathsLine.id, 0)), SchoolWeek.DayNames(0), "1", "95"),
+      (idOf(LessonRef.Line(mathsLine.id, 1)), SchoolWeek.DayNames(2), "4", "95")))
+
+    val keptRooms = all("ConstraintActivityPreferredRoom").map(e =>
+      (text(e, "Activity_Id").get.toInt, text(e, "Room").get))
+    assert(keptRooms == List(idOf(LessonRef.Line(mathsLine.id, 0)) -> "12"))
+
+    val m = written.matching.get
+    assert(m.kept.size == 2 && m.fresh.size == written.means.size - 2 && m.removed.isEmpty)
+
+  test("a fresh week asks nothing of the kind"):
+    val xml = FetExport(snapshot, rooms).xml
+    assert(!xml.contains("ConstraintActivityPreferredStartingTime"))
+    assert(!xml.contains("ConstraintActivityPreferredRoom>"))

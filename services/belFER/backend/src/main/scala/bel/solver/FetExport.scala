@@ -40,6 +40,14 @@ object FetExport:
    * can no longer name. Keeping the mapping is what makes the round trip a
    * round trip rather than a one-way export.
    */
+  /**
+   * A re-plan's base (REPLAN.md §4): an earlier version's placements, and how
+   * strongly FET is asked to leave each matched lesson where it was. Below
+   * 100 on purpose — the facts have changed, and a lesson that cannot stay
+   * must be free to move.
+   */
+  case class Keep(base: List[Placement], weight: Double)
+
   case class Written(xml: String, means: Map[Int, LessonRef],
                      /**
                       * How many activities the file asks FET to place.
@@ -50,7 +58,9 @@ object FetExport:
                       * count here is FET's, because it is what FET's own progress is
                       * measured against.
                       */
-                     activities: Int)
+                     activities: Int,
+                     /** For a re-plan: which lesson kept which place, which are new, which gone. */
+                     matching: Option[Replan.Matching] = None)
 
   /**
    * The names of the attendance cohorts in a class, with their sizes.
@@ -226,7 +236,7 @@ object FetExport:
   /** One class's lessons of one subject, as whole-class and per half. */
   private case class Split(whole: List[Act], first: List[Act], second: List[Act])
 
-  def apply(snapshot: SchoolSnapshot, rooms: List[Room]): Written =
+  def apply(snapshot: SchoolSnapshot, rooms: List[Room], keep: Option[Keep] = None): Written =
     val kindNames = rooms.flatMap(_.kinds).map(k => k.id -> k.name).toMap
     val subjects = snapshot.subjects.map(s => s.id -> s.name).toMap
     val teachers = snapshot.teachers.map(t => t.id -> s"${t.lastName} ${t.firstName} (${t.code})").toMap
@@ -234,6 +244,11 @@ object FetExport:
 
     val acts = activities(snapshot, subjects, teachers, classes, kindNames)
     val means = acts.flatMap(a => a.means.map(a.id -> _)).toMap
+    val matching = keep.map(k => Replan.matching(snapshot, means.values.toList, k.base))
+    // Where each kept activity was, by FET's number.
+    val keptAt: Map[Int, Placement] = matching.fold(Map.empty)(m =>
+      means.flatMap((id, ref) => m.kept.get(ref).map(id -> _)))
+    val keepWeight = keep.fold("100")(k => weightText(k.weight))
     val b = StringBuilder()
 
     b ++= "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
@@ -554,6 +569,15 @@ object FetExport:
       b ++= "\t\t<Active>true</Active>\n\t\t<Comments></Comments>\n"
       b ++= "\t</ConstraintTeacherNotAvailableTimes>\n"
 
+    // A re-plan's base: each lesson is asked to start where it did (REPLAN.md
+    // §4). Lessons the base never had get nothing and go wherever they fit.
+    for (id, at) <- keptAt.toList.sortBy(_._1) do
+      b ++= weighted("ConstraintActivityPreferredStartingTime", keepWeight, List(
+        "Activity_Id" -> id.toString,
+        "Preferred_Day" -> SchoolWeek.DayNames(at.dayOfWeek - 1),
+        "Preferred_Hour" -> at.position.toString,
+        "Permanently_Locked" -> "false"))
+
     b ++= "</Time_Constraints_List>\n\n"
     b ++= "<Space_Constraints_List>\n"
     b ++= constraint("ConstraintBasicCompulsorySpace", Nil)
@@ -618,6 +642,17 @@ object FetExport:
         b ++= preference("ConstraintActivityPreferredRooms", tuning.softRoomWeight,
           rooms_("Preferred_Room", preferIn))
 
+      // A re-plan keeps the room too, when the room is still there and still
+      // one this lesson may use.
+      for
+        at   <- keptAt.get(a.id)
+        id   <- at.roomId
+        room <- rooms.find(_.id == id).map(roomName)
+        if mustBeIn.isEmpty || mustBeIn.contains(room)
+      do
+        b ++= weighted("ConstraintActivityPreferredRoom", keepWeight, List(
+          "Activity_Id" -> a.id.toString, "Room" -> room, "Permanently_Locked" -> "false"))
+
     // A teacher's own room is a preference and never more than one: §5 says a
     // room means priority rather than possession, and several teachers share.
     if tuning.wantsHomeRooms then
@@ -631,7 +666,7 @@ object FetExport:
 
     b ++= "</Space_Constraints_List>\n\n"
     b ++= "</fet>\n"
-    Written(b.result(), means, acts.size)
+    Written(b.result(), means, acts.size, matching)
 
   /** Every block of every lesson line, and every class's share of every unit. */
   private def activities(snapshot: SchoolSnapshot, subjects: Map[UUID, String],
@@ -788,6 +823,9 @@ object FetExport:
    * see ADR 0005 for which is which and what it says when it declines.
    */
   private def preference(name: String, weight: Int, fields: List[(String, String)]): String =
+    weighted(name, weight.toString, fields)
+
+  private def weighted(name: String, weight: String, fields: List[(String, String)]): String =
     val b = StringBuilder()
     b ++= s"\t<$name>\n\t\t<Weight_Percentage>$weight</Weight_Percentage>\n"
     for (k, v) <- fields do b ++= s"\t\t<$k>${esc(v)}</$k>\n"
@@ -802,6 +840,10 @@ object FetExport:
     b ++= "\t\t<Active>true</Active>\n\t\t<Comments></Comments>\n"
     b ++= s"\t</$name>\n"
     b.result()
+
+  /** FET reads a weight as a decimal; a whole one is written whole. */
+  private def weightText(w: Double): String =
+    if w == math.rint(w) then w.toLong.toString else w.toString
 
   /** How a room is named in the file. The number, because it is unique. */
   private def roomName(room: Room): String = room.number

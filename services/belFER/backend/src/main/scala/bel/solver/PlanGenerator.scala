@@ -59,6 +59,19 @@ object PlanGenerator:
       }
     }
 
+  /**
+   * How strongly a re-plan asks each lesson to stay where it was (REPLAN.md
+   * §4, RUNLOG R14). 95–97 finished in under 40 s moving only what had to
+   * move and a few more; 98 and above wedged, and so did 80 and below — a
+   * weak hint is worse than none. 95 for the margin from the cliff.
+   */
+  val KeepWeight: Double = 95
+
+  /** What was asked for: a fresh week, or the week from a version, changed as little as it can be. */
+  enum Request:
+    case Fresh
+    case Replan(basePlanId: UUID)
+
   /** What came of asking. */
   enum Result:
     case NoSchool
@@ -177,16 +190,30 @@ object PlanGenerator:
                    RuntimeException("Żadne z układań nie zwróciło wyniku")))
     yield outcome
 
+/** A re-plan's base version, and how FET is asked to keep it. */
+case class Replanning(base: Plan, keep: FetExport.Keep)
+
 class PlanGenerator(loader: SnapshotLoader, plans: PlanRepository, fet: FetRunner.Config,
                     remote: Option[RemoteWork] = None):
 
-  import PlanGenerator.Result
+  import PlanGenerator.{Request, Result}
 
-  def generate(schoolId: UUID,
+  def generate(schoolId: UUID, request: Request = Request.Fresh,
                control: FetRunner.Control = FetRunner.Control()): IO[Result] =
     loader.loadWithRooms(schoolId).flatMap {
       case None                    => IO.pure(Result.NoSchool)
-      case Some((snapshot, rooms)) => generateFrom(schoolId, snapshot, rooms, control)
+      case Some((snapshot, rooms)) =>
+        request match
+          case Request.Fresh => generateFrom(schoolId, snapshot, rooms, control)
+          case Request.Replan(baseId) =>
+            plans.find(baseId).flatMap {
+              case Some(base) if base.schoolId == schoolId =>
+                plans.placements(baseId).flatMap { placed =>
+                  val replan = Replanning(base, FetExport.Keep(placed, PlanGenerator.KeepWeight))
+                  generateFrom(schoolId, snapshot, rooms, control, Some(replan))
+                }
+              case _ => IO.raiseError(IllegalArgumentException("Nie ma takiej wersji planu"))
+            }
     }
 
   /**
@@ -197,10 +224,11 @@ class PlanGenerator(loader: SnapshotLoader, plans: PlanRepository, fet: FetRunne
    * having it loaded again underneath, which would silently ignore the flags.
    */
   def generateFrom(schoolId: UUID, snapshot: SchoolSnapshot, rooms: List[Room],
-                   control: FetRunner.Control = FetRunner.Control()): IO[Result] =
+                   control: FetRunner.Control = FetRunner.Control(),
+                   replan: Option[Replanning] = None): IO[Result] =
     for
-      outcome <- race(schoolId, snapshot, rooms, control)
-      result  <- keepIfSound(schoolId, snapshot, rooms, outcome)
+      outcome <- race(schoolId, snapshot, rooms, control, replan.map(_.keep))
+      result  <- keepIfSound(schoolId, snapshot, rooms, outcome, replan.map(_.base))
     yield result
 
   /**
@@ -221,9 +249,10 @@ class PlanGenerator(loader: SnapshotLoader, plans: PlanRepository, fet: FetRunne
    * out at all still reports the best account of why.
    */
   private def race(schoolId: UUID, snapshot: SchoolSnapshot, rooms: List[Room],
-                   control: FetRunner.Control): IO[FetRunner.Outcome] =
+                   control: FetRunner.Control,
+                   keep: Option[FetExport.Keep]): IO[FetRunner.Outcome] =
     PlanGenerator.race(fet.workers, control, c =>
-      FetRunner(snapshot, rooms, fet, control = c), joiner(schoolId, snapshot, rooms))
+      FetRunner(snapshot, rooms, fet, control = c, keep = keep), joiner(schoolId, snapshot, rooms, keep))
 
   /**
    * The run offered to remote workers (ADR 0007), if any are let in. The file
@@ -231,10 +260,10 @@ class PlanGenerator(loader: SnapshotLoader, plans: PlanRepository, fet: FetRunne
    * against this same export — FET names activities by number, and only the
    * export that numbered them knows what the numbers mean.
    */
-  private def joiner(schoolId: UUID, snapshot: SchoolSnapshot,
-                     rooms: List[Room]): PlanGenerator.Joiner =
+  private def joiner(schoolId: UUID, snapshot: SchoolSnapshot, rooms: List[Room],
+                     keep: Option[FetExport.Keep]): PlanGenerator.Joiner =
     remote.filter(_.enabled).fold(PlanGenerator.nobodyJoins) { work => (enter, watch) =>
-      val written = FetExport(snapshot, rooms)
+      val written = FetExport(snapshot, rooms, keep)
       work.offer(schoolId, written.xml, written.activities,
         onResult = (worker, seed, millis, timetable) =>
           IO(FetRunner.judge(snapshot, rooms, written,
@@ -244,7 +273,7 @@ class PlanGenerator(loader: SnapshotLoader, plans: PlanRepository, fet: FetRunne
     }
 
   private def keepIfSound(schoolId: UUID, snapshot: SchoolSnapshot, rooms: List[Room],
-                          outcome: FetRunner.Outcome): IO[Result] =
+                          outcome: FetRunner.Outcome, base: Option[Plan]): IO[Result] =
     val placed = outcome.result.placed.size
     if outcome.stopped then
       IO.pure(Result.Stopped(outcome.diagnosis, outcome.millis))
@@ -254,7 +283,8 @@ class PlanGenerator(loader: SnapshotLoader, plans: PlanRepository, fet: FetRunne
       for
         today <- IO(java.time.LocalDate.now)
         saved <- plans.save(schoolId, NewPlan(
-                   name = s"FET $today",
+                   name = base.fold(s"FET $today")(b => s"Zmiana planu z „${b.name}”"),
+                   basedOn = base.map(_.id),
                    madeBy = "fet",
                    madeOn = Some(outcome.by.getOrElse(PlanGenerator.ThisServer)),
                    tookMillis = Some(outcome.millis.toInt),

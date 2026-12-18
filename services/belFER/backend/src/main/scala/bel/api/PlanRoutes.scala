@@ -2,7 +2,7 @@ package bel.api
 
 import bel.domain.*
 import bel.repository.*
-import bel.solver.{PlanGenerationRuns, PlanGenerator, RemoteWork}
+import bel.solver.{PlanGenerationRuns, PlanGenerator, RemoteWork, Replan}
 import cats.effect.IO
 import io.circe.{Decoder, Encoder}
 import io.circe.generic.semiauto.*
@@ -112,7 +112,9 @@ object PlanView:
      */
     searchers: List[Searcher] = Nil,
     /** Where the saved week was found: "serwer" or a worker's name. */
-    foundOn: Option[String] = None
+    foundOn: Option[String] = None,
+    /** For a re-plan: the version it starts from. */
+    basedOn: Option[UUID] = None
   )
 
   /** One machine taking part in a run, and how many searches it is running. */
@@ -128,20 +130,58 @@ object PlanView:
     rulesTotal: Option[Int],
     randomSeed: Option[String],
     current: Boolean,
-    madeOn: Option[String]
+    madeOn: Option[String],
+    /** The version it was re-planned from, if it was (REPLAN.md). */
+    basedOn: Option[UUID] = None
   )
 
   /** What a planner may change about a saved plan: only what it is called. */
   case class Rename(name: String)
   given Decoder[Rename] = deriveDecoder
 
+  /** One lesson that is not where it was, or was not there, or is no longer. */
+  case class Change(
+    /** "moved", "added" or "removed". */
+    change: String,
+    classes: List[String],
+    subject: String,
+    teacher: Option[String],
+    from: Option[Slot],
+    to: Option[Slot]
+  )
+  case class Slot(day: String, position: Int)
+
+  /** What changed from one version to another (REPLAN.md §2). */
+  case class Changes(
+    againstId: UUID,
+    againstName: String,
+    total: Int,
+    stayed: Int,
+    moved: Int,
+    roomOnly: Int,
+    added: Int,
+    removed: Int,
+    lessons: List[Change]
+  )
+
+
   given Encoder[Entry]     = deriveEncoder
   given Encoder[Timetable] = deriveEncoder
   given Encoder[Summary]     = deriveEncoder
   given Encoder[RuleResult]  = deriveEncoder
   given Encoder[Searcher]    = deriveEncoder
+  given Encoder[Slot]        = deriveEncoder
+  given Encoder[Change]      = deriveEncoder
+  given Encoder[Changes]     = deriveEncoder
   given Encoder[Generation]  = deriveEncoder
   given Encoder[TeacherGaps] = deriveEncoder
+
+/** `?against=` — the version to compare with, when not the one a plan was re-planned from. */
+private given QueryParamDecoder[UUID] =
+  QueryParamDecoder[String].emap(s =>
+    scala.util.Try(UUID.fromString(s)).toEither.left.map(e => ParseFailure("against", e.getMessage)))
+
+private object Against extends OptionalQueryParamDecoderMatcher[UUID]("against")
 
 class PlanRoutes(plans: PlanRepository, loader: SnapshotLoader,
                  generation: PlanGenerationRuns,
@@ -155,7 +195,8 @@ class PlanRoutes(plans: PlanRepository, loader: SnapshotLoader,
         current <- plans.current(schoolId)
         body = all.map(p => PlanView.Summary(
           p.id, p.name, p.madeBy, p.createdAt.toString, p.tookMillis,
-          p.rulesKept, p.rulesTotal, p.randomSeed, current.exists(_.id == p.id), p.madeOn))
+          p.rulesKept, p.rulesTotal, p.randomSeed, current.exists(_.id == p.id), p.madeOn,
+          p.basedOn))
         response <- Ok(body.asJson)
       yield response
 
@@ -199,15 +240,38 @@ class PlanRoutes(plans: PlanRepository, loader: SnapshotLoader,
     // cannot find what counting has ruled out, and before this it would spend
     // an hour trying.
     case POST -> Root / "schools" / UUIDVar(schoolId) / "plans" / "generate" =>
-      loader.load(schoolId).flatMap {
-        case None => NotFound(ApiError.body("Nie ma takiej szkoły"))
-        case Some(s) =>
-          Validation.ruleOutAnyWeek(s) match
-            case Nil => generation.start(schoolId).flatMap(run => viewOf(schoolId, run).flatMap(v => Accepted(v.asJson)))
-            case blocking =>
-              UnprocessableContent(ApiError.body(
-                "Tego planu nie da się ułożyć — popraw najpierw na stronie Kontrola: " +
-                  blocking.map(f => s"${f.subject}: ${f.message}").mkString("; ")))
+      startUnlessRuledOut(schoolId, PlanGenerator.Request.Fresh)
+
+    // A week from an earlier version, fitted to today's school and moved as
+    // little as it can be (REPLAN.md). Refused on the same grounds as a fresh
+    // one, and answered the same way: the run, which the generation status
+    // then follows.
+    case POST -> Root / "schools" / UUIDVar(schoolId) / "plans" / UUIDVar(planId) / "replan" =>
+      plans.find(planId).flatMap {
+        case Some(base) if base.schoolId == schoolId =>
+          startUnlessRuledOut(schoolId, PlanGenerator.Request.Replan(planId))
+        case _ => NotFound(ApiError.body("Nie ma takiej wersji planu"))
+      }
+
+    // What moved between a version and the one it was re-planned from — or
+    // any other version, given as `against`.
+    case GET -> Root / "schools" / UUIDVar(schoolId) / "plans" / UUIDVar(planId) / "changes" :? Against(against) =>
+      plans.find(planId).flatMap {
+        case Some(plan) if plan.schoolId == schoolId =>
+          against.orElse(plan.basedOn) match
+            case None => NotFound(ApiError.body("Ta wersja nie powstała z innej — nie ma z czym porównać"))
+            case Some(otherId) =>
+              plans.find(otherId).flatMap {
+                case Some(other) if other.schoolId == schoolId =>
+                  for
+                    now      <- plans.placements(planId)
+                    was      <- plans.placements(otherId)
+                    snapshot <- loader.load(schoolId)
+                    response <- Ok(changesView(other, Replan.changes(now, was), snapshot).asJson)
+                  yield response
+                case _ => NotFound(ApiError.body("Nie ma takiej wersji planu"))
+              }
+        case _ => NotFound(ApiError.body("Nie ma takiej wersji planu"))
       }
 
     // Stopping one somebody no longer wants. Asked for rather than imposed:
@@ -263,6 +327,43 @@ class PlanRoutes(plans: PlanRepository, loader: SnapshotLoader,
   }
 
   /**
+   * What moved, for people: subjects by name where the school still has
+   * them, days by name, classes in order.
+   */
+  private def changesView(against: Plan, c: Replan.Changes,
+                          snapshot: Option[SchoolSnapshot]): PlanView.Changes =
+    val subjectName = snapshot.fold(Map.empty[String, String])(_.subjects.map(s => s.code -> s.name).toMap)
+    def slot(p: Placement) = PlanView.Slot(SchoolWeek.DayNames(p.dayOfWeek - 1), p.position)
+    def change(kind: String, lesson: Option[LessonDescription], from: Option[Placement], to: Option[Placement]) =
+      lesson.map(d => PlanView.Change(kind, d.classes, subjectName.getOrElse(d.subject, d.subject),
+        d.teacher, from.map(slot), to.map(slot)))
+    val lessons =
+      c.moved.flatMap((n, w) => change("moved", n.lesson.orElse(w.lesson), Some(w), Some(n))) ++
+        c.added.flatMap(n => change("added", n.lesson, None, Some(n))) ++
+        c.removed.flatMap(w => change("removed", w.lesson, Some(w), None))
+    PlanView.Changes(against.id, against.name, c.total, c.stayed, c.moved.size, c.roomOnly,
+      c.added.size, c.removed.size,
+      lessons.sortBy(l => (l.classes.headOption.getOrElse(""), l.subject, l.from.map(_.position), l.to.map(_.position))))
+
+  /**
+   * Starts a run unless Kontrola already says no week exists: a search
+   * cannot find what counting has ruled out, and before this it would spend
+   * an hour trying. Answers with the run, so pressing twice joins it.
+   */
+  private def startUnlessRuledOut(schoolId: UUID, request: PlanGenerator.Request): IO[Response[IO]] =
+    loader.load(schoolId).flatMap {
+      case None => NotFound(ApiError.body("Nie ma takiej szkoły"))
+      case Some(s) =>
+        Validation.ruleOutAnyWeek(s) match
+          case Nil =>
+            generation.start(schoolId, request).flatMap(run => viewOf(schoolId, run).flatMap(v => Accepted(v.asJson)))
+          case blocking =>
+            UnprocessableContent(ApiError.body(
+              "Tego planu nie da się ułożyć — popraw najpierw na stronie Kontrola: " +
+                blocking.map(f => s"${f.subject}: ${f.message}").mkString("; ")))
+    }
+
+  /**
    * The run, and while it is going, who is searching: this server's own
    * searches, and any remote worker heard from lately (ADR 0007).
    */
@@ -284,7 +385,10 @@ class PlanRoutes(plans: PlanRepository, loader: SnapshotLoader,
       rulesKept = None, rulesTotal = None,
       broken = Nil, notChecked = Nil, message = None,
       placedSoFar = run.progress.map(_.placed),
-      activities = run.progress.map(_.total))
+      activities = run.progress.map(_.total),
+      basedOn = run.request match
+        case PlanGenerator.Request.Replan(base) => Some(base)
+        case PlanGenerator.Request.Fresh           => None)
 
     def withReport(status: String, report: PlanCheck.Report, placed: Int,
                    unplaced: Int, millis: Long, planId: Option[UUID]) =

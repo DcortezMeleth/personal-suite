@@ -34,7 +34,7 @@ class PlanGenerationRunsSpec extends AnyFunSuite:
   private def withRuns[A](generate: UUID => IO[PlanGenerator.Result])
                          (body: PlanGenerationRuns => IO[A]): A =
     Supervisor[IO].use(s =>
-      PlanGenerationRuns.from((id, _) => generate(id), s).flatMap(body)).unsafeRunSync()
+      PlanGenerationRuns.from((id, _, _) => generate(id), s).flatMap(body)).unsafeRunSync()
 
   /** Waits for a condition rather than sleeping a guessed amount. */
   private def until(check: IO[Boolean]): IO[Unit] =
@@ -77,7 +77,7 @@ class PlanGenerationRunsSpec extends AnyFunSuite:
       counter <- IO.ref(0)
       result <- Supervisor[IO].use { s =>
                   PlanGenerationRuns.from(
-                    (_, _) => counter.update(_ + 1) *> gate.get.as(saved), s).flatMap { runs =>
+                    (_, _, _) => counter.update(_ + 1) *> gate.get.as(saved), s).flatMap { runs =>
                     for
                       first  <- runs.start(school)
                       second <- runs.start(school)
@@ -124,7 +124,7 @@ class PlanGenerationRunsSpec extends AnyFunSuite:
       result <- Supervisor[IO].use { s =>
                   // Stands in for FET: runs until asked to stop, then reports
                   // where it got to, exactly as the real search does.
-                  val search = (_: UUID, control: FetRunner.Control) =>
+                  val search = (_: UUID, _: PlanGenerator.Request, control: FetRunner.Control) =>
                     reached.complete(()) *>
                       until(control.stopAsked).as(stoppedAt432)
                   PlanGenerationRuns.from(search, s).flatMap { runs =>
@@ -187,7 +187,7 @@ class PlanGenerationRunsSpec extends AnyFunSuite:
       gate   <- Deferred[IO, Unit]
       result <- Supervisor[IO].use { s =>
                   PlanGenerationRuns.from(
-                    (_, control) =>
+                    (_, _, control) =>
                       control.onProgress(FetRunner.Progress(432, 1331)) *> gate.get.as(saved), s)
                     .flatMap { runs =>
                       for

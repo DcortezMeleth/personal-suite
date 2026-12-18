@@ -24,50 +24,62 @@ object Replan:
 
   def matching(snapshot: SchoolSnapshot, today: List[LessonRef], base: List[Placement]): Matching =
     val describe = LessonDescription.describer(snapshot)
-    val described = today.map(ref => ref -> describe(placementOf(ref)))
-    val todayById = described.map((ref, d) => idOf(ref) -> (ref, d)).toMap
+    val todays = today.map { ref =>
+      val p = placementOf(ref)
+      ref -> p.copy(lesson = describe(p))
+    }
+    val refOf = todays.map((ref, p) => idOf(p) -> ref).toMap
+    val paired = pairs(todays.map(_._2), base)
+    val kept = paired.pairs.map((now, was) => refOf(idOf(now)) -> was).toMap
+    Matching(kept, today.filterNot(kept.contains), paired.removed)
+
+  /** Two lists of placements paired lesson for lesson; what neither side has a partner for, apart. */
+  case class Pairs(pairs: List[(Placement, Placement)], added: List[Placement], removed: List[Placement])
+
+  /**
+   * Pairs each placement of `now` with the one in `was` that is the same
+   * lesson — by id first, then by what it is (REPLAN.md §3). Used to re-plan
+   * (today's lessons against a version) and to say what moved (one version
+   * against another). Each side carries its descriptions; `now`'s may be
+   * freshly made, `was`'s are what was stored.
+   */
+  def pairs(now: List[Placement], was: List[Placement]): Pairs =
+    val nowById = now.map(p => idOf(p) -> p).toMap
 
     // 1. By id — exact, and the common case. A block whose length changed
     //    is not the same block, though: a double that became a single has
     //    nothing to keep.
-    val byId: List[(LessonRef, Placement)] = base.flatMap { p =>
-      todayById.get(idOf(p)).collect {
-        case (ref, d) if sameLength(p.lesson, d) => ref -> p
-      }
+    val byId: List[(Placement, Placement)] = was.flatMap { w =>
+      nowById.get(idOf(w)).collect { case n if sameLength(w.lesson, n.lesson) => n -> w }
     }
-    val takenRefs = byId.map(_._1).toSet
-    val takenBase = byId.map(_._2).toSet
+    val takenNow = byId.map(_._1).toSet
+    val takenWas = byId.map(_._2).toSet
 
     // 2. By what the lesson is, whoever teaches it. Among several candidates
     //    the same teacher pairs first, then the rest in block order.
-    val leftToday = described.collect {
-      case (ref, Some(d)) if !takenRefs(ref) => (ref, d)
-    }
-    val leftBase = base.filterNot(takenBase).flatMap(p => p.lesson.map(p -> _))
-    val todayByKey = leftToday.groupBy(_._2.withoutTeacher)
-    val baseByKey = leftBase.groupBy(_._2.withoutTeacher)
-    val byDescription: List[(LessonRef, Placement)] = todayByKey.toList.flatMap { (key, todays) =>
-      pair(
-        todays.sortBy((ref, _) => blockOf(ref)),
-        baseByKey.getOrElse(key, Nil).sortBy((p, _) => p.blockIndex))
+    val leftNow = now.filterNot(takenNow).flatMap(p => p.lesson.map(p -> _))
+    val leftWas = was.filterNot(takenWas).flatMap(p => p.lesson.map(p -> _))
+    val wasByKey = leftWas.groupBy(_._2.withoutTeacher)
+    val byDescription = leftNow.groupBy(_._2.withoutTeacher).toList.flatMap { (key, nows) =>
+      pair(nows.sortBy(_._1.blockIndex), wasByKey.getOrElse(key, Nil).sortBy(_._1.blockIndex))
     }
 
-    val kept = (byId ++ byDescription).toMap
-    val used = kept.values.toSet
-    Matching(kept, today.filterNot(kept.contains), base.filterNot(used))
+    val all = byId ++ byDescription
+    val pairedNow = all.map(_._1).toSet
+    val pairedWas = all.map(_._2).toSet
+    Pairs(all, now.filterNot(pairedNow), was.filterNot(pairedWas))
 
   /** Same teacher first, then in order; each side used once. */
-  private def pair(todays: List[(LessonRef, LessonDescription)],
-                   bases: List[(Placement, LessonDescription)]): List[(LessonRef, Placement)] =
-    val sameTeacher = todays.foldLeft((List.empty[(LessonRef, Placement)], bases)) {
-      case ((acc, left), (ref, d)) =>
-        left.indexWhere((_, b) => b.teacher == d.teacher) match
+  private def pair(nows: List[(Placement, LessonDescription)],
+                   wases: List[(Placement, LessonDescription)]): List[(Placement, Placement)] =
+    val (first, leftWas) = nows.foldLeft((List.empty[(Placement, Placement)], wases)) {
+      case ((acc, left), (n, d)) =>
+        left.indexWhere((_, w) => w.teacher == d.teacher) match
           case -1 => (acc, left)
-          case i  => ((ref -> left(i)._1) :: acc, left.patch(i, Nil, 1))
+          case i  => ((n -> left(i)._1) :: acc, left.patch(i, Nil, 1))
     }
-    val (first, leftBases) = sameTeacher
     val paired = first.map(_._1).toSet
-    val rest = todays.filterNot((ref, _) => paired(ref)).map(_._1).zip(leftBases.map(_._1))
+    val rest = nows.map(_._1).filterNot(paired).zip(leftWas.map(_._1))
     first.reverse ++ rest
 
   private def sameLength(stored: Option[LessonDescription], today: Option[LessonDescription]) =
@@ -86,6 +98,21 @@ object Replan:
   private def idOf(p: Placement): Id =
     (p.lessonLineId, p.crossClassGroupId, p.individualLessonId, p.blockIndex)
 
-  private def idOf(ref: LessonRef): Id = idOf(placementOf(ref))
+  /**
+   * What changed from one version to another, lesson by lesson: moved to
+   * another hour, new, or gone. A lesson at the same hour in another room
+   * is counted, not listed — the timetable people carry is hours.
+   */
+  case class Changes(
+    total: Int,
+    stayed: Int,
+    moved: List[(Placement, Placement)],
+    roomOnly: Int,
+    added: List[Placement],
+    removed: List[Placement]
+  )
 
-  private def blockOf(ref: LessonRef) = placementOf(ref).blockIndex
+  def changes(now: List[Placement], was: List[Placement]): Changes =
+    val p = pairs(now, was)
+    val (same, moved) = p.pairs.partition((n, w) => n.dayOfWeek == w.dayOfWeek && n.position == w.position)
+    Changes(now.size, same.size, moved, same.count((n, w) => n.roomId != w.roomId), p.added, p.removed)

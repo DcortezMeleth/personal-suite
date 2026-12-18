@@ -102,3 +102,19 @@ class ReplanSpec extends AnyFunSuite:
     val orphan = Placement(Some(UUID.randomUUID), None, None, 0, 1, 1, None)
     val m = Replan.matching(school(l), refs(l), List(orphan))
     assert(m.fresh == refs(l) && m.removed == List(orphan))
+
+  test("what changed between two versions: stayed, moved, room only, new and gone"):
+    val stays = line(anna, List(1, 1))
+    val goes = line(piotr, List(1))
+    val s = school(stays, goes)
+    val was = saved(s, stays, goes)
+    val added = line(ewa, List(1)).copy(audience = LessonAudience.GROUP_2)
+    val now = PlanGenerator.described(school(stays, added), List(
+      was(0).copy(roomId = Some(UUID.randomUUID)),            // same hour, other room
+      was(1).copy(dayOfWeek = 5),                              // moved
+      Placement(Some(added.id), None, None, 0, 4, 4, None)))   // new
+    val c = Replan.changes(now, was)
+    assert((c.total, c.stayed, c.roomOnly) == (3, 1, 1))
+    assert(c.moved.map((n, w) => (w.dayOfWeek, n.dayOfWeek)) == List((1, 5)))
+    assert(c.added.flatMap(_.lessonLineId) == List(added.id))
+    assert(c.removed.flatMap(_.lessonLineId) == List(goes.id))

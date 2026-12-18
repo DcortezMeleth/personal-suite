@@ -202,8 +202,9 @@ object FetRunner:
    */
   def apply(snapshot: SchoolSnapshot, rooms: List[Room], config: Config,
             seed: Option[FetSeed] = None,
-            control: Control = Control()): IO[Outcome] =
-    val written = FetExport(snapshot, rooms)
+            control: Control = Control(),
+            keep: Option[FetExport.Keep] = None): IO[Outcome] =
+    val written = FetExport(snapshot, rooms, keep)
     for
       dice     <- seed.fold(FetSeed.random)(IO.pure)
       searched <- search(written.xml, written.activities, config, dice, control)

@@ -64,12 +64,14 @@ object PlanGenerationRuns:
      * builds its own view — and never compared, which is why `running` asks
      * the state rather than the whole record.
      */
-    fiber: Option[Fiber[IO, Throwable, Unit]] = None
+    fiber: Option[Fiber[IO, Throwable, Unit]] = None,
+    /** A fresh week, or a re-plan from an earlier version. */
+    request: PlanGenerator.Request = PlanGenerator.Request.Fresh
   ):
     def running: Boolean = state == State.Running
 
   def apply(generator: PlanGenerator, supervisor: Supervisor[IO]): IO[PlanGenerationRuns] =
-    from(generator.generate, supervisor)
+    from((id, request, control) => generator.generate(id, request, control), supervisor)
 
   /**
    * The same, over anything that can produce a result.
@@ -79,12 +81,12 @@ object PlanGenerationRuns:
    * exception becomes a reported failure rather than a lost fiber — and none
    * of that should need FET installed to check.
    */
-  def from(generate: (UUID, FetRunner.Control) => IO[PlanGenerator.Result],
+  def from(generate: (UUID, PlanGenerator.Request, FetRunner.Control) => IO[PlanGenerator.Result],
            supervisor: Supervisor[IO]): IO[PlanGenerationRuns] =
     Ref[IO].of(Map.empty[UUID, Run]).map(new PlanGenerationRuns(generate, supervisor, _))
 
 class PlanGenerationRuns private (
-  generate: (UUID, FetRunner.Control) => IO[PlanGenerator.Result],
+  generate: (UUID, PlanGenerator.Request, FetRunner.Control) => IO[PlanGenerator.Result],
   supervisor: Supervisor[IO],
   runs: Ref[IO, Map[UUID, PlanGenerationRuns.Run]]
 ):
@@ -99,10 +101,11 @@ class PlanGenerationRuns private (
    * somebody checking it is still working, and the honest answer is the run
    * that is already in flight.
    */
-  def start(schoolId: UUID): IO[Run] =
+  def start(schoolId: UUID,
+            request: PlanGenerator.Request = PlanGenerator.Request.Fresh): IO[Run] =
     for
       now <- IO(Instant.now)
-      fresh = Run(now, None, State.Running)
+      fresh = Run(now, None, State.Running, request = request)
       decided <- runs.modify { all =>
                    all.get(schoolId) match
                      case Some(going) if going.running => (all, Left(going))
@@ -111,7 +114,7 @@ class PlanGenerationRuns private (
       run <- decided match
                case Left(going) => IO.pure(going)
                case Right(started) =>
-                 supervisor.supervise(run(schoolId)).flatMap { fiber =>
+                 supervisor.supervise(run(schoolId, request)).flatMap { fiber =>
                    runs.update(_.updatedWith(schoolId)(_.map(_.copy(fiber = Some(fiber)))))
                      .as(started)
                  }
@@ -138,13 +141,13 @@ class PlanGenerationRuns private (
     runs.updateAndGet(_.updatedWith(schoolId)(_.map(run =>
       if run.running then run.copy(stopping = true) else run))).map(_.get(schoolId))
 
-  private def run(schoolId: UUID): IO[Unit] =
+  private def run(schoolId: UUID, request: PlanGenerator.Request): IO[Unit] =
     val control = FetRunner.Control(
       onProgress = note(schoolId),
       onOwnProgress = placed =>
         runs.update(_.updatedWith(schoolId)(_.map(_.copy(ownPlaced = Some(placed))))),
       stopAsked = runs.get.map(_.get(schoolId).exists(_.stopping)))
-    generate(schoolId, control).attempt.flatMap { outcome =>
+    generate(schoolId, request, control).attempt.flatMap { outcome =>
       val state = outcome match
         case Right(result) => State.Finished(result)
         // The message is what the planner is shown, so it says what failed
