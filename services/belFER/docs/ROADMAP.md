@@ -45,7 +45,8 @@ Also open, and deliberately parked:
   between semesters. Ask the school before designing anything.
 
 - **Found testing the first real import, and waiting on a backend restart:**
-  - *Zajęcia z wychowawcą with nobody assigned is not reported.* The check
+  - ~~*Zajęcia z wychowawcą with nobody assigned is not reported.*~~ Done
+    2026-12-18: three findings now. The check
     asks whether the line's teacher differs from the wychowawca, and an
     absent teacher differs from nobody — so a class where the hour belongs to
     no one passes silently. Three cases to tell apart: taught by someone
@@ -57,8 +58,8 @@ Also open, and deliberately parked:
     means the read-only tuition page gains add, edit and delete — and a
     decision about what identifies a plan when a person creates one, since
     the import identifies them by class and ordinal and records no student.
-  - *The importer recreates both.* Until it learns to skip that pseudo-
-    subject, the next import undoes the cleanup.
+  - ~~*The importer recreates both.*~~ Done 2026-12-18: `NAUCZ.WSPOM.`
+    rows and the pseudo-subject are left out, and the preview says so.
 
 - ~~**The `--all-days` cut-transfer contradiction.**~~ Moot: our CP-SAT
   solver was removed on 2026-11-21 (last commit `2a9a1a4`). The write-up stays

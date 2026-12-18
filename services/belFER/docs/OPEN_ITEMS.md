@@ -86,10 +86,12 @@ From ROADMAP "Open work", in its order (reordered 2026-12-17):
 8. **Comparing two settings fairly:** same seed, two configurations. Done by
    hand in RUNLOG; nothing in the app does it.
 9. **Import faults found on the first real import:**
-   - *zajęcia z wychowawcą* with nobody assigned is not reported;
+   - ~~*zajęcia z wychowawcą* with nobody assigned is not reported~~ —
+     reported since 2026-12-18;
    - ~~tuition cannot be edited in the UI~~ — it can, since 2026-12-16
      (INDIVIDUAL_TUITION.md §6.5);
-   - the importer recreates the phantom support-teacher tuition.
+   - ~~the importer recreates the phantom support-teacher tuition~~ —
+     `NAUCZ.WSPOM.` is left out since 2026-12-18.
    - Fixed 2026-11-22 (REVIEW I2, I4–I7, I11): tuition by week range and
      merged codes, minimal doubles, unknown references reported, the upload
      cap enforced while reading.
