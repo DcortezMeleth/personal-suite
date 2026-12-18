@@ -456,18 +456,22 @@ object Validation:
         else Nil
 
       // Godzina wychowawcza is the wychowawca's hour by definition; anyone else
-      // taking it means one of the two is wrong.
+      // taking it means one of the two is wrong. Three cases, said apart: taught
+      // by someone else, taught by nobody, and no wychowawca at all (above).
+      // Nobody used to pass, because an absent teacher differs from nobody.
       val wrongTeacher = (homeroomSubject, cls.homeroomTeacherId) match
         case (Some(subject), Some(wychowawca)) =>
           // One line per class however many of its hours are mis-assigned:
           // the same sentence twice says nothing the first did not.
-          if s.lessonLines.exists(l =>
-               l.classId == cls.id && l.subjectId == subject.id &&
-                 l.teacherId.exists(_ != wychowawca))
-          then
-            List(Finding(Severity.Warning, cls.name,
+          val hours = s.lessonLines.filter(l => l.classId == cls.id && l.subjectId == subject.id)
+          val someoneElse = Option.when(hours.exists(_.teacherId.exists(_ != wychowawca)))(
+            Finding(Severity.Warning, cls.name,
               s"${subject.name} prowadzi ktoś inny niż wychowawca", Some(cls.id)))
-          else Nil
+          val nobody = Option.when(hours.exists(_.teacherId.isEmpty))(
+            Finding(Severity.Warning, cls.name,
+              s"${subject.name} nie ma przypisanego nauczyciela — powinien je prowadzić wychowawca",
+              Some(cls.id)))
+          someoneElse.toList ++ nobody
         case _ => Nil
 
       missing ++ wrongTeacher

@@ -294,6 +294,14 @@ class ValidationSpec extends AnyFunSuite:
     assert(found.exists(_.message.contains("ktoś inny niż wychowawca")))
   }
 
+  test("the homeroom hour taught by nobody is flagged, and not as someone else") {
+    val c = cls("1A", Some(UUID.randomUUID))
+    val found = Validation.run(snapshot(
+      classes = List(c), lines = List(line(c.id, List(1), None, subject = homeroomId))))
+    assert(found.exists(_.message.contains("nie ma przypisanego nauczyciela")))
+    assert(!found.exists(_.message.contains("ktoś inny")))
+  }
+
   test("the homeroom hour taught by the wychowawca raises nothing") {
     val wychowawca = UUID.randomUUID
     val c = cls("1A", Some(wychowawca))
