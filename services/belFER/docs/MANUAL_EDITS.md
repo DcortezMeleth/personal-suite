@@ -1,6 +1,6 @@
 # Moving lessons by hand — UC-41 … UC-43
 
-**Decided 2026-12-18.** How a planner changes a finished week one lesson at a
+**Decided and built 2026-12-18.** How a planner changes a finished week one lesson at a
 time, and is told at once what each change breaks. Roadmap item 5.1.
 
 ---
@@ -30,13 +30,22 @@ time, and is told at once what each change breaks. Roadmap item 5.1.
   moves. Editing a hand-made version that is current goes on in it rather
   than copying it again — a reloaded page would otherwise leave copies of
   copies. Undo covers the changes made since the page was opened.
-- **Pick a lesson** (click it, or start dragging it). Every cell of the class's
-  week is then coloured by what dropping it there would do: green — nothing
-  newly broken; red — something would break, with the reason on hover. The
-  lesson's own cell stays neutral.
-- **Drop it on an empty part of a cell:** the lesson moves there and keeps its
-  room. **Drop it on another lesson:** the two swap hours, each keeping its
-  room. Escape, or clicking the picked lesson again, puts it down.
+- **Pick a lesson** (click it, or start dragging it). Every hour of the
+  class's week and every lesson it could swap with is then coloured by what
+  doing it would do: green — nothing newly broken; amber — only free periods
+  or the length of a day got worse; red — a clash, or any other rule. The
+  reasons for the place under the pointer are shown above the grid, in a box
+  of fixed height: one that grew and shrank pushed the grid down, and a click
+  meant for one hour landed on the next (found testing).
+- **Drop it on the strip under an hour's lessons:** the lesson moves there.
+  **Drop it on another lesson:** the two swap hours. Drops work before the
+  colours arrive — a quick drag would otherwise land on nothing — and the
+  server still refuses what cannot be done. Escape, or clicking the picked
+  lesson again, puts it down.
+- **Rooms follow:** a lesson keeps its room when it is free at the new hour;
+  otherwise it takes a free one that suits it — in a swap, the partner's
+  first. Keeping rooms regardless made every one of 47 swaps tried on 1A a
+  room clash.
 - **After every change** a panel lists what is broken now that was not before,
   in words: *2C ma już wtedy lekcję*, *AB uczy wtedy w 3A*, *AB jest wtedy
   niedostępny*, *sala 12 jest zajęta*, and any rule whose count got worse.
@@ -68,11 +77,14 @@ judges the edited one. Nothing new decides what a rule is.
   target hour: class, teacher, room and teacher availability. The version's
   "reguły: N/M" is updated, so an edited week that breaks something says so in
   the history as well.
-- **When previewing the cells:** each candidate hour is checked the same way,
-  as if the lesson were already there. A class's week has at most 45 hours,
-  so that is at most 45 checks of ~1300 lessons. That is measured when it is
-  built; if it is too slow, the preview keeps only the named conflicts, and the
-  full check runs after the drop.
+- **When previewing:** each candidate hour and swap is checked the same way,
+  as if done. For a lesson of 1A that is 39 hours and 47 swaps, each a check
+  of ~1300 lessons: 2 s one after another, 0.6 s side by side on the laptop.
+- **Amber is not red** because the school's free-period limits (1 a day, 2 a
+  week) are tight enough that nearly every change of a finished week touches
+  one. In the first test, of 39 hours for one lesson 5 were amber and none
+  green; of 47 swaps, 1 was amber. A full week has little slack, and that is
+  what the planner is being shown.
 
 ## 5. Which lesson is which
 

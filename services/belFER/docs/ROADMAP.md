@@ -25,7 +25,7 @@ All open items, including data and rules, are listed in
 | ~~**E1**~~ | ~~Laptop as an extra FET worker~~ — built 2026-12-17 — [ADR 0007](decisions/0007-remote-workers-pull-seeds-into-the-race.md) | The home lab is now the planner's machine, and with ZRZU marked optional (4–5 first-or-last lessons in each fourth-year class) a run had not finished after an hour. The laptop's cores join the race when it is around. |
 | **2.4** | Import an existing plan from Vulcan | The school's current week, as made in Plan lekcji Optivum, read into belFER as a plan. Optivum publishes a finished plan as HTML (one page per class, teacher and room); its XML goes the other way, from Arkusz into Optivum. Needs a sample export and a mapping of Optivum's abbreviations to our subjects and teachers. |
 | ~~**7**~~ | ~~Re-plan without upheaval — UC-45~~ — built 2026-12-18, [REPLAN.md](REPLAN.md) | "Zmień plan od tej wersji" on any version in "Wersje planu": today's lessons are found in it (by id, or by what they are after a fresh import), asked to stay where they were at 95 %, and the result says what moved. No dial — RUNLOG R14 found no middle between keeping the week and a fresh one. |
-| **5.1** | Move and swap — UC-41 … UC-43 — [MANUAL_EDITS.md](MANUAL_EDITS.md) | What the rule checker was built for: tell the planner immediately what a hand edit breaks. |
+| ~~**5.1**~~ | ~~Move and swap — UC-41 … UC-43~~ — built 2026-12-18, [MANUAL_EDITS.md](MANUAL_EDITS.md) | "Edytuj plan" in the class view: click or drag a lesson; every hour and swap is coloured by what it would break (PlanCheck, as for generated weeks); edits go into a copy, can be undone, and rooms can be changed. Breaking a rule warns rather than refuses. Teacher/room views and tuition are not editable yet. |
 | ~~**4.5**~~ | ~~Plan list and history in the UI~~ | Done 2026-12-17: "Wersje planu" on the plan page — show an earlier plan, make it current, rename, delete (never the current one). |
 
 Also open, and deliberately parked:
@@ -278,7 +278,7 @@ Each subphase is a migration + repository + routes + a page.
 
 ## Phase 5 — Manual editing safety net
 
-- **5.1** Move and swap with live validation — UC-41, UC-42, UC-43
+- ✅ **5.1** Move and swap with live validation — UC-41, UC-42, UC-43 (class view; [MANUAL_EDITS.md](MANUAL_EDITS.md))
 
 ---
 

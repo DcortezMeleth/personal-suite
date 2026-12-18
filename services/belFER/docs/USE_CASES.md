@@ -218,7 +218,9 @@ where each half of a class is.
 *Then* validation runs live and shows what the move breaks.
 **UC-42 — Swap two lessons.**
 **UC-43 — An edit breaking a hard constraint is rejected; a soft-constraint
-edit warns but is allowed.**
+edit warns but is allowed.** *Changed 2026-12-18:* every edit is allowed and
+warns — the planner breaks rules on purpose mid-rearrangement
+([MANUAL_EDITS.md](MANUAL_EDITS.md) §1).
 
 ---
 
