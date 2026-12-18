@@ -164,7 +164,8 @@ object PlanEdit:
    * one request works each out once however many hours it tries.
    */
   final class Suitability(s: SchoolSnapshot, rooms: List[Room]):
-    private val memo = scala.collection.mutable.Map.empty[(String, UUID), Boolean]
+    // Concurrent: the preview judges its hours in parallel.
+    private val memo = scala.collection.concurrent.TrieMap.empty[(String, UUID), Boolean]
     def apply(placement: Placement, room: UUID): Boolean =
       memo.getOrElseUpdate((placement.key, room),
         check(s, rooms, List(placement.copy(roomId = Some(room)))).rules
@@ -288,18 +289,26 @@ object PlanEdit:
       val suitable = Suitability(s, rooms)
       def judged(edit: Edit) =
         apply(s, placements, edit, rooms, Some(suitable)).toOption.map(after => judge(s, rooms, placements, report, after))
-      val moves =
+      val hours =
         for
           day  <- (0 until s.teachingDays).toList
           from <- (0 to s.slotsPerDay - k.length).toList
           if !(day == k.day && from == k.from)
-          verdict <- judged(Edit.Move(key, day, from))
-        yield MoveOption(day, from, verdict)
+        yield (day, from)
       val partners = all.filter(o =>
         o.key != key && o.length == k.length && (o.classIds & k.classIds).nonEmpty &&
           !k.unitBlock.exists(o.unitBlock.contains))
-      val swaps = partners.flatMap(o => judged(Edit.Swap(key, o.key)).map(SwapOption(o.key, _)))
-      (moves, swaps)
+      // Each candidate is a whole check of the week, and a class's week has
+      // dozens: judged side by side, which on the home lab's cores is the
+      // difference between a pause and a wait.
+      import scala.concurrent.{Await, ExecutionContext, Future}
+      import scala.concurrent.duration.Duration
+      given ExecutionContext = ExecutionContext.global
+      val moves = Future.traverse(hours)((day, from) =>
+        Future(judged(Edit.Move(key, day, from)).map(MoveOption(day, from, _))))
+      val swaps = Future.traverse(partners)(o =>
+        Future(judged(Edit.Swap(key, o.key)).map(SwapOption(o.key, _))))
+      (Await.result(moves, Duration.Inf).flatten, Await.result(swaps, Duration.Inf).flatten)
     }
 
   /** One room, as an option for a lesson at its hour. */
