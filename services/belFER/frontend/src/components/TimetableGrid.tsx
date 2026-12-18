@@ -1,4 +1,4 @@
-import type { PlanEntry } from "../api/client";
+import type { EditLevel, PlanEntry } from "../api/client";
 
 /**
  * One week, as a grid: hours down the side, days across.
@@ -16,7 +16,52 @@ export interface TimetableGridProps {
   caption: (entry: PlanEntry) => string;
   /** Highlight a lesson, when one is worth pointing at. */
   isHighlighted?: (entry: PlanEntry) => boolean;
+  /** Moving lessons by hand (MANUAL_EDITS.md); absent, the grid is read-only. */
+  editing?: GridEditing;
 }
+
+/** Where the pointer is while a lesson is picked: an hour to move to, or a lesson to swap with. */
+export type EditTarget = { day: number; position: number } | { entry: PlanEntry };
+
+/**
+ * The grid's side of editing. The page decides what a target means; the grid
+ * only says which was clicked, dropped on or pointed at.
+ *
+ * A lesson is a swap target and the strip under the lessons of an hour is a
+ * move target. Every hour of a full week has a lesson in it, so without the
+ * strip there would be nowhere to drop a lesson that is meant to sit beside
+ * another — one half of a class beside the other.
+ */
+export interface GridEditing {
+  picked: string | null;
+  /**
+   * Whether the targets below have been worked out yet. Until they have,
+   * every hour and lesson takes a drop: judging takes a second or two, and a
+   * quick drag would otherwise land on nothing. The server still refuses
+   * what cannot be done.
+   */
+  judged: boolean;
+  /** Moving the picked lesson to start here, judged; undefined when it cannot go there. */
+  moveLevel: (day: number, position: number) => EditLevel | undefined;
+  /** Swapping the picked lesson with this one, judged; undefined when they cannot swap. */
+  swapLevel: (entry: PlanEntry) => EditLevel | undefined;
+  onPick: (entry: PlanEntry) => void;
+  onMove: (day: number, position: number) => void;
+  onSwap: (entry: PlanEntry) => void;
+  onHover: (target: EditTarget | null) => void;
+}
+
+const CELL_LEVEL: Record<EditLevel, string> = {
+  ok: "bg-emerald-100",
+  warn: "bg-amber-100",
+  bad: "bg-red-100",
+};
+
+const ENTRY_LEVEL: Record<EditLevel, string> = {
+  ok: "ring-2 ring-inset ring-emerald-500",
+  warn: "ring-2 ring-inset ring-amber-500",
+  bad: "ring-2 ring-inset ring-red-400",
+};
 
 // A lesson that only half a class attends is marked rather than described: the
 // planner knows what /1 and /2 mean, and a colour down the left edge is read
@@ -47,6 +92,7 @@ export function TimetableGrid({
   entries,
   caption,
   isHighlighted,
+  editing,
 }: TimetableGridProps) {
   const at = new Map<string, Hour[]>();
   for (const entry of entries) {
@@ -84,17 +130,73 @@ export function TimetableGrid({
               </td>
               {days.map((day, dayIndex) => {
                 const here = at.get(`${dayIndex}:${hour}`) ?? [];
+                const moveLevel = editing?.picked ? editing.moveLevel(dayIndex, hour) : undefined;
+                const canMove = !!editing?.picked && (!editing.judged || !!moveLevel);
                 return (
                   <td
                     key={day}
-                    className="h-12 border border-neutral-200 p-0 align-top"
+                    className={[
+                      "h-12 border border-neutral-200 p-0 align-top",
+                      // The strip a lesson is moved onto, coloured by what moving there does.
+                      editing ? "pb-3" : "",
+                      editing && moveLevel ? `cursor-pointer ${CELL_LEVEL[moveLevel]}` : "",
+                    ].join(" ")}
+                    onClick={() => canMove && editing?.onMove(dayIndex, hour)}
+                    onMouseOver={() => editing?.onHover({ day: dayIndex, position: hour })}
+                    onMouseLeave={() => editing?.onHover(null)}
+                    onDragOver={(event) => {
+                      if (canMove) event.preventDefault();
+                    }}
+                    onDrop={(event) => {
+                      event.preventDefault();
+                      if (canMove) editing?.onMove(dayIndex, hour);
+                    }}
                   >
-                    {here.map(({ entry, into }, i) => (
+                    {here.map(({ entry, into }, i) => {
+                      const picked = editing?.picked === entry.lesson;
+                      const swapLevel =
+                        editing?.picked && !picked ? editing.swapLevel(entry) : undefined;
+                      const canSwap =
+                        !!editing?.picked && !picked && !entry.individual && (!editing.judged || !!swapLevel);
+                      return (
                       <div
-                        key={`${entry.subject}-${i}`}
+                        key={`${entry.lesson}-${i}`}
+                        draggable={!!editing && !entry.individual}
+                        onDragStart={(event) => {
+                          if (!editing) return;
+                          event.dataTransfer.setData("text/plain", entry.lesson);
+                          event.dataTransfer.effectAllowed = "move";
+                          if (!picked) editing.onPick(entry);
+                        }}
+                        onDragOver={(event) => {
+                          if (canSwap) {
+                            event.preventDefault();
+                            event.stopPropagation();
+                          }
+                        }}
+                        onDrop={(event) => {
+                          if (!editing) return;
+                          event.preventDefault();
+                          event.stopPropagation();
+                          if (canSwap) editing.onSwap(entry);
+                        }}
+                        onClick={(event) => {
+                          if (!editing || entry.individual) return;
+                          event.stopPropagation();
+                          if (canSwap) editing.onSwap(entry);
+                          else editing.onPick(entry);
+                        }}
+                        onMouseOver={(event) => {
+                          if (!editing) return;
+                          event.stopPropagation();
+                          editing.onHover({ entry });
+                        }}
                         className={[
                           "px-2 py-1",
                           entry.half ? HALF_EDGE[entry.half] : "",
+                          editing && picked ? "cursor-pointer bg-sky-100 ring-2 ring-inset ring-sky-500" : "",
+                          editing && !picked ? "cursor-pointer bg-white" : "",
+                          swapLevel ? ENTRY_LEVEL[swapLevel] : "",
                           isHighlighted?.(entry) ? "bg-amber-50" : "",
                           entry.individual ? "italic text-neutral-600" : "",
                           // A continued hour is drawn as the tail of the one
@@ -124,7 +226,8 @@ export function TimetableGrid({
                           </div>
                         )}
                       </div>
-                    ))}
+                      );
+                    })}
                   </td>
                 );
               })}

@@ -25,8 +25,11 @@ time, and is told at once what each change breaks. Roadmap item 5.1.
   becomes current. Like a re-plan, the base stays in the history and "Co się
   zmieniło" compares the copy against it.
 - **One version per editing session.** Every change is saved straight away
-  into that copy. *Zakończ edycję* ends the session; editing again later
-  starts a new copy. So the history reads as sessions, not as single moves.
+  into that copy. *Zakończ edycję* ends the session; editing another version
+  later starts a new copy. So the history reads as sessions, not as single
+  moves. Editing a hand-made version that is current goes on in it rather
+  than copying it again — a reloaded page would otherwise leave copies of
+  copies. Undo covers the changes made since the page was opened.
 - **Pick a lesson** (click it, or start dragging it). Every cell of the class's
   week is then coloured by what dropping it there would do: green — nothing
   newly broken; red — something would break, with the reason on hover. The

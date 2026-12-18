@@ -1,9 +1,21 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertBanner, DataCard } from "@delfin/ui";
-import { api, type Generation, type PlanEntry, type PlanSummary, type Timetable } from "../api/client";
+import {
+  api,
+  MADE_BY_HAND,
+  type EditDone,
+  type EditPreview,
+  type Generation,
+  type PlanEdit,
+  type PlanEntry,
+  type PlanSummary,
+  type RoomChoice,
+  type Timetable,
+} from "../api/client";
 import { useSchool } from "../hooks/useSchool";
 import { NoSchool } from "../components/NoSchool";
-import { TimetableGrid } from "../components/TimetableGrid";
+import { TimetableGrid, type EditTarget } from "../components/TimetableGrid";
+import { PlanEditPanel } from "../components/PlanEditPanel";
 import { PlanChangesCard } from "../components/PlanChangesCard";
 import { PlanHistory } from "../components/PlanHistory";
 import { plural } from "../polish";
@@ -56,6 +68,20 @@ export function PlanPage() {
   const shownRef = useRef<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirmDialog, confirm] = useConfirm();
+
+  // Editing by hand (MANUAL_EDITS.md). A session is one copy: editingId is
+  // it, and the page edits only while that copy is the one shown.
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [picked, setPicked] = useState<PlanEntry | null>(null);
+  const [preview, setPreview] = useState<EditPreview | null>(null);
+  const [roomChoices, setRoomChoices] = useState<RoomChoice[] | null>(null);
+  const [hover, setHover] = useState<EditTarget | null>(null);
+  const [undos, setUndos] = useState<PlanEdit[]>([]);
+  const [lastDone, setLastDone] = useState<EditDone | null>(null);
+  const [lastUndone, setLastUndone] = useState(false);
+  const [editsMade, setEditsMade] = useState(0);
+  // The lesson whose preview is wanted: answers for an earlier pick are dropped.
+  const pickedRef = useRef<string | null>(null);
 
   const show = (id: string | null) => {
     shownRef.current = id;
@@ -365,6 +391,76 @@ export function PlanPage() {
     [view],
   );
 
+  const editing =
+    !!plan && editingId === plan.planId && plan.madeBy === MADE_BY_HAND && view === "oddzial";
+
+  const putDown = useCallback(() => {
+    pickedRef.current = null;
+    setPicked(null);
+    setPreview(null);
+    setRoomChoices(null);
+    setHover(null);
+  }, []);
+
+  // A pick belongs to the class it was made in.
+  useEffect(() => putDown(), [who, view, editingId, putDown]);
+
+  useEffect(() => {
+    if (!picked) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") putDown();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [picked, putDown]);
+
+  const pick = useCallback(
+    (entry: PlanEntry) => {
+      if (!school || !plan) return;
+      if (pickedRef.current === entry.lesson) {
+        putDown();
+        return;
+      }
+      pickedRef.current = entry.lesson;
+      setPicked(entry);
+      setPreview(null);
+      setRoomChoices(null);
+      api
+        .previewEdit(school.id, plan.planId, entry.lesson)
+        .then((p) => pickedRef.current === entry.lesson && setPreview(p))
+        .catch((err) => setError(err instanceof Error ? err.message : String(err)));
+      api
+        .roomsFor(school.id, plan.planId, entry.lesson)
+        .then((r) => pickedRef.current === entry.lesson && setRoomChoices(r))
+        .catch(() => {});
+    },
+    [school, plan, putDown, setError],
+  );
+
+  // Every change goes through here: saved, its undo kept (or used up), the
+  // week reloaded so the grid shows what is now stored.
+  const edit = useCallback(
+    async (change: PlanEdit, undoing = false) => {
+      if (!school || !plan) return;
+      setBusy(true);
+      try {
+        const done = await api.editPlan(school.id, plan.planId, change);
+        setUndos((stack) => (undoing ? stack.slice(0, -1) : [...stack, done.undo]));
+        setLastDone(done);
+        setLastUndone(undoing);
+        setError(null);
+        putDown();
+        await reload();
+        setEditsMade((n) => n + 1);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : String(err));
+      } finally {
+        setBusy(false);
+      }
+    },
+    [school, plan, putDown, reload, setError],
+  );
+
   if (gate) return gate;
   if (!school) return <NoSchool title="Plan lekcji" />;
 
@@ -406,6 +502,80 @@ export function PlanPage() {
         }),
       { title: "Zmienić obecny plan?", confirmLabel: "Ustaw jako obecny" },
     );
+
+  // A session starts with a copy, made current — said before it happens,
+  // because it changes the plan the school sees.
+  const startEditing = () => {
+    // A hand-made version the school is running is a session already: it
+    // goes on rather than being copied again, so a reloaded page does not
+    // leave a trail of copies of copies.
+    if (plan.madeBy === MADE_BY_HAND && current?.id === plan.planId) {
+      setEditingId(plan.planId);
+      setUndos([]);
+      setLastDone(null);
+      return;
+    }
+    confirm(
+      `Zmiany zapiszą się w nowej wersji „Zmiany ręczne w „${plan.name}””, która od razu stanie się ` +
+        `obecnym planem szkoły. „${plan.name}” zostanie na liście wersji bez zmian.`,
+      () =>
+        void act(async () => {
+          const copy = await api.startEditing(school.id, plan.planId);
+          show(null);
+          setEditingId(copy.id);
+          setUndos([]);
+          setLastDone(null);
+        }),
+      { title: "Edytować plan?", confirmLabel: "Edytuj" },
+    );
+  };
+
+  const finishEditing = () => {
+    setEditingId(null);
+    setUndos([]);
+    setLastDone(null);
+  };
+
+  const editButton = view === "oddzial" && !editing && (
+    <button
+      type="button"
+      disabled={busy || running}
+      onClick={startEditing}
+      className="rounded border border-neutral-300 px-3 py-1 text-sm text-neutral-700 hover:bg-neutral-50 disabled:opacity-60"
+    >
+      Edytuj plan
+    </button>
+  );
+
+  const moveAt = (day: number, position: number) =>
+    preview?.moves.find((m) => m.day === day && m.position === position);
+  const swapWith = (entry: PlanEntry) => preview?.swaps.find((x) => x.lesson === entry.lesson);
+
+  const hovered = (() => {
+    if (!picked || !preview || !hover) return null;
+    if ("entry" in hover) {
+      if (hover.entry.lesson === picked.lesson) return null;
+      const option = swapWith(hover.entry);
+      if (!option) return null;
+      const e = hover.entry;
+      return {
+        level: option.level,
+        problems: option.problems,
+        what: `Zamiana z: ${e.subject}${e.half ? `/${e.half}` : ""} (${plan.days[e.day]}, lekcja ${e.position + 1})`,
+      };
+    }
+    const option = moveAt(hover.day, hover.position);
+    if (!option) return null;
+    return {
+      level: option.level,
+      problems: option.problems,
+      what: `Przeniesienie na: ${plan.days[hover.day]}, lekcja ${hover.position + 1}`,
+    };
+  })();
+
+  const baseName = shownSummary?.basedOn
+    ? (plans.find((p) => p.id === shownSummary.basedOn)?.name ?? null)
+    : null;
 
   return (
     <div className="space-y-4">
@@ -469,7 +639,9 @@ export function PlanPage() {
         </div>
       </DataCard>
 
-      {shownSummary?.basedOn && <PlanChangesCard schoolId={school.id} planId={plan.planId} />}
+      {shownSummary?.basedOn && (
+        <PlanChangesCard schoolId={school.id} planId={plan.planId} version={editsMade} />
+      )}
 
       <div className="flex flex-wrap items-center gap-3">
         {/* The four views, as tabs: switching between them is the main thing
@@ -507,7 +679,24 @@ export function PlanPage() {
         )}
       </div>
 
-      <DataCard title={view === "szkola" ? "Cała szkoła" : who}>
+      <DataCard title={view === "szkola" ? "Cała szkoła" : who} actions={editButton || undefined}>
+        {editing && (
+          <PlanEditPanel
+            planName={plan.name}
+            baseName={baseName}
+            picked={picked}
+            judging={!!picked && !preview}
+            hovered={hovered}
+            rooms={roomChoices}
+            last={lastDone}
+            lastUndone={lastUndone}
+            canUndo={undos.length > 0}
+            busy={busy}
+            onRoom={(room) => picked && void edit({ kind: "room", lesson: picked.lesson, room })}
+            onUndo={() => undos.length > 0 && void edit(undos[undos.length - 1], true)}
+            onFinish={finishEditing}
+          />
+        )}
         {shown.length === 0 ? (
           <p className="text-sm text-neutral-500">Nic tu nie ma w tym tygodniu.</p>
         ) : (
@@ -516,6 +705,22 @@ export function PlanPage() {
             slotsPerDay={plan.slotsPerDay}
             entries={shown}
             caption={caption}
+            editing={
+              editing
+                ? {
+                    picked: picked?.lesson ?? null,
+                    judged: !!preview,
+                    moveLevel: (day, position) => moveAt(day, position)?.level,
+                    swapLevel: (entry) => swapWith(entry)?.level,
+                    onPick: pick,
+                    onMove: (day, position) =>
+                      picked && !busy && void edit({ kind: "move", lesson: picked.lesson, day, position }),
+                    onSwap: (entry) =>
+                      picked && !busy && void edit({ kind: "swap", lesson: picked.lesson, other: entry.lesson }),
+                    onHover: setHover,
+                  }
+                : undefined
+            }
           />
         )}
       </DataCard>

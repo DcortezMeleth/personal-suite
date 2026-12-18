@@ -326,6 +326,50 @@ export interface PlanEntry {
   half: number | null;
   /** One student taught alone: shown on the teacher's plan, not the class's. */
   individual: boolean;
+  /** Which lesson and block: how a hand edit names it (MANUAL_EDITS.md). */
+  lesson: string;
+}
+
+/** A plan copied for editing by hand: only such a copy takes edits. */
+export const MADE_BY_HAND = "ręcznie";
+
+/** One hand edit. Days and positions zero-based, as in PlanEntry. */
+export type PlanEdit =
+  | { kind: "move"; lesson: string; day: number; position: number }
+  | { kind: "swap"; lesson: string; other: string }
+  | { kind: "room"; lesson: string; room: string | null }
+  | {
+      kind: "restore";
+      placements: { lesson: string; day: number; position: number; room: string | null }[];
+    };
+
+/** "warn": only free periods or the length of a day got worse. */
+export type EditLevel = "ok" | "warn" | "bad";
+
+export interface EditDone {
+  level: EditLevel;
+  rulesKept: number;
+  rulesTotal: number;
+  /** What is in the way at the new hour, in words. */
+  conflicts: string[];
+  /** Rules broken more than before the edit. */
+  worse: { code: string; what: string; ok: boolean; detail: string }[];
+  /** Sent back as an edit, puts everything this one changed as it was. */
+  undo: PlanEdit;
+}
+
+export interface EditPreview {
+  moves: { day: number; position: number; level: EditLevel; problems: string[] }[];
+  swaps: { lesson: string; level: EditLevel; problems: string[] }[];
+}
+
+export interface RoomChoice {
+  id: string;
+  number: string;
+  name: string | null;
+  /** The lesson using it at that hour, if any. */
+  takenBy: string | null;
+  suitable: boolean;
 }
 
 export interface Timetable {
@@ -649,4 +693,17 @@ export const api = {
   /** What moved between a version and the one it was re-planned from. */
   planChanges: (schoolId: string, planId: string) =>
     send<PlanChanges>("GET", `/schools/${schoolId}/plans/${planId}/changes`),
+  /** Copies a version for editing by hand and makes the copy current. */
+  startEditing: (schoolId: string, planId: string) =>
+    send<{ id: string; name: string }>("POST", `/schools/${schoolId}/plans/${planId}/edit`),
+  editPlan: (schoolId: string, planId: string, edit: PlanEdit) =>
+    send<EditDone>("POST", `/schools/${schoolId}/plans/${planId}/edits`, edit),
+  /** Every hour and swap for a picked lesson, each judged as if done. */
+  previewEdit: (schoolId: string, planId: string, lesson: string) =>
+    send<EditPreview>("POST", `/schools/${schoolId}/plans/${planId}/preview`, { lesson }),
+  roomsFor: (schoolId: string, planId: string, lesson: string) =>
+    send<RoomChoice[]>(
+      "GET",
+      `/schools/${schoolId}/plans/${planId}/rooms?lesson=${encodeURIComponent(lesson)}`,
+    ),
 };

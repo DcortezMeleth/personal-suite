@@ -11,7 +11,16 @@ import { plural } from "../polish";
  * few that did, which lessons and from where to where, because those are
  * the ones somebody has to be told about.
  */
-export function PlanChangesCard({ schoolId, planId }: { schoolId: string; planId: string }) {
+export function PlanChangesCard({
+  schoolId,
+  planId,
+  version = 0,
+}: {
+  schoolId: string;
+  planId: string;
+  /** Bumped when the plan changed under the same id — a hand edit — to ask again. */
+  version?: number;
+}) {
   const [changes, setChanges] = useState<PlanChanges | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -27,7 +36,7 @@ export function PlanChangesCard({ schoolId, planId }: { schoolId: string; planId
     return () => {
       live = false;
     };
-  }, [schoolId, planId]);
+  }, [schoolId, planId, version]);
 
   if (failed || !changes) return null;
 
