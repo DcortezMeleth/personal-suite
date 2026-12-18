@@ -78,7 +78,7 @@ From ROADMAP "Open work", in its order (reordered 2026-12-17):
 
 1. ~~**E1 The laptop as an extra worker**~~ (ADR 0007, section 4 item 3). Built 2026-12-17.
 2. **2.4 Import an existing plan from Vulcan** (Plan lekcji Optivum's HTML).
-3. **7 Re-plan without upheaval** (UC-45): seed FET from the imported plan.
+3. ~~**7 Re-plan without upheaval** (UC-45)~~ — built 2026-12-18 (REPLAN.md). Still to try: a bigger change than two lessons (RUNLOG R14, next).
 4. **5.1 Move and swap** (UC-41–43): say immediately what a hand edit breaks.
 5. ~~**4.5 Plan list and history**~~ in the UI. Done 2026-12-17.
 6. **4.6 Week-segment view** and **2.3 Re-import with a diff** (UC-26): parked.

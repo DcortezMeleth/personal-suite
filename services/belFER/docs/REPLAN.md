@@ -1,6 +1,6 @@
 # Re-planning without upheaval — UC-45
 
-**Decided 2026-12-18; not built yet.** How a planner changes a working week
+**Decided and built 2026-12-18.** How a planner changes a working week
 without getting a different one back. Roadmap item 7.
 
 ---
