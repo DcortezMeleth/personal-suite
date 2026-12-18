@@ -77,6 +77,7 @@ is in `out/logs/difficult_activities.txt`.
 | R11 | 2026-11-21 | 1331 | R10, written by the app itself (setting `max_class_day_spread` = 3) | **complete**, 135 s and 181 s; **18 of 18** rules, R17 new; the same weeks as R10 | **confirms the app** |
 | R12 | 2026-11-22 | 1331 | the app's own Generate path after the review fixes (RULES 1.4 checker, V19–V20, error handling, importer) | **complete**, 139 s, 4 seeds raced; **19 of 19**; saved as the current plan | **nothing broken** |
 | R13 | 2026-11-22 | 1331 | individual pupils known to FET: each a student set of their own, on-site (none has a kind yet); tuition may use classrooms; free periods counted | **complete**, 220 s; **23 of 23**, incl. R18 and R19 | **yes — no pupil double-booked or waiting** |
+| R14 | 2026-12-18 | 1331 | re-plan spike: the current plan as base, one teacher unavailable for two hours they taught (2 lessons must move), "stay where you were" at weights 40–99.9, plus same-day-any-hour | **95–97 % complete in 16–39 s, 5–9 lessons moved**; ≥98 % and ≤80 % mostly never finish; fresh moves ~1250 | **re-plan = one strong weight; no middle setting** |
 
 ---
 
@@ -560,6 +561,49 @@ INDIVIDUAL_TUITION.md steps 1–5).
   part-way; the search itself took 220 s.
 - **Next:** mixed pupils inside their class's timetable (step 6). Then a run
   once the planner has set kinds and halves.
+
+## R14 — 2026-12-18, how strongly to keep a week (REPLAN.md step 0)
+
+Which weight on "stay where you were" gives a week that fits a small change
+and moves little — the measurement behind re-planning's dial.
+
+- **Rules:** 1.6 · **App:** `4e965ed` · **Engine:** FET 7.12.1
+- **Data:** the laptop's copy of the school (diverged from the home lab's);
+  base = its current plan, 1286 placements, all still resolving.
+- **The change:** one of the ten busiest teachers made unavailable for
+  periods 1–2 on the day they teach most — the 2 lessons there must move.
+  Case 2 of REPLAN.md, "an unavailability moved a little".
+- **The ask:** every lesson gets `ConstraintActivityPreferredStartingTime` at
+  its old day and hour, and `ConstraintActivityPreferredRoom` for its old
+  room, at weight *w*. 2 seeds each, 5 runs at once on 8 cores, 300–900 s
+  limits. Script and files outside the repo; the files are deleted.
+
+| *w* | finished | seconds | lessons moved | room only |
+|---|---|---|---|---|
+| none (fresh week) | 2/2 | 204, 219 | 1242, 1253 | 42, 33 |
+| 99.9 | 0/2 | — (stuck ~1085 placed) | | |
+| 99 | 1/2 | 494 | 3 | 5 |
+| 98 | 0/2 | — (stuck ~1086) | | |
+| **97** | **2/2** | **30, 21** | **5, 5** | 16, 11 |
+| **95** | **2/2** | **16, 39** | **9, 8** | 15, 25 |
+| 90 | 2/2 | 20, 31 | 10, 8 | 30, 48 |
+| 80 | 0/2 | — (stuck 1007–1082) | | |
+| 60 | 0/2 | — (stuck 1054–1079) | | |
+| 40 | 0/2 | — (stuck ~1110) | | |
+| same day, any hour, 95 | 0/2 | — | | |
+| same day, any hour, 97 | 1/2 | 255 | 1074 (57 to another day) | 202 |
+
+- **Verdict:** a strong "stay" — 90 to 97 — is both the fastest run this
+  school has had and the gentlest: the 2 lessons that had to move, plus 3–7
+  knock-on moves. Stronger leaves FET no room around the change and it
+  wedges. **Weaker is worse than nothing**: from 80 down the hints pull the
+  search apart and it does not finish where a fresh week does in 3½ minutes.
+  Keeping only the day reshuffles every hour and is slow.
+- **So there is no middle setting.** "Keep the week" is one weight — 95, for
+  the margin from the cliff at 98 — and "rearrange freely" is a fresh
+  generation, which already exists. REPLAN.md's three-step dial is dropped.
+- **Next:** a change bigger than two lessons (a teacher replaced, a class
+  gone) at 95, to see that it stays fast.
 
 ---
 
