@@ -3,6 +3,7 @@ package bel.solver
 import bel.domain.*
 import bel.repository.{PlanRepository, SnapshotLoader}
 import cats.effect.{Deferred, IO, Ref, Resource}
+import cats.syntax.foldable.*
 import cats.syntax.parallel.*
 import java.util.UUID
 
@@ -29,6 +30,34 @@ import java.util.UUID
  * configuration, so when that day comes what changes is the caller, not this.
  */
 object PlanGenerator:
+
+  /**
+   * Each placement with what its lesson is (REPLAN.md §3), so the plan can
+   * still be read after the ids it names are gone.
+   */
+  def described(snapshot: SchoolSnapshot, placements: List[Placement]): List[Placement] =
+    val describe = LessonDescription.describer(snapshot)
+    placements.map(p => p.copy(lesson = describe(p)))
+
+  /**
+   * Describes what older plans left undescribed, wherever their ids still
+   * find a lesson. Run at start-up, so a plan saved before descriptions
+   * existed gets one before the next arkusz import erases what it pointed at.
+   */
+  def describeOlderPlans(schoolIds: List[UUID], loader: SnapshotLoader,
+                         plans: PlanRepository): IO[Int] =
+    schoolIds.foldLeftM(0) { (done, schoolId) =>
+      plans.undescribed(schoolId).flatMap {
+        case Nil  => IO.pure(done)
+        case rows =>
+          loader.loadWithRooms(schoolId).flatMap {
+            case None                => IO.pure(done)
+            case Some((snapshot, _)) =>
+              val describe = LessonDescription.describer(snapshot)
+              plans.describe(rows.flatMap((id, p) => describe(p).map(id -> _))).map(done + _)
+          }
+      }
+    }
 
   /** What came of asking. */
   enum Result:
@@ -171,7 +200,7 @@ class PlanGenerator(loader: SnapshotLoader, plans: PlanRepository, fet: FetRunne
                    control: FetRunner.Control = FetRunner.Control()): IO[Result] =
     for
       outcome <- race(schoolId, snapshot, rooms, control)
-      result  <- keepIfSound(schoolId, rooms, outcome)
+      result  <- keepIfSound(schoolId, snapshot, rooms, outcome)
     yield result
 
   /**
@@ -214,7 +243,7 @@ class PlanGenerator(loader: SnapshotLoader, plans: PlanRepository, fet: FetRunne
         onProgress = placed => watch(FetRunner.Progress(placed, written.activities)))
     }
 
-  private def keepIfSound(schoolId: UUID, rooms: List[Room],
+  private def keepIfSound(schoolId: UUID, snapshot: SchoolSnapshot, rooms: List[Room],
                           outcome: FetRunner.Outcome): IO[Result] =
     val placed = outcome.result.placed.size
     if outcome.stopped then
@@ -234,7 +263,8 @@ class PlanGenerator(loader: SnapshotLoader, plans: PlanRepository, fet: FetRunne
                    // So this exact week can be had again, and so that two
                    // settings can be compared from the same dice.
                    randomSeed = Some(outcome.seed.text),
-                   placements = FetRunner.placements(outcome.result, rooms)))
+                   placements = PlanGenerator.described(snapshot,
+                                  FetRunner.placements(outcome.result, rooms))))
         // The planner pressed generate, so the new week is the one they want
         // to look at. The old one stays in the list to go back to.
         _ <- plans.makeCurrent(schoolId, saved.id)

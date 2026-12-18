@@ -6,6 +6,7 @@ import doobie.*
 import doobie.implicits.*
 import doobie.postgres.implicits.*
 import java.util.UUID
+import DoobieMeta.given
 
 class PlanRepository(xa: Transactor[IO]):
 
@@ -27,10 +28,26 @@ class PlanRepository(xa: Transactor[IO]):
   def placements(planId: UUID): IO[List[Placement]] =
     sql"""
       SELECT lesson_line_id, cross_class_group_id, individual_lesson_id, block_index,
-             day_of_week, position, room_id
+             day_of_week, position, room_id, lesson
       FROM plan_placement WHERE plan_id = $planId
       ORDER BY day_of_week, position
     """.query[Placement].to[List].transact(xa)
+
+  /**
+   * A school's placements that do not yet say what their lesson is, by their
+   * own id — plans saved before placements described themselves (V23).
+   */
+  def undescribed(schoolId: UUID): IO[List[(UUID, Placement)]] =
+    sql"""
+      SELECT pp.id, pp.lesson_line_id, pp.cross_class_group_id, pp.individual_lesson_id,
+             pp.block_index, pp.day_of_week, pp.position, pp.room_id, pp.lesson
+      FROM plan_placement pp JOIN plan ON plan.id = pp.plan_id
+      WHERE plan.school_id = $schoolId AND pp.lesson IS NULL
+    """.query[(UUID, Placement)].to[List].transact(xa)
+
+  def describe(lessons: List[(UUID, LessonDescription)]): IO[Int] =
+    Update[(LessonDescription, UUID)]("UPDATE plan_placement SET lesson = ? WHERE id = ?")
+      .updateMany(lessons.map(_.swap)).transact(xa)
 
   /**
    * A plan and everything in it, or neither.
@@ -53,8 +70,8 @@ class PlanRepository(xa: Transactor[IO]):
       _  <- Update[(UUID, Placement)](
               """INSERT INTO plan_placement
                    (plan_id, lesson_line_id, cross_class_group_id, individual_lesson_id,
-                    block_index, day_of_week, position, room_id)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)"""
+                    block_index, day_of_week, position, room_id, lesson)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"""
             ).updateMany(plan.placements.map(id -> _))
       saved <- (fr"SELECT" ++ columns ++ fr"FROM plan WHERE plan.id = $id").query[Plan].unique
     yield saved

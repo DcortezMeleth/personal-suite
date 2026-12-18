@@ -56,7 +56,14 @@ object Main extends IOApp.Simple:
 
         // A generation run outlives the request that started it, and must not
         // outlive the server: the supervisor owns it on both counts.
-        Supervisor[IO].use { supervisor =>
+        // Plans saved before placements described their lessons (REPLAN.md
+        // §3) are described now, while their ids still find something.
+        val describeOlder =
+          schoolRepo.findAll.flatMap(schools =>
+            PlanGenerator.describeOlderPlans(schools.map(_.id), loader, planRepo))
+            .flatMap(n => IO.whenA(n > 0)(Slf4jLogger.getLoggerFromName[IO]("bel.plans").info(s"described $n placements of older plans")))
+
+        describeOlder *> Supervisor[IO].use { supervisor =>
           RemoteWork(workerToken, FetRunner.version(fet)).flatMap { remote =>
           val generator = PlanGenerator(loader, planRepo, fet, Some(remote))
           PlanGenerationRuns(generator, supervisor).flatMap { generation =>

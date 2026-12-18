@@ -44,7 +44,13 @@ case class Placement(
   /** One-based, as the bell schedule is. */
   dayOfWeek: Int,
   position: Int,
-  roomId: Option[UUID]
+  roomId: Option[UUID],
+  /**
+   * What the lesson is, for when its id no longer finds it (REPLAN.md §3).
+   * Written when the plan is saved; empty for a placement made before that
+   * whose lesson was gone by the time older plans were described.
+   */
+  lesson: Option[LessonDescription] = None
 )
 
 case class NewPlan(
