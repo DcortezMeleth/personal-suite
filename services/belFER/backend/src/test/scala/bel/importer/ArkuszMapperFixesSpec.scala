@@ -59,6 +59,19 @@ class ArkuszMapperFixesSpec extends AnyFunSuite:
       List(klass("1A"), pupil))
     assert(plan.individualPlans.isEmpty)
 
+  test("support-teacher duty is neither tuition nor a subject, and the preview says so"):
+    val duty = ArkuszSubject("NAUCZ.WSPOM.", "Obowiązki nauczyciela wspomagającego")
+    val plan = ArkuszMapper.map(
+      ArkuszDocument(ArkuszSchool("X", "Szkoła"), teachers, List(klass("1A"), pupil),
+        duty :: subjects, Nil,
+        List(row("1Aab", "NAUCZ.WSPOM.", 10), row("1Aab", "matematyka", 2))),
+      ArkuszMapper.WeekRange(1, 19))
+    assert(plan.individualPlans.flatMap(_.lessons).map(l => l.subjectCode -> l.blocks.sum) ===
+      List("matematyka" -> 2))
+    assert(!plan.subjects.exists(_.code == "NAUCZ.WSPOM."))
+    assert(warnings(plan).isEmpty, "a known pseudo-subject is not an unknown subject")
+    assert(plan.notes.exists(_.message.contains("nauczyciela wspomagającego")))
+
   test("a subject the file never defines is reported and left out (I7)"):
     val plan = map(List(row("1A", "matematyka", 3), row("1A", "chemia", 2)))
     assert(plan.lessonLines.map(_.subjectCode).distinct === List("matematyka"))

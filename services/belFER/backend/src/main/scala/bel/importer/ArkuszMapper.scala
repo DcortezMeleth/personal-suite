@@ -1,6 +1,6 @@
 package bel.importer
 
-import bel.domain.{LessonAudience, LessonKind}
+import bel.domain.{LessonAudience, LessonKind, Polish}
 
 /**
  * Turns an arkusz into what belFER would store.
@@ -38,6 +38,17 @@ object ArkuszMapper:
   private val IndividualClass = """^(\d[A-ZĄĆĘŁŃÓŚŹŻ])[A-Za-zĄĆĘŁŃÓŚŹŻąćęłńóśźż]+$""".r
 
   private val OptionalSubjectHints = Set("religia", "etyka")
+
+  /**
+   * Obowiązki nauczyciela wspomagającego: the arkusz books a support teacher's
+   * hours as a subject taught to a pupil's individual plan (REQUIREMENTS
+   * §16.5). They are not lessons — the teacher sits in on other lessons — and
+   * read as tuition they came in as thirty hours of phantom lessons that had
+   * to be deleted by hand. Left out, and said so; the support teacher is set
+   * on the class's own lines, which is how belFER models it (§8).
+   */
+  private def isSupportDuty(subjectCode: String): Boolean =
+    subjectCode.toUpperCase.replace(" ", "").startsWith("NAUCZ.WSPOM")
 
   /**
    * Days a week a class is in school. The arkusz does not say, and the school
@@ -94,6 +105,7 @@ object ArkuszMapper:
 
     val subjects = doc.subjects
       .filterNot(s => merged.exists(_.code == s.code))
+      .filterNot(s => isSupportDuty(s.code))
       .map(s => PlannedSubject(s.code, s.name,
         optional = OptionalSubjectHints.exists(h => s.code.toLowerCase.contains(h))))
 
@@ -113,10 +125,15 @@ object ArkuszMapper:
       subjectCodes.contains(code) || { unknownSubjects += code; false }
 
     // ── Which rows apply to the chosen weeks ──────────────────────────────────
-    val inRange = doc.assignments.filter(_.overlaps(weeks.from, weeks.to))
-    val dropped = doc.assignments.size - inRange.size
+    val (supportDuty, inRange) = doc.assignments.filter(_.overlaps(weeks.from, weeks.to))
+      .partition(a => isSupportDuty(a.subjectCode))
+    val dropped = doc.assignments.size - inRange.size - supportDuty.size
     if dropped > 0 then
       info(s"Pominięto $dropped przydziałów spoza tygodni ${weeks.from}–${weeks.to}")
+    if supportDuty.nonEmpty then
+      info(s"Pominięto obowiązki nauczyciela wspomagającego (${supportDuty.size} " +
+        s"${Polish.plural(supportDuty.size, "przydział", "przydziały", "przydziałów")}) " +
+        "— to nie są lekcje do ułożenia. Nauczyciela wspomagającego wskaż w przydziałach oddziału.")
 
     // ── Ordinary in-class allocations ─────────────────────────────────────────
     val addressed = inRange.filter(_.isOrdinary).filter(a => a.classCode.exists(knownClasses.contains))
