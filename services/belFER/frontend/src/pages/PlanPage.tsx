@@ -4,7 +4,9 @@ import { api, type Generation, type PlanEntry, type PlanSummary, type Timetable 
 import { useSchool } from "../hooks/useSchool";
 import { NoSchool } from "../components/NoSchool";
 import { TimetableGrid } from "../components/TimetableGrid";
+import { PlanChangesCard } from "../components/PlanChangesCard";
 import { PlanHistory } from "../components/PlanHistory";
+import { plural } from "../polish";
 import { useConfirm } from "../hooks/useConfirm";
 
 /**
@@ -183,6 +185,21 @@ export function PlanPage() {
     }
   }, [school, setError]);
 
+  // A re-plan runs exactly as a generation does — the same status, progress
+  // and stop — so starting one only differs in what is asked for.
+  const replan = useCallback(
+    async (base: PlanSummary) => {
+      if (!school) return;
+      try {
+        setRun(await api.replanPlan(school.id, base.id));
+        setError(null);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : String(err));
+      }
+    },
+    [school, setError],
+  );
+
   const stop = useCallback(async () => {
     if (!school) return;
     try {
@@ -199,7 +216,9 @@ export function PlanPage() {
       disabled={running}
       className="rounded bg-primary-500 px-4 py-2 tabular-nums text-white hover:bg-primary-600 disabled:opacity-60"
     >
-      {running ? `Układanie… ${asClock(elapsed)}` : plan ? "Ułóż plan na nowo" : "Ułóż plan"}
+      {running
+        ? `${run?.basedOn ? "Zmieniam plan" : "Układanie"}… ${asClock(elapsed)}`
+        : plan ? "Ułóż plan na nowo" : "Ułóż plan"}
     </button>
   );
 
@@ -217,15 +236,22 @@ export function PlanPage() {
       Szukają:{" "}
       {run.searchers
         .map((s) => {
-          const searches = `${s.searches} ${s.searches === 1 ? "wyszukiwanie" : s.searches < 5 ? "wyszukiwania" : "wyszukiwań"}`;
+          const searches = `${s.searches} ${plural(s.searches, "wyszukiwanie", "wyszukiwania", "wyszukiwań")}`;
           return s.placed != null ? `${s.where} (${searches}, doszedł do ${s.placed})` : `${s.where} (${searches})`;
         })
         .join(", ")}
     </p>
   );
 
+  const replanBase = run?.basedOn ? plans.find((p) => p.id === run.basedOn) : undefined;
   const progress = running && (
     <>
+      {replanBase && (
+        <p className="mt-2 text-sm text-neutral-600">
+          Zmieniam plan z „{replanBase.name}” — lekcje zostają na swoich miejscach, przesuwane są
+          tylko te, które muszą.
+        </p>
+      )}
       {run?.placedSoFar != null && run.activities != null && (
         <p className="mt-2 text-sm tabular-nums text-neutral-600">
           Umieszczono {run.placedSoFar} z {run.activities} zajęć
@@ -255,9 +281,10 @@ export function PlanPage() {
       return (
         <AlertBanner
           level="success"
-          message={`Ułożono w ${took} — ${run.placed} zajęć, ` +
+          message={`${run.basedOn ? "Zmieniono plan" : "Ułożono"} w ${took} — ${run.placed} zajęć, ` +
             `${run.rulesKept} z ${run.rulesTotal} reguł spełnionych` +
-            (run.foundOn && run.foundOn !== "serwer" ? ` (znalazł: ${run.foundOn}).` : ".")}
+            (run.foundOn && run.foundOn !== "serwer" ? ` (znalazł: ${run.foundOn}).` : ".") +
+            (run.basedOn ? " Co się zmieniło — poniżej." : "")}
           onDismiss={() => setRun(null)}
         />
       );
@@ -366,6 +393,7 @@ export function PlanPage() {
   const kept = plan.rulesKept ?? 0;
   const total = plan.rulesTotal ?? 0;
   const current = plans.find((p) => p.current) ?? null;
+  const shownSummary = plans.find((p) => p.id === plan.planId);
 
   // Asked first: it changes the plan the whole school sees.
   const makeCurrent = (id: string, name: string) =>
@@ -441,6 +469,8 @@ export function PlanPage() {
         </div>
       </DataCard>
 
+      {shownSummary?.basedOn && <PlanChangesCard schoolId={school.id} planId={plan.planId} />}
+
       <div className="flex flex-wrap items-center gap-3">
         {/* The four views, as tabs: switching between them is the main thing
             anybody does on this page. */}
@@ -500,9 +530,20 @@ export function PlanPage() {
           plans={plans}
           shownId={plan.planId}
           busy={busy}
+          running={running}
           onShow={(p) => void act(async () => show(p.current ? null : p.id))}
           onMakeCurrent={(p) => makeCurrent(p.id, p.name)}
           onRename={(p, name) => act(() => api.renamePlan(school.id, p.id, name))}
+          onReplan={(p) =>
+            confirm(
+              `Dopasować plan „${p.name}” do obecnych danych szkoły? Lekcje zostaną tam, gdzie są, ` +
+                "a przesunięte zostaną tylko te, które muszą — na przykład po zmianie dostępności " +
+                "nauczyciela. Wynik zapisze się jako nowa wersja i stanie się obecnym planem; " +
+                `„${p.name}” zostanie na liście. Żeby ułożyć wszystko od nowa, użyj „Ułóż plan na nowo”.`,
+              () => void replan(p),
+              { title: "Zmienić plan od tej wersji?", confirmLabel: "Zmień plan" },
+            )
+          }
           onDelete={(p) =>
             confirm(
               `Usunąć plan „${p.name}” z ${new Date(p.createdAt).toLocaleString("pl-PL")}? ` +

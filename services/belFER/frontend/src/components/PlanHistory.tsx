@@ -15,19 +15,25 @@ export function PlanHistory({
   plans,
   shownId,
   busy,
+  running,
   onShow,
   onMakeCurrent,
   onRename,
   onDelete,
+  onReplan,
 }: {
   plans: PlanSummary[];
   /** The plan on screen above, so its row can say so. */
   shownId: string | null;
   busy: boolean;
+  /** A generation or re-plan is going; another cannot start. */
+  running: boolean;
   onShow: (plan: PlanSummary) => void;
   onMakeCurrent: (plan: PlanSummary) => void;
   onRename: (plan: PlanSummary, name: string) => Promise<boolean>;
   onDelete: (plan: PlanSummary) => void;
+  /** Fit this version to today's school, moving as little as it can (REPLAN.md). */
+  onReplan: (plan: PlanSummary) => void;
 }) {
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
@@ -144,6 +150,9 @@ export function PlanHistory({
                         Ustaw jako obecny
                       </RowButton>
                     )}
+                    <RowButton onClick={() => onReplan(plan)} disabled={busy || running}>
+                      Zmień plan od tej wersji
+                    </RowButton>
                     {editing !== plan.id && (
                       <RowButton
                         onClick={() => {

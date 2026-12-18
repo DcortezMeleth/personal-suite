@@ -397,6 +397,8 @@ export interface Generation {
   searchers: Searcher[];
   /** Where the saved week was found: "serwer" or a worker's name. */
   foundOn: string | null;
+  /** For a re-plan: the version it starts from (REPLAN.md). */
+  basedOn: string | null;
 }
 
 export interface Searcher {
@@ -424,6 +426,31 @@ export interface PlanSummary {
   current: boolean;
   /** Where it was found: "serwer" or a remote worker's name; null before it was recorded. */
   madeOn: string | null;
+  /** The version it was re-planned from, if it was. */
+  basedOn: string | null;
+}
+
+/** What changed from one version to another (REPLAN.md §2). */
+export interface PlanChanges {
+  againstId: string;
+  againstName: string;
+  total: number;
+  stayed: number;
+  moved: number;
+  /** Same hour, another room: counted, not listed. */
+  roomOnly: number;
+  added: number;
+  removed: number;
+  lessons: PlanChange[];
+}
+
+export interface PlanChange {
+  change: "moved" | "added" | "removed";
+  classes: string[];
+  subject: string;
+  teacher: string | null;
+  from: { day: string; position: number } | null;
+  to: { day: string; position: number } | null;
 }
 
 export interface ValidationReport {
@@ -613,4 +640,13 @@ export const api = {
   /** Refused (409) for the school's current plan. */
   deletePlan: (schoolId: string, planId: string) =>
     sendNoContent("DELETE", `/schools/${schoolId}/plans/${planId}`),
+  /**
+   * Fits a version to today's school, moving as little as it can (REPLAN.md).
+   * Runs like a generation: the answer is the run, followed by generationStatus.
+   */
+  replanPlan: (schoolId: string, planId: string) =>
+    send<Generation>("POST", `/schools/${schoolId}/plans/${planId}/replan`),
+  /** What moved between a version and the one it was re-planned from. */
+  planChanges: (schoolId: string, planId: string) =>
+    send<PlanChanges>("GET", `/schools/${schoolId}/plans/${planId}/changes`),
 };
