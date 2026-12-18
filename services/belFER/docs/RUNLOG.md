@@ -78,6 +78,7 @@ is in `out/logs/difficult_activities.txt`.
 | R12 | 2026-11-22 | 1331 | the app's own Generate path after the review fixes (RULES 1.4 checker, V19–V20, error handling, importer) | **complete**, 139 s, 4 seeds raced; **19 of 19**; saved as the current plan | **nothing broken** |
 | R13 | 2026-11-22 | 1331 | individual pupils known to FET: each a student set of their own, on-site (none has a kind yet); tuition may use classrooms; free periods counted | **complete**, 220 s; **23 of 23**, incl. R18 and R19 | **yes — no pupil double-booked or waiting** |
 | R14 | 2026-12-18 | 1331 | re-plan spike: the current plan as base, one teacher unavailable for two hours they taught (2 lessons must move), "stay where you were" at weights 40–99.9, plus same-day-any-hour | **95–97 % complete in 16–39 s, 5–9 lessons moved**; ≥98 % and ≤80 % mostly never finish; fresh moves ~1250 | **re-plan = one strong weight; no middle setting** |
+| R15 | 2026-12-18 | 1309 | home lab, live app: a fresh week with the 4th years' ZRZU compulsory, then ZRZU optional again and a re-plan from that week (22 lessons gain "first or last of the day", 19 of them sit mid-day) | fresh **complete**, 508 s, 23 of 23; re-plan **stuck at 909** for 15 of 22 min, stopped | **re-plan does not get past the edge-of-day rule** |
 
 ---
 
@@ -604,6 +605,33 @@ and moves little — the measurement behind re-planning's dial.
   generation, which already exists. REPLAN.md's three-step dial is dropped.
 - **Next:** a change bigger than two lessons (a teacher replaced, a class
   gone) at 95, to see that it stays fast.
+
+## R15 — 2026-12-18, re-plan into the edge-of-day rule (home lab)
+
+Whether a week made without ZRZU's "first or last of the day" can be
+re-planned into one with it — the fresh week with it had stalled at
+1092/1309 for 5 h earlier in the week.
+
+- **Rules:** 1.6 · **App:** `9d6c88f`, deployed · **Engine:** FET 7.12.1,
+  3 searches on the home-lab server, no laptop worker
+- **Data:** the home lab's copy of the school (1309 activities).
+- **Step 1:** ZRZU_k_nauko set compulsory, a fresh week generated:
+  **complete** in 508 s, 1264 placed, 23 of 23 rules. Saved, became current.
+- **Step 2:** ZRZU_k_nauko optional again, re-plan from that week (keep at
+  95). 22 ZRZU lessons in 4A, 4C–4H now must be first or last; only 3 of
+  them already were — **19 must move**, each to an edge its class already
+  fills with other optional subjects.
+- **Result:** 809 placed after seconds, **909 from minute 6 to 22**, then
+  stopped by hand. Worse than the fresh week's 1092: the "stay" hints hold
+  the other 1240 lessons in place while the 19 need the 4th years' days
+  rebuilt around them.
+- **Verdict:** re-planning is for small changes (R14); it does not route
+  around a rule that is too tight for a fresh week either. The blocker is the
+  edge-of-day rule itself on the 4th years.
+- **Left behind:** the step-1 week is current; ZRZU is optional again, as
+  before.
+- **Next:** the edge-of-day rule as a strong preference instead of a must
+  for optional subjects, measured fresh with ZRZU optional.
 
 ---
 
