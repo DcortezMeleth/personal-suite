@@ -77,6 +77,27 @@ class PlanRepository(xa: Transactor[IO]):
     yield saved
     tx.transact(xa)
 
+  /**
+   * A hand edit, saved (MANUAL_EDITS.md): the placements it changed at their
+   * new hours and rooms, and what the checker now makes of the week — in one
+   * transaction, so the "reguły" a version shows are always its own.
+   */
+  def edit(planId: UUID, changed: List[Placement], rulesKept: Int, rulesTotal: Int): IO[Unit] =
+    def by(column: String, rows: List[(Int, Int, Option[UUID], UUID, Int)]) =
+      Update[(Int, Int, Option[UUID], UUID, UUID, Int)](
+        s"""UPDATE plan_placement SET day_of_week = ?, position = ?, room_id = ?
+            WHERE plan_id = ? AND $column = ? AND block_index = ?"""
+      ).updateMany(rows.map((d, p, r, id, b) => (d, p, r, planId, id, b)))
+    def rows(id: Placement => Option[UUID]) =
+      changed.flatMap(p => id(p).map(i => (p.dayOfWeek, p.position, p.roomId, i, p.blockIndex)))
+    val tx = for
+      _ <- by("lesson_line_id", rows(_.lessonLineId))
+      _ <- by("cross_class_group_id", rows(_.crossClassGroupId))
+      _ <- by("individual_lesson_id", rows(_.individualLessonId))
+      _ <- sql"UPDATE plan SET rules_kept = $rulesKept, rules_total = $rulesTotal WHERE id = $planId".update.run
+    yield ()
+    tx.transact(xa)
+
   /** Which plan the school is actually running. */
   def current(schoolId: UUID): IO[Option[Plan]] =
     (fr"SELECT" ++ columns ++ fr"""

@@ -53,7 +53,17 @@ case class Placement(
    * whose lesson was gone by the time older plans were described.
    */
   lesson: Option[LessonDescription] = None
-)
+):
+  /**
+   * Which lesson and which block, as the screen names it back when moving
+   * one (MANUAL_EDITS.md §5). Unique within a plan: the database holds each
+   * of the three to one placement per block.
+   */
+  def key: String =
+    lessonLineId.map(id => s"line|$id|$blockIndex")
+      .orElse(crossClassGroupId.map(id => s"group|$id|$blockIndex"))
+      .orElse(individualLessonId.map(id => s"individual|$id|$blockIndex"))
+      .getOrElse(s"none|$blockIndex")
 
 case class NewPlan(
   name: String,

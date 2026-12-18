@@ -79,6 +79,7 @@ object Main extends IOApp.Simple:
               ValidationRoutes(loader).routes <+>
               IndividualPlanRoutes(loader, individualRepo).routes <+>
               AttendanceRoutes(attendanceRepo).routes <+>
+              PlanEditRoutes(planRepo, loader).routes <+>
               PlanRoutes(planRepo, loader, generation, Some(remote), fet.workers).routes <+>
               WorkerRoutes(remote).routes
 

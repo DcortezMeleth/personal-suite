@@ -34,7 +34,9 @@ object PlanLayout:
     /** 1 or 2 when only one half of a class is in it. */
     half: Option[Int],
     /** One student taught alone, shown on the teacher's plan only. */
-    individual: Boolean
+    individual: Boolean,
+    /** The placement's key, which a hand edit names it by (MANUAL_EDITS.md). */
+    lesson: String = ""
   )
 
   /** How a teacher is named on a screen, where there is room to be unambiguous. */
@@ -89,7 +91,8 @@ object PlanLayout:
             case LessonAudience.GROUP_1 => Some(1)
             case LessonAudience.GROUP_2 => Some(2)
             case _                      => None,
-          individual = false)
+          individual = false,
+          lesson = p.key)
       }.orElse {
         p.crossClassGroupId.flatMap(byGroup.get).flatMap((unit, group) =>
           unit.blocks.lift(p.blockIndex).map(length => (unit, group, length))).map { (unit, group, length) =>
@@ -101,7 +104,8 @@ object PlanLayout:
             room = room,
             classes = group.classIds.flatMap(classNames.get).sorted,
             half = None,
-            individual = false)
+            individual = false,
+            lesson = p.key)
         }
       }.orElse {
         p.individualLessonId.flatMap(byTuition.get).flatMap((_, lesson) =>
@@ -116,7 +120,8 @@ object PlanLayout:
             // student is, and which student is not ours to say.
             classes = Nil,
             half = None,
-            individual = true)
+            individual = true,
+            lesson = p.key)
         }
       }
     }
