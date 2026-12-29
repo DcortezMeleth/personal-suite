@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deploy delFIN and belFER to the home lab: VM 101 "platforma" on pve01.
+# Deploy the suite's apps to the home lab: VM 101 "platforma" on pve01.
 #
 #   infra/deploy-homelab.sh            build, ship, (re)start everything
 #   infra/deploy-homelab.sh --no-build ship and restart what was built last
@@ -23,12 +23,20 @@ REMOTE_DIR=platforma          # under the remote user's home
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
-IMAGES=(
-  //services/delFIN/backend:server_image_load
-  //services/delFIN/frontend:frontend_image_load
-  //services/belFER/backend:server_image_load
-  //services/belFER/frontend:frontend_image_load
+# Every app of the suite and the port its frontend is published on in the
+# home lab (docs/CONVENTIONS.md: 9300 + its slot). The images to build and
+# ship, and the health checks at the end, all follow from this list; the
+# ports themselves are set in docker-compose.homelab.yml.
+APPS=(
+  delFIN:9300
+  belFER:9301
 )
+
+IMAGES=()
+for entry in "${APPS[@]}"; do
+  app="${entry%%:*}"
+  IMAGES+=(//services/$app/backend:server_image_load //services/$app/frontend:frontend_image_load)
+done
 
 COMPOSE="docker compose -f docker-compose.yml -f docker-compose.homelab.yml"
 
@@ -137,10 +145,17 @@ ssh "$HOST" "cd $REMOTE_DIR && bash upgrade-postgres.sh $COMPOSE"
 say "Starting"
 ssh "$HOST" "cd $REMOTE_DIR && $COMPOSE up -d --remove-orphans"
 
-say "Waiting for both apps"
-for port in 9300 9301; do
-  ssh "$HOST" "curl -sf --retry 40 --retry-delay 3 --retry-all-errors \
-    http://localhost:$port/health" && echo "  :$port ok"
+say "Waiting for every app"
+down=0
+for entry in "${APPS[@]}"; do
+  app="${entry%%:*}" port="${entry##*:}"
+  if ssh "$HOST" "curl -sf --retry 40 --retry-delay 3 --retry-all-errors \
+       http://localhost:$port/health" >/dev/null; then
+    echo "  $app on :$port ok"
+  else
+    echo "  $app on :$port NOT answering" >&2; down=1
+  fi
 done
 
 ssh "$HOST" "cd $REMOTE_DIR && $COMPOSE ps --format 'table {{.Service}}\t{{.Status}}'"
+exit $down

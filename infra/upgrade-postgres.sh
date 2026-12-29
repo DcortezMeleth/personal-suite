@@ -58,7 +58,7 @@ COUNTS="SELECT table_schema || '.' || table_name || ' ' ||
 counts() { docker exec "$1" psql -U delfin -d delfin -XAtc "$COUNTS"; }
 
 say "stopping the backends"
-"${COMPOSE[@]}" stop backend belfer-backend >/dev/null
+"${COMPOSE[@]}" stop delfin-backend belfer-backend >/dev/null
 
 before="$(counts "$old")"
 say "$(wc -l <<<"$before" | tr -d ' ') tables, $(awk '{ n += $2 } END { print n }' <<<"$before") rows in Postgres 16"

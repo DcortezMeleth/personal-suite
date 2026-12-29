@@ -11,7 +11,7 @@ The frontend proxies `/api` → `localhost:8080`, so open **only**
 `http://localhost:3000` — never Vite's port-forwarded backend directly.
 
 Docker Compose (`infra/docker-compose.yml`) is *not* the local dev path.
-Colima usually isn't running, and the compose `backend`/`frontend` services
+Colima usually isn't running, and the compose `delfin-backend`/`delfin-frontend` services
 expect images that Bazel has to build first. Skip it.
 
 ## 1. Postgres

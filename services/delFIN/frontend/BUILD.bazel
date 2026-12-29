@@ -10,6 +10,4 @@ web_app(
         ":node_modules/react-calendar",
         ":node_modules/recharts",
     ],
-    # The compose service is still called `backend`.
-    backend_url = "http://backend:8080",
 )

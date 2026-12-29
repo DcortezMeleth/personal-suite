@@ -23,7 +23,7 @@ services:
   # Built by Bazel, not docker-compose — run once before `docker compose up`:
   #   bazel run //services/delFIN/backend:server_image_load
   #   bazel run //services/delFIN/frontend:frontend_image_load
-  backend:
+  delfin-backend:
     image: delfin-backend:local
     environment:
       # Every app's variables carry its own prefix (docs/CONVENTIONS.md), so
@@ -38,12 +38,12 @@ services:
       postgres:
         condition: service_healthy
 
-  frontend:
+  delfin-frontend:
     image: delfin-frontend:local
     ports:
       - "3000:80"
     depends_on:
-      - backend
+      - delfin-backend
 
   # ── belFER ─────────────────────────────────────────────────────────────────
   #

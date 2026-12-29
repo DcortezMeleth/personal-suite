@@ -27,14 +27,14 @@ services:
     ports: !reset []
     restart: unless-stopped
 
-  backend:
+  delfin-backend:
     ports: !reset []
     restart: unless-stopped
     networks:
       default:
         ipv4_address: 172.30.10.10
 
-  frontend:
+  delfin-frontend:
     ports: !override
       - "9300:80"
     restart: unless-stopped

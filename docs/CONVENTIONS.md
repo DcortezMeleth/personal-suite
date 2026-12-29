@@ -35,7 +35,7 @@ Derived names, from the app name `appNAME`:
 | Postgres schema | `<appname>` | `delfin` | `belfer` |
 | Migrations | `db/<appNAME>/migrations/` | `db/delFIN/migrations/` | `db/belFER/migrations/` |
 | Scala package | a short lowercase syllable | `fin` | `bel` |
-| Compose services | `<appname>-backend`, `<appname>-frontend` | (*not yet: `backend`, `frontend`*) | `belfer-backend`, `belfer-frontend` |
+| Compose services | `<appname>-backend`, `<appname>-frontend` | `delfin-backend`, `delfin-frontend` | `belfer-backend`, `belfer-frontend` |
 | Images | `<appname>-backend:local`, `<appname>-frontend:local[-arm64]` | `delfin-…` | `belfer-…` |
 | npm package | `@<appname>/app` | `@delfin/app` | `@belfer/app` |
 | Home-lab hostname | a Polish word for what it is for, `.lab.piernik.dev` | `finanse.` | `plan.` |
