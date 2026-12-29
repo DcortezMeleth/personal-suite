@@ -31,9 +31,9 @@ Derived names, from the app name `appNAME`:
 | Directory | `services/<appNAME>/` | `services/delFIN/` | `services/belFER/` |
 | Lowercase key | `<appname>` | `delfin` | `belfer` |
 | Config root (HOCON) | `<appname> { … }` | `delfin` | `belfer` |
-| Env var prefix | `<APPNAME>_` | `DELFIN_` (*not yet: unprefixed*) | `BELFER_` |
+| Env var prefix | `<APPNAME>_` | `DELFIN_` | `BELFER_` |
 | Postgres schema | `<appname>` | `delfin` | `belfer` |
-| Migrations | `db/<appNAME>/migrations/` | (*not yet: `db/migrations/`*) | `db/belFER/migrations/` |
+| Migrations | `db/<appNAME>/migrations/` | `db/delFIN/migrations/` | `db/belFER/migrations/` |
 | Scala package | a short lowercase syllable | `fin` | `bel` |
 | Compose services | `<appname>-backend`, `<appname>-frontend` | (*not yet: `backend`, `frontend`*) | `belfer-backend`, `belfer-frontend` |
 | Images | `<appname>-backend:local`, `<appname>-frontend:local[-arm64]` | `delfin-…` | `belfer-…` |
@@ -43,6 +43,9 @@ Derived names, from the app name `appNAME`:
 
 The prefix on env vars is not cosmetic: before belFER had one, both apps read
 `DATABASE_URL`, and pointing one at another database would have moved both.
+
+The backend gets all of this from its name: `AppName("belFER")` in
+`libs/server` derives the config root, schema and migration location.
 
 ---
 

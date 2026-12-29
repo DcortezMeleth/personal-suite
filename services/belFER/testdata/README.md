@@ -103,7 +103,7 @@ scala_test(
 ```
 
 Resources keep their repo-relative path on the classpath — the same mechanism
-that lets Flyway find `classpath:db/migrations` from `//db:migrations` — so a
+that lets Flyway find `classpath:db/belFER/migrations` from `//db/belFER:migrations` — so a
 file is read as:
 
 ```scala

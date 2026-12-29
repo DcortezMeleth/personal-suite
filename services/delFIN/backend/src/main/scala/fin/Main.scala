@@ -2,29 +2,21 @@ package fin
 
 import cats.effect.*
 import cats.syntax.semigroupk.*
-import com.comcast.ip4s.Host
-import com.comcast.ip4s.Port
 import com.typesafe.config.ConfigFactory
 import fin.api.*
-import fin.db.Database
 import fin.repository.*
 import fin.service.*
 import org.http4s.ember.client.EmberClientBuilder
-import org.http4s.server.Router
-import org.http4s.ember.server.EmberServerBuilder
+import suite.server.{Database, ErrorMessages, Server}
 
 object Main extends IOApp.Simple:
 
   override def run: IO[Unit] =
-    val config     = ConfigFactory.load()
-    val hostStr    = config.getString("delfin.server.host")
-    val portInt    = config.getInt("delfin.server.port")
-    val serverHost = Host.fromString(hostStr).getOrElse(Host.fromString("0.0.0.0").get)
-    val serverPort = Port.fromInt(portInt).getOrElse(Port.fromInt(8080).get)
+    val config = ConfigFactory.load()
 
-    Database.migrate(config) >>
+    Database.migrate(DelFIN, config) >>
       (for
-        xa         <- Database.transactor(config)
+        xa         <- Database.transactor(DelFIN, config)
         httpClient <- EmberClientBuilder.default[IO].build
       yield (xa, httpClient)).use { case (xa, httpClient) =>
         val accountRepo  = AccountRepository(xa)
@@ -51,16 +43,5 @@ object Main extends IOApp.Simple:
           TagRoutes(tagRepo).routes                                       <+>
           AdminRoutes(txRepo).routes
 
-        EmberServerBuilder
-          .default[IO]
-          .withHost(serverHost)
-          .withPort(serverPort)
-          .withHttpApp(
-            Router(
-              "/"    -> HealthRoutes.routes,
-              "/api" -> apiRoutes
-            ).orNotFound
-          )
-          .build
-          .useForever
+        Server.serve(DelFIN, config, apiRoutes, ErrorMessages.English)
       }

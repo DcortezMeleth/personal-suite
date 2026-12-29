@@ -31,12 +31,12 @@ migration uses a 15+-only feature, it will fail here and not on the home lab.
 
 ## 2. Backend
 
-`application.conf` has no default for `DATABASE_PASSWORD` — it is a required
+`application.conf` has no default for `DELFIN_DATABASE_PASSWORD` — it is a required
 substitution, so the JVM dies at startup if it is unset. The password lives in
 `infra/.env` as `POSTGRES_PASSWORD`; export it under the name the config wants:
 
 ```bash
-set -a && . infra/.env && set +a && export DATABASE_PASSWORD="$POSTGRES_PASSWORD" && \
+set -a && . infra/.env && set +a && export DELFIN_DATABASE_PASSWORD="$POSTGRES_PASSWORD" && \
   bazel run //services/delFIN/backend:server
 ```
 

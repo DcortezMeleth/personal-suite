@@ -86,7 +86,7 @@ Apply the same caution to any other library that uses Scala 3 inline macros.
 |---|---|
 | Database | PostgreSQL 18 (home lab and compose; laptops may run older, see run-delfin) |
 | Migrations | Flyway (applied at server startup via `FlywayMigrator`) |
-| Schema location | `db/migrations/V*__*.sql` |
+| Schema location | `db/<appNAME>/migrations/V*__*.sql` |
 | Access layer | Doobie (functional, type-safe queries) |
 | Connection pool | HikariCP (via doobie-hikari) |
 
@@ -196,7 +196,7 @@ The `postgres` service starts unconditionally. `backend` and `frontend` are gate
 
 **cats-effect IO runtime** — All I/O (HTTP, DB, file parsing, scheduled jobs) runs inside `cats.effect.IO`. Doobie integrates natively; http4s Ember runs as a `Resource`.
 
-**Doobie for DB access** — Type-safe, composable SQL fragments. No ORM magic; queries are plain SQL with Scala interpolation. Migration SQL lives separately in `db/migrations/` and Flyway applies them on startup.
+**Doobie for DB access** — Type-safe, composable SQL fragments. No ORM magic; queries are plain SQL with Scala interpolation. Migration SQL lives separately in `db/<appNAME>/migrations/` and Flyway applies them on startup.
 
 **Valuation at query time** — Treasury bonds and bank deposits compute accrued interest server-side on every request rather than storing point-in-time snapshots. This keeps the data model simple and ensures values are always current.
 

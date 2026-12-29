@@ -549,7 +549,7 @@ student-level data.
   design system. The solver module is **Java 17** (see §10.1).
 - **Test data** lives in `services/belFER/testdata/`, exposed as the
   `//services/belFER/testdata:testdata` filegroup and consumed through a test
-  target's `resources` — the same mechanism `//db:migrations` uses. Its
+  target's `resources` — the same mechanism `//db/belFER:migrations` uses. Its
   `private/` subdirectory is gitignored and excluded from the filegroup, for
   real non-anonymised school data. See that directory's `README.md`.
 - **Ports 3000 and 8080 are taken by delFIN** — belFER picks new ones.

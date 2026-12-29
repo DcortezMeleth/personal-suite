@@ -114,7 +114,7 @@ For each instrument, record: date, type (BUY / SELL / DIVIDEND / INTEREST / COUP
 
 ## Data Model Summary
 
-See `db/migrations/V1__initial_schema.sql` for the full schema. Key tables:
+See `db/delFIN/migrations/V1__initial_schema.sql` for the full schema. Key tables:
 
 `accounts` · `transactions` · `categories` · `category_rules` · `budgets` · `instruments` · `investment_positions` · `investment_transactions` · `treasury_bonds` · `deposits` · `inflation_data`
 

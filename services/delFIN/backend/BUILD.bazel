@@ -20,8 +20,9 @@ scala_library(
     name = "fin_lib",
     scalacopts = SCALACOPTS,
     srcs = glob(["src/main/scala/**/*.scala"]),
-    resources = glob(["src/main/resources/**/*"]) + ["//db:migrations"],
+    resources = glob(["src/main/resources/**/*"]) + ["//db/delFIN:migrations"],
     deps = [
+        "//libs/server",
         "@maven//:ch_qos_logback_logback_classic",
         "@maven//:com_comcast_ip4s_core_3",
         "@maven//:com_typesafe_config",
@@ -72,7 +73,7 @@ scala_binary(
 
 # ── Container image ─────────────────────────────────────────────────────────
 # Packages `:server`'s launcher script AND its runfiles tree (jars, resources —
-# migrations included, since //db:migrations is a fin_lib resource) as-is, the
+# migrations included, since //db/delFIN:migrations is a fin_lib resource) as-is, the
 # same way they'd appear under bazel-bin. No deploy jar needed.
 #
 # `:server` itself is built for whatever platform you're on (e.g. darwin/arm64
@@ -131,6 +132,7 @@ scala_test(
     srcs = glob(["src/test/scala/**/*.scala"]),
     deps = [
         ":fin_lib",
+        "//libs/server",
         "@maven//:org_tpolecat_doobie_core_3",
         "@maven//:org_typelevel_cats_effect_3",
     ],
