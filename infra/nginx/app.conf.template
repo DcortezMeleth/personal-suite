@@ -1,0 +1,52 @@
+# Every app's frontend container: the built bundle, and its backend behind
+# /api and /health.
+#
+# A template rather than a finished config: nginx's entrypoint substitutes the
+# ${…} settings below from the container's environment at start-up, and leaves
+# nginx's own $variables alone. tools/bazel/web_app.bzl sets each app's values
+# in its image, and compose or `docker run -e` can override them — so one image
+# serves a compose stack (http://belfer-backend:8081) and a laptop whose
+# backend runs on the host (http://host.docker.internal:8081).
+#
+#   BACKEND_URL    where the app's backend answers
+#   UPLOAD_LIMIT   the largest request body, e.g. 20m
+#   PROXY_TIMEOUT  how long a request may take, e.g. 60s
+server {
+    listen 80;
+    root /usr/share/nginx/html;
+    index index.html;
+
+    # The backend mounts its routes under /api itself (libs/server), so the
+    # prefix is passed through, as the Vite dev proxy does. A trailing slash
+    # on proxy_pass would strip it, and every call would 404.
+    location /api/ {
+        proxy_pass ${BACKEND_URL};
+
+        # Uploads: bank statements, arkusz exports. nginx's own default is
+        # 1 MB, which refused a large file before the backend could say why
+        # (belFER's REVIEW_2026-11-21 I4).
+        client_max_body_size ${UPLOAD_LIMIT};
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+
+        # nginx's default is sixty seconds. belFER raises it: laying out a week
+        # takes a minute or two, and the backend would finish and save the plan
+        # while the browser was told the gateway timed out.
+        proxy_read_timeout ${PROXY_TIMEOUT};
+        proxy_send_timeout ${PROXY_TIMEOUT};
+    }
+
+    # /health sits at the root so a readiness probe does not depend on the API
+    # routes being wired up, which means it needs saying here separately.
+    location /health {
+        proxy_pass ${BACKEND_URL};
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+    }
+
+    # Anything else is the application: a path like /plan is a route inside it
+    # rather than a file, so it gets index.html and React decides.
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}

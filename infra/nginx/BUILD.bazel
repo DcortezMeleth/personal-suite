@@ -1,4 +1,4 @@
 exports_files(
-    ["default.conf", "belfer.conf.template"],
+    ["app.conf.template"],
     visibility = ["//visibility:public"],
 )
