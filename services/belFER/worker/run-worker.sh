@@ -11,7 +11,7 @@
 #
 # Before starting it makes sure of three things, and fixes what it can:
 #   * colima is running (started if not — it is stopped most of the time);
-#   * the belfer-fet:local image exists (built from services/belFER/fet if not);
+#   * the belfer-fet:local image is built from services/belFER/fet as it is now;
 #   * the token is in ~/.belfer/worker-token (copied from the VM over the
 #     `platforma` SSH alias if not — straight into the file, never printed).
 set -euo pipefail
@@ -25,10 +25,12 @@ if ! colima status >/dev/null 2>&1; then
   colima start
 fi
 
-if ! docker image inspect belfer-fet:local >/dev/null 2>&1; then
-  say "Building belfer-fet:local (FET compiles once, a few minutes)"
-  docker build -t belfer-fet:local services/belFER/fet
-fi
+# Built every time rather than only when missing: the server turns away a
+# worker whose FET differs from its own, so an image left over from before a
+# FET bump would sit idle. Docker's cache makes an unchanged Dockerfile cost
+# seconds; a changed one compiles FET again, a few minutes, once.
+say "Making sure belfer-fet:local is built from the current Dockerfile"
+docker build -t belfer-fet:local services/belFER/fet
 
 TOKEN_FILE="$HOME/.belfer/worker-token"
 if [ -z "${BELFER_WORKER_TOKEN:-}" ] && [ ! -s "$TOKEN_FILE" ]; then
