@@ -253,7 +253,7 @@ object FetExport:
 
     b ++= "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
     // The version of the engine that reads it (services/belFER/fet/Dockerfile).
-    b ++= "<fet version=\"7.12.1\">\n\n"
+    b ++= "<fet version=\"7.14.2\">\n\n"
     b ++= s"<Institution_Name>${esc("I LO")}</Institution_Name>\n"
     b ++= "<Comments>Wyeksportowane z belFER</Comments>\n\n"
 

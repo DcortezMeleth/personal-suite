@@ -79,6 +79,7 @@ is in `out/logs/difficult_activities.txt`.
 | R13 | 2026-11-22 | 1331 | individual pupils known to FET: each a student set of their own, on-site (none has a kind yet); tuition may use classrooms; free periods counted | **complete**, 220 s; **23 of 23**, incl. R18 and R19 | **yes — no pupil double-booked or waiting** |
 | R14 | 2026-12-18 | 1331 | re-plan spike: the current plan as base, one teacher unavailable for two hours they taught (2 lessons must move), "stay where you were" at weights 40–99.9, plus same-day-any-hour | **95–97 % complete in 16–39 s, 5–9 lessons moved**; ≥98 % and ≤80 % mostly never finish; fresh moves ~1250 | **re-plan = one strong weight; no middle setting** |
 | R15 | 2026-12-18 | 1309 | home lab, live app: a fresh week with the 4th years' ZRZU compulsory, then ZRZU optional again and a re-plan from that week (22 lessons gain "first or last of the day", 19 of them sit mid-day) | fresh **complete**, 508 s, 23 of 23; re-plan **stuck at 909** for 15 of 22 min, stopped | **re-plan does not get past the edge-of-day rule** |
+| R16 | 2026-12-29 | 1331 | engine only: FET 7.14.2 instead of 7.12.1, the laptop's school, one file | 15 s check, side by side: 1052 vs 1044 placed; both load it without a warning | **nothing broken; complete run still to do** |
 
 ---
 
@@ -632,6 +633,42 @@ re-planned into one with it — the fresh week with it had stalled at
   before.
 - **Next:** the edge-of-day rule as a strong preference instead of a must
   for optional subjects, measured fresh with ZRZU optional.
+
+
+## R16 — 2026-12-29-r16-engine
+
+Does moving the engine to FET 7.14.2 break anything on our files?
+
+- **Rules:** 1.6 · **App:** `4e33ccf` · **Engine:** FET 7.14.2 against
+  7.12.1, both built from source by `services/belFER/fet/Dockerfile` (the
+  old one kept as `belfer-fet:7.12.1`)
+- **Why move:** 7.12.1 was two releases behind. 7.13.0–7.14.2 bring a
+  generation fix for "max single gaps" (7.14.0, could slow some
+  timetables), more pre-generation checks of min/max hours constraints
+  (7.14.1), and crash and import fixes in modes we do not use.
+- **What could break, checked before the run:**
+  - 7.14.0 renames the elements of the teacher/students *home rooms*
+    constraints. The exporter writes only per-activity preferred rooms,
+    which keep `Number_of_Preferred_Rooms` / `Preferred_Room`.
+  - 7.13.0 is built upstream with Qt 6.12; the README still allows QMake
+    with Qt 5.15+, and it compiles against Noble's Qt 6.4.
+- **Input:** the laptop's school (diverged from the home lab's), exported
+  at `4e33ccf`: 1331 activities, `82c8808cbd00238f…`.
+- **Settings:** the app's own export; `--timelimitseconds=15`, both engines
+  at once on the same file.
+- **Result:**
+  - Both load it without a warning in `file_open.log`, in the same
+    initial order.
+  - 7.12.1: 1044 placed at 15 s. 7.14.2: 1052.
+  - The exporter's header now says `<fet version="7.14.2">`; that file is
+    byte-identical to the first apart from the header, and 7.14.2 reads it
+    the same way (1050 placed at 15 s).
+- **Verdict:** a 15-second check, not a result. It shows the new engine
+  reads our files and searches the same early ground. Whether it finishes
+  the week, and how fast, is the next full generation's to say.
+- **Next:** the first fresh generation on the home lab after this deploy is
+  the complete run on 7.14.2. Compare its time with R15's step 1 (508 s,
+  3 searches, ZRZU compulsory) only if the data are set up the same way.
 
 ---
 

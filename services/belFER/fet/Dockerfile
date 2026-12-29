@@ -36,8 +36,8 @@
 # together.
 FROM ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09 AS build
 
-ARG FET_VERSION=7.12.1
-ARG FET_SHA256=6a4305d5dda5efecde920fafc7c6b51d80ce47966b9e8e60bb76078da0bd4246
+ARG FET_VERSION=7.14.2
+ARG FET_SHA256=dd3ff0733a87389e08c3b4049bf1ae9ebf40e05429cbbfe11c1aa3049dfed580
 
 RUN apt-get update \
  && apt-get install --no-install-recommends -y \
