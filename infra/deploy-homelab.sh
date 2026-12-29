@@ -101,7 +101,7 @@ ssh "$HOST" "cd $REMOTE_DIR && $(IFS=';'; echo "${loads[*]}")"
 say "Copying compose files"
 ssh "$HOST" "mkdir -p $REMOTE_DIR"
 scp -q infra/docker-compose.yml infra/docker-compose.homelab.yml \
-       infra/belfer-backend-fet.Dockerfile "$HOST:$REMOTE_DIR/"
+       infra/belfer-backend-fet.Dockerfile infra/upgrade-postgres.sh "$HOST:$REMOTE_DIR/"
 
 say "Ensuring $REMOTE_DIR/.env exists"
 ssh "$HOST" "cd $REMOTE_DIR && if [ ! -f .env ]; then
@@ -127,6 +127,12 @@ fi"
 
 say "Building the belFER backend's FET layer on $HOST"
 ssh "$HOST" "cd $REMOTE_DIR && $COMPOSE build belfer-backend"
+
+# Before anything starts on the new compose files: they name Postgres 18 on a
+# volume of its own, and the data is still in 16's. The script moves it once
+# (dump, restore, row counts compared) and does nothing on later deploys.
+say "Moving the database to Postgres 18 if it is not there yet"
+ssh "$HOST" "cd $REMOTE_DIR && bash upgrade-postgres.sh $COMPOSE"
 
 say "Starting"
 ssh "$HOST" "cd $REMOTE_DIR && $COMPOSE up -d --remove-orphans"

@@ -25,9 +25,9 @@ psql -h localhost -U delfin -d delfin -c 'select count(*) from transactions;'
 
 If it fails to connect: `/usr/local/bin/brew services start postgresql@14`.
 
-Note the server is **PostgreSQL 14**, not the 16 that TECH_STACK.md and the
+Note the server is **PostgreSQL 14**, not the 18 that TECH_STACK.md and the
 compose file name. All 13 Flyway migrations apply cleanly on 14 — but if a new
-migration uses a 15+/16-only feature, it will fail here and not in CI.
+migration uses a 15+-only feature, it will fail here and not on the home lab.
 
 ## 2. Backend
 

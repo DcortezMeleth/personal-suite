@@ -84,7 +84,7 @@ Apply the same caution to any other library that uses Scala 3 inline macros.
 
 | Component | Choice |
 |---|---|
-| Database | PostgreSQL 16 |
+| Database | PostgreSQL 18 (home lab and compose; laptops may run older, see run-delfin) |
 | Migrations | Flyway (applied at server startup via `FlywayMigrator`) |
 | Schema location | `db/migrations/V*__*.sql` |
 | Access layer | Doobie (functional, type-safe queries) |
@@ -154,7 +154,7 @@ The Vite alias `@delfin/ui → ../../../libs/ui/src/index.ts` is set in each ser
 
 | Component | Image / Tool |
 |---|---|
-| PostgreSQL | `postgres:16-alpine` |
+| PostgreSQL | `postgres:18-alpine`, volume `postgres18_data` (moved from 16 by `infra/upgrade-postgres.sh`) |
 | Backend JVM | `eclipse-temurin:25-jre-noble` |
 | Frontend (prod) | `nginx:alpine` serving the Vite build output |
 | Orchestration | Docker Compose (`infra/docker-compose.yml`) |
