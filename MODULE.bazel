@@ -12,9 +12,9 @@ bazel_dep(name = "platforms", version = "1.1.0")
 # ── Scala 3 backend ───────────────────────────────────────────────────────────
 
 # Bazel 9 no longer provides java_library natively, and belFER's solver is
-# written in Java. 9.3.0 is the version rules_scala and rules_jvm_external
-# already resolve to, so this pins what is in the graph rather than adding to it.
-bazel_dep(name = "rules_java", version = "9.9.0")
+# written in Java. Named here so the root module decides the version; every
+# module in the graph resolves to this one (`bazel mod graph`).
+bazel_dep(name = "rules_java", version = "10.0.0")
 
 # Container images run on the Temurin in their base image instead of carrying
 # a second JDK in their runfiles (platforms/BUILD.bazel). Only platforms with
