@@ -1,6 +1,7 @@
 # 0001 — One skeleton for every app, shared rather than copied
 
-**Status:** Accepted (2026-12-29)
+**Status:** Accepted (2026-12-29). Steps 1–7 done the same day; the home lab
+runs them once redeployed.
 
 ## Context
 
