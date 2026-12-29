@@ -13,7 +13,7 @@ class ClasspathWiringSpec extends AnyFunSuite:
 
   test("migrations are on the classpath at the location Flyway is configured to read") {
     assert(
-      resourceExists("/db/belFER/migrations/V1__initial_schema.sql"),
+      resourceExists(s"/${bel.BelFER.migrations}/V1__initial_schema.sql"),
       "//db/belFER:migrations is not reaching the classpath — Flyway would " +
         "silently find no migrations and leave the database empty"
     )
@@ -23,21 +23,5 @@ class ClasspathWiringSpec extends AnyFunSuite:
     assert(
       resourceExists("/services/belFER/testdata/arkusz/full-semester.xml"),
       "//services/belFER/testdata:testdata is not reaching the test classpath"
-    )
-  }
-
-class SchemaUrlSpec extends AnyFunSuite:
-
-  test("adds the schema to a url that has no query string") {
-    assert(
-      Database.withSchema("jdbc:postgresql://localhost:5432/delfin", "belfer") ==
-        "jdbc:postgresql://localhost:5432/delfin?currentSchema=belfer"
-    )
-  }
-
-  test("appends to a url that already carries parameters, rather than replacing them") {
-    assert(
-      Database.withSchema("jdbc:postgresql://db:5432/belfer?ssl=true", "public") ==
-        "jdbc:postgresql://db:5432/belfer?ssl=true&currentSchema=public"
     )
   }

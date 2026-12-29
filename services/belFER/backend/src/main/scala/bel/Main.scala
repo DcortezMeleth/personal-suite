@@ -1,32 +1,24 @@
 package bel
 
 import bel.api.*
-import bel.db.Database
 import bel.solver.{FetRunner, PlanGenerationRuns, PlanGenerator, RemoteWork}
 import bel.repository.{SnapshotLoader, OptionalAttendanceRepository, CrossClassUnitRepository, ImportRepository, IndividualPlanRepository, PlanRepository, LessonLineRepository, RoomRepository, SchoolClassRepository, SchoolRepository, SubjectRepository, TeacherRepository}
 import cats.effect.*
 import cats.effect.std.Supervisor
 import cats.syntax.semigroupk.*
-import com.comcast.ip4s.Host
-import com.comcast.ip4s.Port
 import com.typesafe.config.ConfigFactory
-import org.http4s.ember.server.EmberServerBuilder
-import org.http4s.server.Router
 import org.typelevel.log4cats.slf4j.Slf4jLogger
+import suite.server.{Database, ErrorMessages, Server}
 
 object Main extends IOApp.Simple:
 
   override def run: IO[Unit] =
-    val config     = ConfigFactory.load()
-    val hostStr    = config.getString("belfer.server.host")
-    val portInt    = config.getInt("belfer.server.port")
-    val serverHost = Host.fromString(hostStr).getOrElse(Host.fromString("0.0.0.0").get)
-    val serverPort = Port.fromInt(portInt).getOrElse(Port.fromInt(8081).get)
+    val config = ConfigFactory.load()
 
     // The supervisor owns generation runs: they outlive the request that
     // started them and must not outlive the server.
-    Database.migrate(config) >>
-      Database.transactor(config).use { xa =>
+    Database.migrate(BelFER, config) >>
+      Database.transactor(BelFER, config).use { xa =>
         val schoolRepo  = SchoolRepository(xa)
         val roomRepo    = RoomRepository(xa)
         val subjectRepo = SubjectRepository(xa)
@@ -83,19 +75,7 @@ object Main extends IOApp.Simple:
               PlanRoutes(planRepo, loader, generation, Some(remote), fet.workers).routes <+>
               WorkerRoutes(remote).routes
 
-            EmberServerBuilder
-              .default[IO]
-              .withHost(serverHost)
-              .withPort(serverPort)
-              .withErrorHandler(ApiError.handler(Slf4jLogger.getLoggerFromName[IO]("bel.api")))
-              .withHttpApp(
-                Router(
-                  "/"    -> HealthRoutes.routes,
-                  "/api" -> apiRoutes
-                ).orNotFound
-              )
-              .build
-              .useForever
+            Server.serve(BelFER, config, apiRoutes, ErrorMessages.Polish)
           }
           }
         }

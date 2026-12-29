@@ -1,4 +1,4 @@
-package bel.api
+package suite.server
 
 import cats.effect.IO
 import cats.effect.unsafe.implicits.global
@@ -15,7 +15,7 @@ import org.typelevel.log4cats.slf4j.Slf4jLogger
  */
 class ApiErrorSpec extends AnyFunSuite:
 
-  private val handle = ApiError.handler(Slf4jLogger.getLoggerFromName[IO]("test"))
+  private val handle = ApiError.handler(Slf4jLogger.getLoggerFromName[IO]("test"), ErrorMessages.Polish)
 
   private def answer(error: Throwable): (Int, String) =
     val response = handle(error).unsafeRunSync()
@@ -43,3 +43,9 @@ class ApiErrorSpec extends AnyFunSuite:
     val (status, body) = answer(RuntimeException("boom"))
     assert(status === 500)
     assert(body.contains("error"))
+
+  test("the messages are the app's, in the app's language"):
+    val english = ApiError.handler(Slf4jLogger.getLoggerFromName[IO]("test"), ErrorMessages.English)
+    val response = english(PSQLException("…", PSQLState.UNIQUE_VIOLATION)).unsafeRunSync()
+    assert(response.as[String].unsafeRunSync().contains("That entry already exists"))
+    assert(answer(PSQLException("…", PSQLState.UNIQUE_VIOLATION))._2.contains("Taki wpis już istnieje"))

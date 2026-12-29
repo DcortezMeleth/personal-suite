@@ -1,0 +1,23 @@
+<!--
+  What every app's server writes to its console.
+
+  Without a configuration logback defaults to DEBUG for everything: every
+  pooled connection opened and closed, every Ember frame, and the one line that
+  mattered lost among them (belFER's REVIEW_2026-11-21 A14). INFO by default.
+  The apps' own loggers only say what failed and where, never the user's data
+  (see ApiError.handler).
+
+  This is the only logback.xml on any app's classpath; an app that needs a
+  different level for one logger sets it here, by name.
+-->
+<configuration>
+  <appender name="STDOUT" class="ch.qos.logback.core.ConsoleAppender">
+    <encoder>
+      <pattern>%d{HH:mm:ss.SSS} %-5level %logger{36} - %msg%n</pattern>
+    </encoder>
+  </appender>
+
+  <root level="INFO">
+    <appender-ref ref="STDOUT" />
+  </root>
+</configuration>

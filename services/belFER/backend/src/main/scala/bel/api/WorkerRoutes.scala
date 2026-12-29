@@ -10,6 +10,7 @@ import org.http4s.circe.CirceEntityCodec.*
 import org.http4s.dsl.io.*
 import org.http4s.headers.Authorization
 import java.util.UUID
+import suite.server.ApiError
 
 /**
  * What a remote worker talks to (ADR 0007). Every call is the worker's; the

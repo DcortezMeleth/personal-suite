@@ -131,6 +131,24 @@ Each package extends `tsconfig.base.json`.
 
 ---
 
+## Shared Server Library (`libs/server`)
+
+Location: `libs/server/`, Scala package `suite.server`, Bazel target `//libs/server`.
+
+The skeleton every backend runs on (docs/decisions/0001). An app states its name, `AppName("belFER")`,
+and the rest follows docs/CONVENTIONS.md:
+
+| Piece | What it does |
+|---|---|
+| `AppName` | Config root (`belfer`), default schema, migration location (`db/belFER/migrations`) |
+| `Database` | Hikari transactor and Flyway, both from `<key>.database`, on the app's own schema |
+| `Server.serve` | Ember on `<key>.server.host/port`: `/health` at the root, the app's routes under `/api`, the error handler |
+| `ApiError` | `{"error": …}` bodies, `onDuplicate`, and the handler for anything no route caught (JSON, never an empty 500; logs without user data) |
+| `ErrorMessages` | The handler's wording, chosen by the app: `Polish` or `English` |
+| `logback.xml` | The only logging configuration on an app's classpath: INFO |
+
+---
+
 ## Shared UI Library (`@delfin/ui`)
 
 Location: `libs/ui/`

@@ -8,6 +8,7 @@ import org.http4s.*
 import org.http4s.circe.CirceEntityCodec.*
 import org.http4s.dsl.io.*
 import java.util.UUID
+import suite.server.ApiError
 
 class SchoolClassRoutes(repo: SchoolClassRepository, schools: SchoolRepository):
 

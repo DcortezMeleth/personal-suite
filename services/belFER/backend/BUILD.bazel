@@ -29,6 +29,7 @@ scala_library(
     srcs = glob(["src/main/scala/**/*.scala"]),
     resources = glob(["src/main/resources/**/*"]) + ["//db/belFER:migrations"],
     deps = [
+        "//libs/server",
         "@maven//:ch_qos_logback_logback_classic",
         "@maven//:com_comcast_ip4s_core_3",
         "@maven//:com_typesafe_config",
@@ -152,6 +153,7 @@ scala_test(
     resources = ["//services/belFER/testdata:testdata"],
     deps = [
         ":belfer_lib",
+        "//libs/server",
         "@maven//:com_typesafe_config",
         "@maven//:io_circe_circe_core_3",
         "@maven//:io_circe_circe_parser_3",

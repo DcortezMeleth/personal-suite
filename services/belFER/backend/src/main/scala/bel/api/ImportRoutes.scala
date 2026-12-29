@@ -11,6 +11,7 @@ import org.http4s.*
 import org.http4s.circe.CirceEntityCodec.*
 import org.http4s.dsl.io.*
 import org.http4s.multipart.*
+import suite.server.ApiError
 
 object ImportSummary:
   case class Counts(

@@ -10,6 +10,7 @@ import org.http4s.*
 import org.http4s.circe.CirceEntityCodec.*
 import org.http4s.dsl.io.*
 import java.util.UUID
+import suite.server.ApiError
 
 object ValidationReport:
   // The ids are what let a screen put an overload beside the row it belongs

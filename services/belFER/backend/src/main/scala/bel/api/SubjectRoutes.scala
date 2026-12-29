@@ -7,6 +7,7 @@ import io.circe.syntax.*
 import org.http4s.*
 import org.http4s.circe.CirceEntityCodec.*
 import org.http4s.dsl.io.*
+import suite.server.ApiError
 
 class SubjectRoutes(repo: SubjectRepository):
 

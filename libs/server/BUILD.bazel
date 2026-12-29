@@ -1,0 +1,80 @@
+load("@rules_scala//scala:scala.bzl", "scala_library", "scala_test")
+
+# The server skeleton every app of the suite runs on (docs/decisions/0001):
+# config by app name, the Postgres pool and Flyway on the app's schema,
+# /health, the JSON error handler and logging. What stays in an app is its
+# routes, its domain and its pages.
+
+SCALACOPTS = ["-deprecation", "-feature", "-Wunused:all"]
+
+# rules_jvm_external does not put transitive dependencies on the scalac
+# classpath, so every type visible while compiling is named (TECH_STACK.md).
+scala_library(
+    name = "server",
+    scalacopts = SCALACOPTS,
+    srcs = glob(["src/main/scala/**/*.scala"]),
+    # logback.xml: the one logging configuration on every app's classpath.
+    resources = glob(["src/main/resources/**/*"]),
+    deps = [
+        "@maven//:ch_qos_logback_logback_classic",
+        "@maven//:co_fs2_fs2_core_3",
+        "@maven//:co_fs2_fs2_io_3",
+        "@maven//:com_comcast_ip4s_core_3",
+        "@maven//:com_typesafe_config",
+        "@maven//:io_circe_circe_core_3",
+        "@maven//:org_flywaydb_flyway_core",
+        "@maven//:org_flywaydb_flyway_database_postgresql",
+        "@maven//:org_http4s_http4s_circe_3",
+        "@maven//:org_http4s_http4s_core_3",
+        "@maven//:org_http4s_http4s_dsl_3",
+        "@maven//:org_http4s_http4s_ember_server_3",
+        "@maven//:org_http4s_http4s_server_3",
+        "@maven//:org_postgresql_postgresql",
+        "@maven//:org_tpolecat_doobie_core_3",
+        "@maven//:org_tpolecat_doobie_free_3",
+        "@maven//:org_tpolecat_doobie_hikari_3",
+        "@maven//:org_typelevel_case_insensitive_3",
+        "@maven//:org_typelevel_cats_core_3",
+        "@maven//:org_typelevel_cats_effect_3",
+        "@maven//:org_typelevel_cats_effect_kernel_3",
+        "@maven//:org_typelevel_cats_effect_std_3",
+        "@maven//:org_typelevel_cats_free_3",
+        "@maven//:org_typelevel_cats_kernel_3",
+        "@maven//:org_typelevel_cats_mtl_3",
+        "@maven//:org_typelevel_cats_parse_3",
+        "@maven//:org_typelevel_keypool_3",
+        "@maven//:org_typelevel_literally_3",
+        "@maven//:org_typelevel_log4cats_core_3",
+        "@maven//:org_typelevel_log4cats_slf4j_3",
+        "@maven//:org_typelevel_vault_3",
+    ],
+    visibility = ["//visibility:public"],
+)
+
+scala_test(
+    name = "unit_test",
+    scalacopts = SCALACOPTS,
+    srcs = glob(["src/test/scala/**/*.scala"]),
+    deps = [
+        ":server",
+        "@maven//:co_fs2_fs2_core_3",
+        "@maven//:com_comcast_ip4s_core_3",
+        "@maven//:com_typesafe_config",
+        "@maven//:io_circe_circe_core_3",
+        "@maven//:org_http4s_http4s_core_3",
+        "@maven//:org_http4s_http4s_server_3",
+        "@maven//:org_postgresql_postgresql",
+        "@maven//:org_typelevel_case_insensitive_3",
+        "@maven//:org_typelevel_cats_core_3",
+        "@maven//:org_typelevel_cats_effect_3",
+        "@maven//:org_typelevel_cats_effect_kernel_3",
+        "@maven//:org_typelevel_cats_effect_std_3",
+        "@maven//:org_typelevel_cats_kernel_3",
+        "@maven//:org_typelevel_cats_mtl_3",
+        "@maven//:org_typelevel_cats_parse_3",
+        "@maven//:org_typelevel_literally_3",
+        "@maven//:org_typelevel_log4cats_core_3",
+        "@maven//:org_typelevel_log4cats_slf4j_3",
+        "@maven//:org_typelevel_vault_3",
+    ],
+)

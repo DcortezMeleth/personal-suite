@@ -1,6 +1,6 @@
 package bel.solver
 
-import bel.db.Database
+import suite.server.Database
 import bel.domain.*
 import bel.repository.*
 import cats.effect.*
@@ -80,7 +80,7 @@ object SolveCli extends IOApp:
 
   private def solve(schoolId: UUID, mode: Mode, options: Options): IO[ExitCode] =
     val config = ConfigFactory.load()
-    Database.transactor(config).use { xa =>
+    Database.transactor(bel.BelFER, config).use { xa =>
       val loader = SnapshotLoader(
         SchoolRepository(xa), SchoolClassRepository(xa), TeacherRepository(xa),
         SubjectRepository(xa), LessonLineRepository(xa), CrossClassUnitRepository(xa),
