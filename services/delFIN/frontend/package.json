@@ -13,16 +13,16 @@
     "react": "^19.3.1",
     "react-calendar": "^6.0.1",
     "react-dom": "^19.3.1",
-    "react-router-dom": "^7.18.7",
-    "recharts": "^3.11.1"
+    "react-router-dom": "^7.18.8",
+    "recharts": "^3.11.3"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",
-    "@types/lodash": "^4.17.27",
-    "@types/react": "^19.3.3",
+    "@types/lodash": "^4.17.28",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^5.1.0",
-    "postcss": "^8.5.33",
+    "postcss": "^8.5.35",
     "tailwindcss": "^4.3.5",
     "vite": "^7.1.14"
   }
