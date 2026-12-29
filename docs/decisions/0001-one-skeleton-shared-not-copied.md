@@ -47,7 +47,9 @@ docs layout) are in [CONVENTIONS.md](../CONVENTIONS.md).
 
 The new-app scaffold comes **after** this, and generates only what is left:
 an app's name, slot, first route, first migration and first page, plus its
-lines in compose and the deploy script.
+lines in compose and the deploy script. It is a script, run by a `new-app` skill: the
+script writes the same files every time, and the skill does what a script
+cannot (the Caddy name on the home lab, the first docs written together).
 
 ## Plan
 
@@ -66,7 +68,14 @@ verified against the running apps; the home lab is redeployed at the end.
 5. **Compose and deploy**: delFIN's services renamed to `delfin-backend` /
    `delfin-frontend`; the deploy script's image list and health ports derived
    from one list.
-6. **Frontend**: one API client in `libs/ui`; delFIN moves to `SideNav`.
+6. **Frontend**: one API client in `libs/ui`; delFIN moves to `SideNav`,
+   which gains an app switcher listing every app of the suite from one list
+   in `libs/ui`. Microfrontends were considered and rejected: they solve
+   separate teams deploying separately into a shared shell, at the price of
+   a shell that fails for everyone, React negotiated at runtime and young
+   federation tooling. With one developer, one repo and one deploy, the
+   shared component gives the same "one product" feel, and the apps stay
+   independent on their own hostnames.
 7. **Docs and skills**: delFIN's `PRD.md` moves to `services/delFIN/docs/`;
    `run-delfin` and `run-belfer` become one `run-app` skill with per-app
    notes.
