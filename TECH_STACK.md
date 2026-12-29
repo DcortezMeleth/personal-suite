@@ -157,8 +157,10 @@ Provides the homelab design system consumed by all service frontends:
 
 | Export | Type |
 |---|---|
-| `AppHeader` | Component — top navigation bar |
-| `PageLayout` | Component — sidebar + content layout |
+| `PageLayout` | Component — every app's page: `SideNav` + content |
+| `SideNav` | Component — grouped navigation, the other apps at its foot |
+| `api`, `request`, `upload`, `ApiError` | The one API client: JSON under `/api`, `{"error": …}` turned into a thrown `ApiError` |
+| `SUITE_APPS`, `suiteAppUrl` | The suite's apps, and each one's address seen from the current page (home lab or dev server) |
 | `DataCard` | Component — metric tile with label/value/delta |
 | `AlertBanner` | Component — budget/system alert bar |
 | `colors` | Token map — brand palette |

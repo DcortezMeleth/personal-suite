@@ -1,63 +1,6 @@
-const BASE = "/api";
-
-// Backend validation errors come back as {"error": "..."} — surface that
-// message instead of a bare status code whenever the body has one.
-async function errorFor(res: Response, fallback: string): Promise<Error> {
-  const body = await res.json().catch(() => null) as { error?: string } | null;
-  return new Error(body?.error || fallback);
-}
-
-async function get<T>(path: string): Promise<T> {
-  const res = await fetch(`${BASE}${path}`);
-  if (!res.ok) throw await errorFor(res, `GET ${path} → ${res.status}`);
-  return res.json() as Promise<T>;
-}
-
-async function post<T>(path: string, body: unknown): Promise<T> {
-  const res = await fetch(`${BASE}${path}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  if (!res.ok) throw await errorFor(res, `POST ${path} → ${res.status}`);
-  return res.json() as Promise<T>;
-}
-
-async function patch<T>(path: string, body: unknown): Promise<T> {
-  const res = await fetch(`${BASE}${path}`, {
-    method: "PATCH",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  if (!res.ok) throw await errorFor(res, `PATCH ${path} → ${res.status}`);
-  return res.json() as Promise<T>;
-}
-
-async function put<T>(path: string, body: unknown): Promise<T> {
-  const res = await fetch(`${BASE}${path}`, {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(body),
-  });
-  if (!res.ok) throw await errorFor(res, `PUT ${path} → ${res.status}`);
-  return res.json() as Promise<T>;
-}
-
-async function del(path: string): Promise<void> {
-  const res = await fetch(`${BASE}${path}`, { method: "DELETE" });
-  if (!res.ok) throw await errorFor(res, `DELETE ${path} → ${res.status}`);
-}
-
-async function upload<T>(path: string, formData: FormData): Promise<T> {
-  const res = await fetch(`${BASE}${path}`, { method: "POST", body: formData });
-  if (!res.ok) {
-    const body = await res.text();
-    throw new Error(body || `Upload ${path} → ${res.status}`);
-  }
-  return res.json() as Promise<T>;
-}
-
-export const api = { get, post, patch, put, del, upload };
+// Requests go through the suite's one client (libs/ui/src/api.ts): a failed
+// one throws an Error carrying the backend's {"error": "..."} message.
+export { api } from "@delfin/ui";
 
 // ── Types ────────────────────────────────────────────────────────────────────
 

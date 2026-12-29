@@ -1,4 +1,3 @@
-export { AppHeader } from "./components/AppHeader";
 export { PageLayout } from "./components/PageLayout";
 export { SideNav } from "./components/SideNav";
 export { DataCard } from "./components/DataCard";
@@ -8,14 +7,16 @@ export { DatePicker } from "./components/DatePicker";
 export { MonthPicker } from "./components/MonthPicker";
 export { useBackdropDismiss } from "./hooks/useBackdropDismiss";
 export { colors, typography } from "./theme/tokens";
+export { api, request, upload, fetchJson, ApiError } from "./api";
+export { SUITE_APPS, LAB_DOMAIN, suiteAppUrl } from "./suite";
 
 // A consumer that only ever writes props inline can infer these, but one that
 // holds a value in state or passes it through its own props needs to name the
 // type. Until the library was type-checked at all there was no way to notice
 // that none of them were reachable.
-export type { AppHeaderProps, NavItem } from "./components/AppHeader";
 export type { PageLayoutProps } from "./components/PageLayout";
-export type { SideNavProps, NavGroup } from "./components/SideNav";
+export type { SideNavProps, NavGroup, NavItem } from "./components/SideNav";
+export type { SuiteApp } from "./suite";
 export type { DataCardProps } from "./components/DataCard";
 export type { AlertBannerProps, AlertLevel } from "./components/AlertBanner";
 export type { ConfirmDialogProps } from "./components/ConfirmDialog";

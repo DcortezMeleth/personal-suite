@@ -1,48 +1,8 @@
-// Hand-rolled fetch wrapper, matching delFIN's. Errors come back from the
-// backend as {"error": "..."} and are unwrapped into a thrown Error so callers
-// only ever deal with one failure shape.
-const BASE = "/api";
-
-async function unwrap<T>(response: Response): Promise<T> {
-  if (!response.ok) {
-    let message = `${response.status} ${response.statusText}`;
-    try {
-      const body = await response.json();
-      if (body?.error) message = body.error;
-    } catch {
-      // Body was not JSON; the status line is the best we have.
-    }
-    throw new Error(message);
-  }
-  return response.json() as Promise<T>;
-}
-
-function send<T>(method: string, path: string, body?: unknown): Promise<T> {
-  return fetch(`${BASE}${path}`, {
-    method,
-    headers: { "Content-Type": "application/json" },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  }).then(unwrap<T>);
-}
-
-// 204 responses have no body, so they cannot go through unwrap's json().
-async function sendNoContent(method: string, path: string, body?: unknown): Promise<void> {
-  const response = await fetch(`${BASE}${path}`, {
-    method,
-    headers: body === undefined ? undefined : { "Content-Type": "application/json" },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  if (!response.ok) {
-    let message = `${response.status} ${response.statusText}`;
-    try {
-      const body = await response.json();
-      if (body?.error) message = body.error;
-    } catch {
-      // No JSON body; the status line is the best we have.
-    }
-    throw new Error(message);
-  }
-}
+// Requests go through the suite's one client (libs/ui/src/api.ts): a failed
+// one throws an Error carrying the backend's {"error": "..."} message, so
+// callers only ever deal with one failure shape. An empty answer (204) reads
+// as undefined, which is what send<void> expects.
+import { fetchJson, request as send, upload as uploadForm } from "@delfin/ui";
 
 export interface Health {
   status: string;
@@ -287,7 +247,7 @@ function upload<T>(path: string, file: File, weekFrom: number, weekTo: number): 
   form.append("file", file);
   form.append("weekFrom", String(weekFrom));
   form.append("weekTo", String(weekTo));
-  return fetch(`${BASE}${path}`, { method: "POST", body: form }).then(unwrap<T>);
+  return uploadForm<T>(path, form);
 }
 
 export interface Finding {
@@ -561,7 +521,7 @@ export interface TuitionSummary {
 export const api = {
   // /health sits at the root rather than under /api, so that a readiness probe
   // does not depend on the API routes being wired up.
-  health: () => fetch("/health").then(unwrap<Health>),
+  health: () => fetchJson<Health>("/health"),
 
   listSchools: () => send<School[]>("GET", "/schools"),
   createSchool: (name: string, years: number) =>
@@ -584,14 +544,14 @@ export const api = {
   listRoomKinds: (schoolId: string) => send<RoomKind[]>("GET", `/schools/${schoolId}/room-kinds`),
   createRoomKind: (schoolId: string, name: string) =>
     send<RoomKind>("POST", `/schools/${schoolId}/room-kinds`, { name }),
-  deleteRoomKind: (id: string) => sendNoContent("DELETE", `/room-kinds/${id}`),
+  deleteRoomKind: (id: string) => send<void>("DELETE", `/room-kinds/${id}`),
 
   listRooms: (schoolId: string) => send<Room[]>("GET", `/schools/${schoolId}/rooms`),
   createRoom: (schoolId: string, input: RoomInput) =>
     send<Room>("POST", `/schools/${schoolId}/rooms`, input),
   updateRoom: (schoolId: string, id: string, input: RoomInput) =>
     send<Room>("PUT", `/schools/${schoolId}/rooms/${id}`, input),
-  deleteRoom: (id: string) => sendNoContent("DELETE", `/rooms/${id}`),
+  deleteRoom: (id: string) => send<void>("DELETE", `/rooms/${id}`),
 
   listSubjects: (schoolId: string) => send<Subject[]>("GET", `/schools/${schoolId}/subjects`),
   createSubject: (schoolId: string, input: SubjectInput) =>
@@ -600,37 +560,37 @@ export const api = {
     send<Attendance[]>("GET", `/schools/${schoolId}/attendance`),
 
   setAttendance: (schoolId: string, entry: Attendance) =>
-    sendNoContent("PUT", `/schools/${schoolId}/attendance`, entry),
+    send<void>("PUT", `/schools/${schoolId}/attendance`, entry),
 
   setTuitionKind: (schoolId: string, planId: string, settings: TuitionSettings) =>
-    sendNoContent("PUT", `/schools/${schoolId}/individual-plans/${planId}`, settings),
+    send<void>("PUT", `/schools/${schoolId}/individual-plans/${planId}`, settings),
   addTuitionPupil: (schoolId: string, classId: string) =>
     send<{ id: string }>("POST", `/schools/${schoolId}/individual-plans`, { classId }),
   deleteTuitionPupil: (schoolId: string, planId: string) =>
-    sendNoContent("DELETE", `/schools/${schoolId}/individual-plans/${planId}`),
+    send<void>("DELETE", `/schools/${schoolId}/individual-plans/${planId}`),
   addTuitionLesson: (schoolId: string, planId: string, input: TuitionLessonInput) =>
     send<{ id: string }>("POST", `/schools/${schoolId}/individual-plans/${planId}/lessons`, input),
   updateTuitionLesson: (schoolId: string, lessonId: string, input: TuitionLessonInput) =>
-    sendNoContent("PUT", `/schools/${schoolId}/individual-lessons/${lessonId}`, input),
+    send<void>("PUT", `/schools/${schoolId}/individual-lessons/${lessonId}`, input),
   deleteTuitionLesson: (schoolId: string, lessonId: string) =>
-    sendNoContent("DELETE", `/schools/${schoolId}/individual-lessons/${lessonId}`),
+    send<void>("DELETE", `/schools/${schoolId}/individual-lessons/${lessonId}`),
 
   updateSubject: (id: string, input: SubjectInput) => send<Subject>("PUT", `/subjects/${id}`, input),
-  deleteSubject: (id: string) => sendNoContent("DELETE", `/subjects/${id}`),
+  deleteSubject: (id: string) => send<void>("DELETE", `/subjects/${id}`),
 
   listTeachers: (schoolId: string) => send<Teacher[]>("GET", `/schools/${schoolId}/teachers`),
   createTeacher: (schoolId: string, input: TeacherInput) =>
     send<Teacher>("POST", `/schools/${schoolId}/teachers`, input),
   updateTeacher: (schoolId: string, id: string, input: TeacherInput) =>
     send<Teacher>("PUT", `/schools/${schoolId}/teachers/${id}`, input),
-  deleteTeacher: (id: string) => sendNoContent("DELETE", `/teachers/${id}`),
+  deleteTeacher: (id: string) => send<void>("DELETE", `/teachers/${id}`),
 
   listClasses: (schoolId: string) => send<SchoolClass[]>("GET", `/schools/${schoolId}/classes`),
   createClass: (schoolId: string, input: SchoolClassInput) =>
     send<SchoolClass>("POST", `/schools/${schoolId}/classes`, input),
   updateClass: (schoolId: string, id: string, input: SchoolClassInput) =>
     send<SchoolClass>("PUT", `/schools/${schoolId}/classes/${id}`, input),
-  deleteClass: (id: string) => sendNoContent("DELETE", `/classes/${id}`),
+  deleteClass: (id: string) => send<void>("DELETE", `/classes/${id}`),
   generateClasses: (schoolId: string, year: number, letters: string[]) =>
     send<SchoolClass[]>("POST", `/schools/${schoolId}/classes/generate`, { year, letters }),
 
@@ -639,7 +599,7 @@ export const api = {
     send<LessonLine>("POST", `/schools/${schoolId}/lesson-lines`, input),
   updateLessonLine: (schoolId: string, id: string, input: LessonLineInput) =>
     send<LessonLine>("PUT", `/schools/${schoolId}/lesson-lines/${id}`, input),
-  deleteLessonLine: (id: string) => sendNoContent("DELETE", `/lesson-lines/${id}`),
+  deleteLessonLine: (id: string) => send<void>("DELETE", `/lesson-lines/${id}`),
   allocationSummary: (schoolId: string, classId: string) =>
     send<AllocationSummary>("GET", `/schools/${schoolId}/classes/${classId}/allocation-summary`),
 
@@ -648,7 +608,7 @@ export const api = {
     send<CrossClassUnit>("POST", `/schools/${schoolId}/cross-class-units`, input),
   updateCrossClassUnit: (schoolId: string, id: string, input: CrossClassUnitInput) =>
     send<CrossClassUnit>("PUT", `/schools/${schoolId}/cross-class-units/${id}`, input),
-  deleteCrossClassUnit: (id: string) => sendNoContent("DELETE", `/cross-class-units/${id}`),
+  deleteCrossClassUnit: (id: string) => send<void>("DELETE", `/cross-class-units/${id}`),
 
   previewImport: (schoolId: string, file: File, weekFrom: number, weekTo: number) =>
     upload<ImportPreview>(`/schools/${schoolId}/import/preview`, file, weekFrom, weekTo),
@@ -678,12 +638,12 @@ export const api = {
   teacherGaps: (schoolId: string) =>
     send<TeacherGaps[]>("GET", `/schools/${schoolId}/plans/current/gaps`),
   makePlanCurrent: (schoolId: string, planId: string) =>
-    sendNoContent("POST", `/schools/${schoolId}/plans/${planId}/current`),
+    send<void>("POST", `/schools/${schoolId}/plans/${planId}/current`),
   renamePlan: (schoolId: string, planId: string, name: string) =>
-    sendNoContent("PUT", `/schools/${schoolId}/plans/${planId}`, { name }),
+    send<void>("PUT", `/schools/${schoolId}/plans/${planId}`, { name }),
   /** Refused (409) for the school's current plan. */
   deletePlan: (schoolId: string, planId: string) =>
-    sendNoContent("DELETE", `/schools/${schoolId}/plans/${planId}`),
+    send<void>("DELETE", `/schools/${schoolId}/plans/${planId}`),
   /**
    * Fits a version to today's school, moving as little as it can (REPLAN.md).
    * Runs like a generation: the answer is the run, followed by generationStatus.

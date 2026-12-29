@@ -114,7 +114,11 @@ suite-level. Each log numbers on its own from 0001.
 
 - **Navigation down the side** (`SideNav` from `libs/ui`) in every app.
   belFER's grew to eleven pages and outgrew a top bar; one layout everywhere
-  means one component to improve. (*delFIN not yet: top bar.*)
+  means one component to improve. Its foot links to the suite's other
+  apps, from `SUITE_APPS` in `libs/ui/src/suite.ts`: a new app adds its
+  line there (name, slot, hostname).
+- **One API client**: `api` / `request` from `libs/ui`. A failure throws an
+  `ApiError` carrying the backend's own `{"error": …}` message.
 - **Language per app**, set in `index.html`'s `lang` and used throughout:
   belFER is Polish because the planner is; delFIN is English.
 - **No native dialogs**: confirmations use `ConfirmDialog`, never

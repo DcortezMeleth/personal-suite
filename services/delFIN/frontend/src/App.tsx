@@ -7,25 +7,35 @@ import { RulesPage } from "./pages/RulesPage";
 import { CategoriesPage } from "./pages/CategoriesPage";
 import { TagsPage } from "./pages/TagsPage";
 
-const NAV_ITEMS = [
-  { label: "Dashboard", href: "/" },
-  { label: "Transactions", href: "/transactions" },
-  { label: "Rules", href: "/rules" },
-  { label: "Categories", href: "/categories" },
-  { label: "Tags", href: "/tags" },
-  { label: "Investments", href: "/investments" },
+// Down the side like every app of the suite (docs/CONVENTIONS.md), grouped
+// by the two halves of the app: where the money went, and where it is.
+const NAV_GROUPS = [
+  {
+    label: "Spending",
+    items: [
+      { label: "Dashboard", href: "/" },
+      { label: "Transactions", href: "/transactions" },
+      { label: "Rules", href: "/rules" },
+      { label: "Categories", href: "/categories" },
+      { label: "Tags", href: "/tags" },
+    ],
+  },
+  {
+    label: "Investing",
+    items: [{ label: "Portfolio", href: "/investments" }],
+  },
 ];
 
 export default function App() {
   const { pathname } = useLocation();
 
-  const navItems = NAV_ITEMS.map((item) => ({
-    ...item,
-    active: item.href === pathname,
+  const navGroups = NAV_GROUPS.map((group) => ({
+    ...group,
+    items: group.items.map((item) => ({ ...item, active: item.href === pathname })),
   }));
 
   return (
-    <PageLayout title="delFIN" navItems={navItems}>
+    <PageLayout app="delFIN" navGroups={navGroups}>
       <Routes>
         <Route path="/" element={<SpendingDashboard />} />
         <Route path="/transactions" element={<TransactionsPage />} />

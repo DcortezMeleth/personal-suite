@@ -1,4 +1,10 @@
-import type { NavItem } from "./AppHeader";
+import { SUITE_APPS, suiteAppUrl } from "../suite";
+
+export interface NavItem {
+  label: string;
+  href: string;
+  active?: boolean;
+}
 
 /**
  * A named set of pages that belong together.
@@ -15,23 +21,33 @@ export interface NavGroup {
 }
 
 export interface SideNavProps {
-  title?: string;
+  /** The app's name as written, "belFER": its title, and which app is "here". */
+  app: string;
   groups: NavGroup[];
 }
 
 /**
- * Navigation down the side rather than across the top.
+ * Navigation down the side rather than across the top, in every app.
  *
  * A top bar holds six comfortably and belFER grew to eleven, several of them
  * phrases rather than words — "Zajęcia międzyoddziałowe" — so the row ran out
  * of width and wrapped. Vertically there is room for every item at once, and
- * room for the labels to stay in the planner's own vocabulary instead of
- * being shortened until they fit.
+ * room for the labels to stay in each app's own vocabulary instead of being
+ * shortened until they fit.
+ *
+ * The other apps of the suite sit at the foot, by name, so moving between
+ * them is one click from anywhere. The names need no translating, which
+ * matters with an English app beside a Polish one.
  */
-export function SideNav({ title = "delFIN", groups }: SideNavProps) {
+export function SideNav({ app, groups }: SideNavProps) {
+  const others = SUITE_APPS.filter((other) => other.name !== app);
+
   return (
-    <nav className="flex w-60 shrink-0 flex-col gap-6 bg-primary-900 px-4 py-6 text-white">
-      <span className="px-2 text-xl font-semibold tracking-tight">{title}</span>
+    // Pinned to the viewport rather than as tall as the page: a long page
+    // (belFER's week plan) would otherwise carry the foot, and the other
+    // apps with it, out of sight, and scroll the navigation away.
+    <nav className="sticky top-0 flex h-screen w-60 shrink-0 flex-col gap-6 overflow-y-auto bg-primary-900 px-4 py-6 text-white">
+      <span className="px-2 text-xl font-semibold tracking-tight">{app}</span>
 
       {groups.map((group) => (
         <div key={group.label}>
@@ -60,6 +76,23 @@ export function SideNav({ title = "delFIN", groups }: SideNavProps) {
           </ul>
         </div>
       ))}
+
+      {others.length > 0 && (
+        // At the foot, away from the app's own pages: leaving the app is a
+        // different kind of move from going to another of its pages.
+        <ul className="mt-auto border-t border-primary-700 pt-4">
+          {others.map((other) => (
+            <li key={other.name}>
+              <a
+                href={suiteAppUrl(other)}
+                className="block rounded px-2 py-1.5 text-sm font-semibold text-blue-300 transition-colors hover:bg-primary-800 hover:text-white"
+              >
+                {other.name}
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
     </nav>
   );
 }

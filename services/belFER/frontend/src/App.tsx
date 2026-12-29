@@ -56,7 +56,7 @@ export default function App() {
   }));
 
   return (
-    <PageLayout title="belFER" navGroups={navGroups}>
+    <PageLayout app="belFER" navGroups={navGroups}>
       <Routes>
         <Route path="/" element={<SchoolPage />} />
         <Route path="/zasoby" element={<ResourcesPage />} />
