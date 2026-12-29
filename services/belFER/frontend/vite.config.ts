@@ -8,7 +8,7 @@ export default defineConfig({
     alias: {
       // The shared design system is resolved from source, so there is no build
       // step between editing a component and seeing it here.
-      "@delfin/ui": path.resolve(__dirname, "../../../libs/ui/src/index.ts"),
+      "@delfin/ui": path.resolve(import.meta.dirname, "../../../libs/ui/src/index.ts"),
     },
   },
   server: {

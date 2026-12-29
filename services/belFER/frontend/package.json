@@ -19,9 +19,9 @@
     "@tailwindcss/postcss": "^4.3.5",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "@vitejs/plugin-react": "^5.1.0",
+    "@vitejs/plugin-react": "^6.4.0",
     "postcss": "^8.5.35",
     "tailwindcss": "^4.3.5",
-    "vite": "^7.1.14"
+    "vite": "^8.4.6"
   }
 }

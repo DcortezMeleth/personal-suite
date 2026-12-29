@@ -6,7 +6,7 @@ export default defineConfig({
   plugins: [react()],
   resolve: {
     alias: {
-      "@delfin/ui": path.resolve(__dirname, "../../../libs/ui/src/index.ts"),
+      "@delfin/ui": path.resolve(import.meta.dirname, "../../../libs/ui/src/index.ts"),
     },
   },
   server: {

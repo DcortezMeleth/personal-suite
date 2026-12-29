@@ -72,6 +72,7 @@ vite_bin.vite(
         ":app_ts",
         ":app_typecheck",
         "index.html",
+        "package.json",
         "postcss.config.js",
         "vite.config.ts",
         ":node_modules/vite",
@@ -81,6 +82,7 @@ vite_bin.vite(
         "//libs/ui:ui",
     ] + glob(["src/**"]) + glob(["public/**"]),
     out_dirs = ["dist"],
+    execution_requirements = {"no-sandbox": "1"},
     visibility = ["//visibility:public"],
 )
 
