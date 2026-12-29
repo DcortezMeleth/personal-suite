@@ -39,7 +39,7 @@ Derived names, from the app name `appNAME`:
 | Images | `<appname>-backend:local`, `<appname>-frontend:local[-arm64]` | `delfin-…` | `belfer-…` |
 | npm package | `@<appname>/app` | `@delfin/app` | `@belfer/app` |
 | Home-lab hostname | a Polish word for what it is for, `.lab.piernik.dev` | `finanse.` | `plan.` |
-| Run skill | `run-app <appNAME>` | (*not yet: `run-delfin`*) | (*not yet: `run-belfer`*) |
+| Run skill | a row and notes in `run-app` | ✓ | ✓ |
 
 The prefix on env vars is not cosmetic: before belFER had one, both apps read
 `DATABASE_URL`, and pointing one at another database would have moved both.
@@ -95,7 +95,7 @@ Suggested split, the one belFER grew into, for a new app to start from:
 | `OPEN_ITEMS.md` | everything open, in one list |
 | `decisions/` | the app's own ADRs |
 
-A small app may keep these in one document, as delFIN's `PRD.md` does; split
+A small app may keep these in one document, as delFIN's `services/delFIN/docs/PRD.md` does; split
 when one file stops being readable top to bottom.
 
 ### Decisions (ADRs) — two levels

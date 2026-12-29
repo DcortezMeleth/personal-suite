@@ -84,7 +84,7 @@ Apply the same caution to any other library that uses Scala 3 inline macros.
 
 | Component | Choice |
 |---|---|
-| Database | PostgreSQL 18 (home lab and compose; laptops may run older, see run-delfin) |
+| Database | PostgreSQL 18 (home lab and compose; laptops may run older, see the run-app skill) |
 | Migrations | Flyway (applied at server startup via `FlywayMigrator`) |
 | Schema location | `db/<appNAME>/migrations/V*__*.sql` |
 | Access layer | Doobie (functional, type-safe queries) |
