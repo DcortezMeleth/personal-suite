@@ -34,7 +34,7 @@
 # digest with the one `docker buildx imagetools inspect ubuntu:24.04` shows,
 # in services/belFER/fet/Dockerfile and infra/belfer-backend-fet.Dockerfile
 # together.
-FROM ubuntu:24.04@sha256:b70dd3c4c01054b2d52f59986b17a9b070612a0a8eee1bc8a8dde885bd120e18 AS build
+FROM ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09 AS build
 
 ARG FET_VERSION=7.12.1
 ARG FET_SHA256=6a4305d5dda5efecde920fafc7c6b51d80ce47966b9e8e60bb76078da0bd4246
@@ -58,7 +58,7 @@ RUN qmake6 src-cl.pro \
  && strip ../fet-cl \
  && cp ../fet-cl /fet-cl
 
-FROM ubuntu:24.04@sha256:b70dd3c4c01054b2d52f59986b17a9b070612a0a8eee1bc8a8dde885bd120e18
+FROM ubuntu:24.04@sha256:541f4bc68ba6724c7bbf055e3f8e9fd1be134f690a5521a22e7904249ed82f09
 
 RUN apt-get update \
  && apt-get install --no-install-recommends -y libqt6core6t64 \

@@ -427,7 +427,7 @@
     "@@rules_oci+//oci:extensions.bzl%oci": {
       "general": {
         "bzlTransitiveDigest": "oU/FKAMYfA3ySe9OghpzQI7Gq4nHCQd5kGVy4rS6nnU=",
-        "usagesDigest": "T6cxWbBIQ/yMSAw5WpNVnUljt/gzLO1f+KkrVkkFvWw=",
+        "usagesDigest": "S+fIaXLSbNff2svpXaykiRVwVO2Ilgbtyu0xhk19gGs=",
         "recordedInputs": [
           "REPO_MAPPING:aspect_bazel_lib+,bazel_lib bazel_lib+",
           "REPO_MAPPING:aspect_bazel_lib+,bazel_tools bazel_tools",
@@ -450,7 +450,7 @@
               "scheme": "https",
               "registry": "index.docker.io",
               "repository": "library/eclipse-temurin",
-              "identifier": "sha256:334f294a3edd3fc7c2a7b12ed0f4b3f43c2e9bd39de2867996b4ae6a652721bf",
+              "identifier": "sha256:24dd15ea22d69a0e802f9ed1dea120a2778de842c327586c9395e47d57a8f788",
               "target_name": "temurin_jre_single",
               "bazel_tags": []
             }
@@ -463,7 +463,7 @@
               "scheme": "https",
               "registry": "index.docker.io",
               "repository": "library/eclipse-temurin",
-              "identifier": "sha256:334f294a3edd3fc7c2a7b12ed0f4b3f43c2e9bd39de2867996b4ae6a652721bf",
+              "identifier": "sha256:24dd15ea22d69a0e802f9ed1dea120a2778de842c327586c9395e47d57a8f788",
               "platform": "@@rules_oci+//oci:temurin_jre_single",
               "bzlmod_repository": "temurin_jre",
               "reproducible": true

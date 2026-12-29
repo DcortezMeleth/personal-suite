@@ -141,11 +141,11 @@ oci = use_extension("@rules_oci//oci:extensions.bzl", "oci")
 # the runtime stage in infra/belfer-backend-fet.Dockerfile, which must stay the
 # same image: change the digest in both places together. Pinned rather than
 # followed by tag, so that what runs only changes when this line does. This is
-# eclipse-temurin:25-jre-noble for linux/amd64 (JDK 25.0.5.1+2) as first pulled.
+# eclipse-temurin:25-jre-noble for linux/amd64 (JDK 25.0.5.1+2), as pulled on 2026-12-29.
 oci.pull(
     name = "temurin_jre",
     image = "eclipse-temurin",
-    digest = "sha256:334f294a3edd3fc7c2a7b12ed0f4b3f43c2e9bd39de2867996b4ae6a652721bf",
+    digest = "sha256:24dd15ea22d69a0e802f9ed1dea120a2778de842c327586c9395e47d57a8f788",
 )
 
 # Both architectures, unlike the JRE below. The services ship linux/amd64 for
