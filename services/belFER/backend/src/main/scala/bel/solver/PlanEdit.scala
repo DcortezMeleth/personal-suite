@@ -142,7 +142,6 @@ object PlanEdit:
                      moved: List[String], prefer: Map[String, UUID], suitable: Suitability): List[Placement] =
     if rooms.isEmpty then after
     else
-      val movedSet = moved.toSet
       moved.foldLeft(after) { (week, key) =>
         val all = known(s, week)
         all.find(_.key == key) match
