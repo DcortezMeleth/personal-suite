@@ -96,7 +96,7 @@ Apply the same caution to any other library that uses Scala 3 inline macros.
 
 | Tool | Version | Purpose |
 |---|---|---|
-| Node | 22 (LTS) | Runtime; required by pnpm 11 |
+| Node | 24 (LTS) | Runtime; required by pnpm 11. Bazel pins its own in MODULE.bazel, same major |
 | pnpm | 11 | Package manager + workspace orchestration |
 | React | 18 | UI framework |
 | TypeScript | 5.7 | Type safety |

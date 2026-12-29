@@ -113,6 +113,16 @@ use_repo(maven, "maven")
 bazel_dep(name = "aspect_rules_js", version = "3.6.1")
 bazel_dep(name = "aspect_rules_ts", version = "3.10.1")
 
+# The Node that runs Vite, tsc and the type-check tests under Bazel. Left to
+# itself rules_nodejs picks its default, the newest 22 it knows; named here so
+# Bazel and a laptop's `nvm use` (.nvmrc) stay on the same major. The exact
+# version has to be one rules_nodejs has checksums for — its newest 24, as of
+# 6.7.7. Node 26 is not in that list yet.
+bazel_dep(name = "rules_nodejs", version = "6.7.7")
+
+node = use_extension("@rules_nodejs//nodejs:extensions.bzl", "node")
+node.toolchain(node_version = "24.22.1")
+
 npm = use_extension("@aspect_rules_js//npm:extensions.bzl", "npm")
 npm.npm_translate_lock(
     name = "npm",
