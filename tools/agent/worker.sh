@@ -13,6 +13,7 @@
 #   AGENT_MODEL=           model for the worker; empty means your default
 #   AGENT_TIMEOUT_MIN=120  time budget per issue
 #   AGENT_POLL_MIN=10      wait between looks when nothing is ready
+#   AGENT_LIMIT_WAIT_MIN=30  wait after the usage limit when its reset time is unknown
 #   AGENT_WORKTREE=~/delFIN-agent
 #
 # What it does per issue — the agent itself follows .claude/skills/work-issue:
@@ -25,6 +26,14 @@
 #      pushes what was committed and says so on the issue;
 #   5. stops the apps the agent left running, notes time and cost in
 #      ~/.agent-worker/ledger.tsv, shows a macOS notification.
+#
+# The cost in the ledger is what Claude Code reports: the session's tokens at
+# API prices. On a subscription login nothing is billed per token; it is a
+# measure of how much of the usage limit an issue took.
+#
+# Two guards against burning the queue unattended: a session cut short by the
+# usage limit puts its issue back to agent:ready and the worker sleeps until
+# the limit lifts; two issues failing in a row stop the worker.
 
 set -euo pipefail
 
@@ -41,6 +50,7 @@ export AGENT_WORKTREE="${AGENT_WORKTREE:-$HOME/delFIN-agent}"
 AGENT="${AGENT:-claude}"
 TIMEOUT_MIN="${AGENT_TIMEOUT_MIN:-120}"
 POLL_MIN="${AGENT_POLL_MIN:-10}"
+LIMIT_WAIT_MIN="${AGENT_LIMIT_WAIT_MIN:-30}"
 STATE="$HOME/.agent-worker"
 STOP="$STATE/STOP"
 ONCE=
@@ -144,25 +154,9 @@ stop_apps() {
 
 labels_of() { gh issue view "$1" -R "$REPO" --json labels -q '[.labels[].name]|join(",")'; }
 
-# Time, turns and cost of a session, from the stream's final `result` event.
-result_of() {  # logfile
-  python3 - "$1" <<'EOF'
-import json, sys
-r = {}
-for line in open(sys.argv[1], errors="replace"):
-    if '"type":"result"' in line:
-        try:
-            event = json.loads(line)
-        except ValueError:
-            continue
-        if event.get("type") == "result":
-            r = event
-print(f'{r.get("duration_ms", 0) // 60000}\t{r.get("num_turns", 0)}\t{r.get("total_cost_usd", 0):.2f}')
-EOF
-}
-
 handle() {  # number branch title
-  local n=$1 branch=$2 title=$3 mode code=0 logfile labels outcome reason
+  local n=$1 branch=$2 title=$3 mode code=0 logfile labels outcome reason status=0
+  local minutes turns cost limited five_h seven_d
   logfile="$STATE/logs/$n-$(date +%Y%m%d-%H%M).jsonl"
   mode=$(checkout "$branch")
   gh issue edit "$n" -R "$REPO" --add-label agent:working \
@@ -172,8 +166,18 @@ handle() {  # number branch title
   run_agent "$(prompt "$n" "$title" "$branch" "$mode")" "$logfile" || code=$?
   stop_apps
 
+  IFS=$'\t' read -r minutes turns cost limited LIMIT_RESETS five_h seven_d \
+    <<<"$(python3 "$TOOLS/session_stats.py" "$logfile")"
   labels=$(labels_of "$n")
-  if [[ ",$labels," == *",agent:working,"* ]]; then
+  if [[ ",$labels," == *",agent:working,"* && $code != 130 && $limited == 1 ]]; then
+    # Not the issue's fault: back in the queue, no comment, and wait.
+    if [[ -n "$(git -C "$AGENT_WORKTREE" log --oneline "origin/main..$branch" 2>/dev/null)" ]]; then
+      git -C "$AGENT_WORKTREE" push -q -u origin "$branch" 2>/dev/null || true
+    fi
+    gh issue edit "$n" -R "$REPO" --add-label agent:ready --remove-label agent:working >/dev/null
+    labels=$(labels_of "$n")
+    status=2
+  elif [[ ",$labels," == *",agent:working,"* ]]; then
     case $code in
       124) reason="ran out of its ${TIMEOUT_MIN}-minute budget" ;;
       130) reason="was stopped by the owner" ;;
@@ -185,18 +189,24 @@ handle() {  # number branch title
     fi
     if [[ $code == 130 ]]; then
       gh issue edit "$n" -R "$REPO" --add-label agent:ready --remove-label agent:working >/dev/null
+      status=3
     else
       gh issue edit "$n" -R "$REPO" --add-label agent:failed --remove-label agent:working >/dev/null
+      status=1
     fi
     gh issue comment "$n" -R "$REPO" --body "🤖 The worker $reason. Local session log: \`${logfile/#$HOME/~}\`." >/dev/null
     labels=$(labels_of "$n")
   fi
 
   outcome=$(tr ',' '\n' <<<"$labels" | grep -E '^agent:(review|needs-decision|failed|ready)$' | head -1)
-  IFS=$'\t' read -r minutes turns cost <<<"$(result_of "$logfile")"
-  printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$(date '+%F %H:%M')" "$n" "${outcome:-?}" "$minutes" "$turns" "$cost" >> "$STATE/ledger.tsv"
-  log "#$n → ${outcome:-?} (${minutes} min, ${turns} turns, \$${cost})"
+  [[ $status == 2 ]] && outcome="usage-limit"
+  [[ -s "$STATE/ledger.tsv" ]] \
+    || printf 'when\tissue\toutcome\tminutes\tturns\tusd_at_api_prices\tfive_hour_pts\tseven_day_pts\n' > "$STATE/ledger.tsv"
+  printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$(date '+%F %H:%M')" "$n" "${outcome:-?}" \
+    "$minutes" "$turns" "$cost" "$five_h" "$seven_d" >> "$STATE/ledger.tsv"
+  log "#$n → ${outcome:-?} (${minutes} min, ${turns} turns; ${five_h}% of the 5-hour and ${seven_d}% of the weekly limit; ≈\$${cost} at API prices)"
   notify "#$n → ${outcome#agent:}: $title"
+  return $status
 }
 
 log "Worker on $REPO, $AGENT${AGENT_MODEL:+ ($AGENT_MODEL)}, ${TIMEOUT_MIN}-min budget. Stop: touch $STOP"
@@ -210,7 +220,27 @@ while :; do
     continue
   fi
   IFS=$'\t' read -r number branch title <<<"$pick"
-  handle "$number" "$branch" "$title"
+  status=0
+  handle "$number" "$branch" "$title" || status=$?
+  case $status in
+    0) FAILS=0 ;;
+    1) FAILS=$(( ${FAILS:-0} + 1 ))
+       if (( FAILS >= 2 )); then
+         log "Two issues in a row failed; stopping rather than working through the queue."
+         notify "Stopped: two issues in a row failed"
+         break
+       fi ;;
+    2) [[ -n "$ONCE" ]] && break
+       # Until the limit lifts, if the CLI said when; else a fixed wait.
+       now=$(date +%s); wait_s=$(( LIMIT_WAIT_MIN * 60 ))
+       (( ${LIMIT_RESETS:-0} > now )) && wait_s=$(( LIMIT_RESETS - now + 60 ))
+       resume=$(date -r $(( now + wait_s )) '+%H:%M')
+       log "Usage limit reached; trying again at $resume."
+       notify "Usage limit reached; resuming at $resume"
+       sleep "$wait_s" & wait $! || true
+       continue ;;
+    3) break ;;
+  esac
   [[ -n "$ONCE" ]] && break
 done
 notify "Worker stopped"

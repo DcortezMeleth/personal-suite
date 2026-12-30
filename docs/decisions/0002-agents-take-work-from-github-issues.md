@@ -121,6 +121,16 @@ touches the owner's checkout:
 - **A time budget per issue** (default two hours). When it runs out the
   worker is stopped, what it committed is pushed, and the issue is labelled
   `agent:failed`.
+- **The subscription's usage limit is not a failure.** The worker runs on
+  the owner's claude.ai login, so it shares the five-hour and weekly limits
+  with interactive sessions, and overage is off. A session the limit cuts
+  short (the CLI's `rate_limit_event` says `rejected`) puts its issue back
+  to `agent:ready`; the worker sleeps until the limit lifts. Two issues
+  failing in a row stop the worker, so a broken environment cannot work
+  through the whole queue overnight.
+- **The ledger** (`~/.agent-worker/ledger.tsv`) records per issue the
+  minutes, the share of each usage window, and the cost at API prices,
+  which is what it would cost on an API key, not what is billed.
 
 ## Consequences
 
