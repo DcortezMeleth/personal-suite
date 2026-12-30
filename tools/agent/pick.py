@@ -21,7 +21,9 @@ def slug(title: str) -> str:
     ascii_title = unicodedata.normalize("NFKD", title.replace("ł", "l").replace("Ł", "L"))
     ascii_title = ascii_title.encode("ascii", "ignore").decode().lower()
     words = re.sub(r"[^a-z0-9]+", "-", ascii_title).strip("-")
-    return words[:40].rstrip("-") or "issue"
+    if len(words) > 40:  # cut at a word boundary, not mid-word
+        words = words[:41].rsplit("-", 1)[0]
+    return words or "issue"
 
 
 def main() -> None:
