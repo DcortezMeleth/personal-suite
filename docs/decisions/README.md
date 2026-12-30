@@ -8,3 +8,4 @@ infrastructure, the shared libraries, and the conventions in
 | # | Decision | Status |
 |---|---|---|
 | [0001](0001-one-skeleton-shared-not-copied.md) | One skeleton for every app, shared rather than copied | Accepted |
+| [0002](0002-agents-take-work-from-github-issues.md) | Agents take work from GitHub issues and hand it back as pull requests | Accepted |
