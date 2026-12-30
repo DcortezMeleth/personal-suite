@@ -22,6 +22,10 @@ import { api, type School } from "../api/client";
  * is a school, a later error — a save that was refused, a reload that did not
  * answer — belongs beside the data it concerns, so `error` is handed back for
  * the page to band across the top as before.
+ *
+ * `loadError` is the narrower question of whether the last load failed. It is
+ * not `error`, which a refused save also sets and a dismissed banner clears: a
+ * page that says "there is none yet" needs to know that it really asked.
  */
 export function useSchool(options: {
   /** Heading for the card shown while there is no page to show. */
@@ -36,6 +40,7 @@ export function useSchool(options: {
   const [school, setSchool] = useState<School | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   // Kept in a ref so that a page may pass a fresh closure on every render —
   // which every one of them does — without that restarting the fetch.
@@ -49,8 +54,11 @@ export function useSchool(options: {
       setSchool(current);
       if (current) await loadFor.current?.(current);
       setError(null);
+      setLoadError(null);
     } catch (err) {
-      setError(err instanceof Error ? err.message : String(err));
+      const message = err instanceof Error ? err.message : String(err);
+      setError(message);
+      setLoadError(message);
     } finally {
       setLoading(false);
     }
@@ -82,7 +90,7 @@ export function useSchool(options: {
     </DataCard>
   ) : null;
 
-  return { school, setSchool, loading, error, setError, reload, gate };
+  return { school, setSchool, loading, error, setError, loadError, reload, gate };
 }
 
 /**
