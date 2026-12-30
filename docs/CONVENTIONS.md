@@ -60,6 +60,12 @@ Slots 0–9 are free of everything else on the laptop and the home lab.
 | 1 | belFER | 3001 | 8081 | 9301 | 172.30.10.11 |
 | *n* | next | 3000+*n* | 8080+*n* | 9300+*n* | 172.30.10.(10+*n*) |
 
+**The issue worker's checkout runs every app 100 higher** (delFIN 3100/8180,
+belFER 3101/8181; [decisions/0002](decisions/0002-agents-take-work-from-github-issues.md)),
+so it can smoke-test beside the owner's apps. The backend reads
+`<APPNAME>_SERVER_PORT`; Vite reads `<APPNAME>_DEV_PORT` for itself and the
+same `<APPNAME>_SERVER_PORT` for its proxy.
+
 Taken outside the slots, so not to be used: 5432 (Postgres), 3010 (`ytzero`,
 colima on the laptop), 18000 and 18080 (`git-proxy`, colima on the laptop).
 
