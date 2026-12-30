@@ -26,6 +26,8 @@ BASH = [
     (ALLOW, "git push origin HEAD:agent/12-move-lessons 2>&1 | tail -3"),
     (ALLOW, "git -C /Users/bsadel/delFIN-agent push -u origin agent/7-x"),
     (ALLOW, "git commit -m 'push the button further left'"),
+    (ALLOW, "git commit -qF /tmp/msg.md\ngit push -u origin agent/1-x\ngh pr create --body-file /tmp/pr.md"),
+    (REFUSE, "git status\ngit push origin main"),
     (REFUSE, "git push"),
     (REFUSE, "git push origin main"),
     (REFUSE, "git push origin HEAD"),

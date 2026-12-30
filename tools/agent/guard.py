@@ -42,15 +42,15 @@ GIT_PUSH = r"\bgit((\s+-[Cc]\s+\S+)|(\s+--[\w-]+(=\S+)?))*\s+push\b"
 
 BASH_RULES = [
     # --- pushing and GitHub -------------------------------------------------
-    (GIT_PUSH + r"[^;&|]*(\s--force\b|\s-f\b|--force-with-lease|\s\+\S)",
+    (GIT_PUSH + r"[^;&|\n]*(\s--force\b|\s-f\b|--force-with-lease|\s\+\S)",
      "force pushes are never allowed."),
-    (GIT_PUSH + r"[^;&|]*(\s--all\b|\s--mirror\b|\s--tags\b|\s--delete\b|\s-d\b)",
+    (GIT_PUSH + r"[^;&|\n]*(\s--all\b|\s--mirror\b|\s--tags\b|\s--delete\b|\s-d\b)",
      "push one agent/* branch by name, nothing else."),
     (r"\bgh\s+pr\s+merge\b", "merging is the owner's call."),
     (r"\bgh\s+(repo\s+(?!view\b)|release|secret|variable|workflow|ssh-key|gpg-key|auth|gist|ruleset|codespace)",
      "the worker only works with issues and its own pull requests."),
     (r"\bgh\s+(issue|label)\s+(delete|transfer|lock|unlock)\b", "the worker does not delete or lock issues."),
-    (r"\bgh\s+api\b(?=[^;&|]*(\s-X\s*|\s--method[= ]\s*)(DELETE|PUT|PATCH))",
+    (r"\bgh\s+api\b(?=[^;&|\n]*(\s-X\s*|\s--method[= ]\s*)(DELETE|PUT|PATCH))",
      "use gh issue / gh pr subcommands instead of writing through gh api."),
     # --- the home lab -------------------------------------------------------
     (r"(^|[\s;&|(`$])(ssh|scp|sftp|rsync)\s", "the worker has no business on other machines."),
@@ -58,7 +58,7 @@ BASH_RULES = [
     # --- the owner's machine ------------------------------------------------
     (r"\b(pkill|killall)\b", "kill only processes you started, by PID."),
     (r"\bgit\s+config\s+(--global|--system)\b", "do not change the owner's git configuration."),
-    (r"\b(colima\s+(stop|delete|restart)|docker\s+(stop|kill|rm|rmi|system\s+prune|volume\s+rm|network\s+rm)|docker\s+compose\b[^;&|]*\b(down|stop|rm)\b)",
+    (r"\b(colima\s+(stop|delete|restart)|docker\s+(stop|kill|rm|rmi|system\s+prune|volume\s+rm|network\s+rm)|docker\s+compose\b[^;&|\n]*\b(down|stop|rm)\b)",
      "containers on this machine belong to the owner."),
     (r"\bbrew\s+services\s+(stop|restart)\b|\blaunchctl\s+(unload|bootout|stop|remove)\b",
      "system services belong to the owner."),
@@ -75,7 +75,7 @@ def check_bash(cmd: str) -> None:
     # A push must name an agent/* branch on origin, and every push in the
     # command must. `git push` with no arguments would follow whatever
     # upstream is set, so it is refused rather than trusted.
-    for m in re.finditer(GIT_PUSH + r"([^;&|]*)", cmd):
+    for m in re.finditer(GIT_PUSH + r"([^;&|\n]*)", cmd):
         args = re.sub(r"\s+\d*>.*$", "", m.group(m.re.groups))  # drop `2>&1`, `> log`
         if not re.match(r"^(\s+(-u|--set-upstream))?\s+origin\s+(HEAD:)?(refs/heads/)?agent/[\w./-]+\s*$", args):
             refuse("the worker may push only its own branch: `git push -u origin agent/<N>-<slug>`.")

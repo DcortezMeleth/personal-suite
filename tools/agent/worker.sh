@@ -150,8 +150,13 @@ result_of() {  # logfile
 import json, sys
 r = {}
 for line in open(sys.argv[1], errors="replace"):
-    if line.startswith('{"type":"result"'):
-        r = json.loads(line)
+    if '"type":"result"' in line:
+        try:
+            event = json.loads(line)
+        except ValueError:
+            continue
+        if event.get("type") == "result":
+            r = event
 print(f'{r.get("duration_ms", 0) // 60000}\t{r.get("num_turns", 0)}\t{r.get("total_cost_usd", 0):.2f}')
 EOF
 }
