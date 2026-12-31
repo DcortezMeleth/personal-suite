@@ -210,6 +210,19 @@ stop_apps() {
   [[ -n "$pids" ]] && kill $pids 2>/dev/null || true
 }
 
+# Push what the agent committed when it did not hand the issue back — unless
+# the branch changes .github/ (CI), which only the owner pushes (guard.py,
+# check_ci_untouched). Prints the sentence for the issue comment.
+push_branch() {  # branch
+  [[ -n "$(git -C "$AGENT_WORKTREE" log --oneline "origin/main..$1" 2>/dev/null)" ]] || return 0
+  if ! git -C "$AGENT_WORKTREE" diff --quiet "origin/main...$1" -- .github; then
+    echo ". Its commits change .github/ (CI), so they were not pushed"
+    return 0
+  fi
+  git -C "$AGENT_WORKTREE" push -q -u origin "$1" 2>/dev/null || true
+  echo ". Its commits so far are on \`$1\`"
+}
+
 labels_of() { gh issue view "$1" -R "$REPO" --json labels -q '[.labels[].name]|join(",")'; }
 
 handle() {  # number branch title
@@ -231,9 +244,7 @@ handle() {  # number branch title
   labels=$(labels_of "$n")
   if [[ ",$labels," == *",agent:working,"* && $code != 130 && $limited == 1 ]]; then
     # Not the issue's fault: back in the queue, no comment, and wait.
-    if [[ -n "$(git -C "$AGENT_WORKTREE" log --oneline "origin/main..$branch" 2>/dev/null)" ]]; then
-      git -C "$AGENT_WORKTREE" push -q -u origin "$branch" 2>/dev/null || true
-    fi
+    push_branch "$branch" >/dev/null
     gh issue edit "$n" -R "$REPO" --add-label agent:ready --remove-label agent:working >/dev/null
     labels=$(labels_of "$n")
     status=2
@@ -243,10 +254,7 @@ handle() {  # number branch title
       130) reason="was stopped by the owner" ;;
       *)   reason="ended (exit $code) without handing the issue back" ;;
     esac
-    if [[ -n "$(git -C "$AGENT_WORKTREE" log --oneline "origin/main..$branch" 2>/dev/null)" ]]; then
-      git -C "$AGENT_WORKTREE" push -q -u origin "$branch" 2>/dev/null || true
-      reason="$reason. Its commits so far are on \`$branch\`"
-    fi
+    reason="$reason$(push_branch "$branch")"
     if [[ $code == 130 ]]; then
       gh issue edit "$n" -R "$REPO" --add-label agent:ready --remove-label agent:working >/dev/null
       status=3

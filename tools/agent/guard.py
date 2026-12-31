@@ -21,6 +21,7 @@ owner's), both set by tools/agent/worker.sh.
 import json
 import os
 import re
+import subprocess
 import sys
 import time
 
@@ -82,6 +83,23 @@ BASH_RULES = [
 ]
 
 
+def check_ci_untouched(source: str) -> None:
+    """Refuse a push whose branch changes .github/. CI runs a pull request's
+    own workflow files, so a worker branch that changed them could give its
+    CI run write access and push to main from there, round this guard."""
+    def git(*args: str) -> subprocess.CompletedProcess:
+        return subprocess.run(["git", "-C", WORKTREE, *args], capture_output=True, text=True)
+
+    if source != "HEAD" and git("rev-parse", "-q", "--verify", f"refs/heads/{source}").returncode != 0:
+        source = "HEAD"  # not a local branch: git would push nothing; check what is checked out
+    diff = git("diff", "--name-only", f"origin/main...{source}", "--", ".github")
+    if diff.returncode != 0:
+        refuse(f"cannot tell what {source} changes against origin/main in {WORKTREE}.")
+    if diff.stdout.strip():
+        refuse("this branch changes .github/ (CI), which only the owner may push; "
+               "undo that change, or park the question on the issue.")
+
+
 def check_bash(cmd: str) -> None:
     for pattern, why in BASH_RULES:
         if re.search(pattern, cmd, re.IGNORECASE):
@@ -92,8 +110,10 @@ def check_bash(cmd: str) -> None:
     # upstream is set, so it is refused rather than trusted.
     for m in re.finditer(GIT_PUSH + r"([^;&|\n]*)", cmd):
         args = re.sub(r"\s+\d*>.*$", "", m.group(m.re.groups))  # drop `2>&1`, `> log`
-        if not re.match(r"^(\s+(-u|--set-upstream))?\s+origin\s+(HEAD:)?(refs/heads/)?agent/[\w./-]+\s*$", args):
+        push = re.match(r"^(\s+(-u|--set-upstream))?\s+origin\s+(HEAD:)?(refs/heads/)?(agent/[\w./-]+)\s*$", args)
+        if not push:
             refuse("the worker may push only its own branch: `git push -u origin agent/<N>-<slug>`.")
+        check_ci_untouched("HEAD" if push.group(3) else push.group(5))
 
     # Killing something that listens on one of the owner's ports.
     if re.search(r"\bkill\b", cmd) and re.search(OWNER_PORTS, cmd):

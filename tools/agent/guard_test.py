@@ -11,10 +11,11 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ENV = {
-    **os.environ,
+    **{k: v for k, v in os.environ.items() if k != "AGENT_GUARD_LOG"},  # test refusals stay out of the real log
     "AGENT_WORKTREE": "/Users/bsadel/delFIN-agent",
     "AGENT_OWNER_CHECKOUT": "/Users/bsadel/delFIN",
 }
@@ -105,6 +106,41 @@ PATCHES = [
 ]
 
 
+# A push is also refused when the branch changes .github/ (CI). These run in
+# a scratch repository whose checked-out branch leaves .github/ alone, and
+# one whose checked-out branch changes it.
+PUSHES_CLEAN = [
+    (ALLOW, "git push -u origin agent/3-tidy"),
+    (ALLOW, "git push origin HEAD:agent/3-tidy"),
+    (REFUSE, "git push -u origin agent/4-ci"),        # that branch exists and changes CI
+]
+PUSHES_CI = [
+    (REFUSE, "git push origin HEAD:agent/4-ci"),
+    (REFUSE, "git push -u origin agent/9-not-a-local-branch"),  # falls back to HEAD
+]
+
+
+def scratch_repo(root: str, checkout: str) -> str:
+    """origin/main, agent/3-tidy (changes a source file), agent/4-ci (changes CI)."""
+    repo = os.path.join(root, checkout)
+    git = lambda *a: subprocess.run(
+        ["git", "-C", repo, "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false",
+         "-c", "core.hooksPath=/dev/null", *a], check=True, capture_output=True)
+    os.makedirs(os.path.join(repo, ".github", "workflows"))
+    git("init", "-q", "-b", "main")
+    for path, text in (("app.txt", "a\n"), (".github/workflows/ci.yml", "permissions: read-all\n")):
+        open(os.path.join(repo, path), "w").write(text)
+    git("add", "-A"); git("commit", "-qm", "main")
+    git("update-ref", "refs/remotes/origin/main", "HEAD")
+    for branch, path, text in (("agent/3-tidy", "app.txt", "b\n"),
+                               ("agent/4-ci", ".github/workflows/ci.yml", "permissions: write-all\n")):
+        git("switch", "-q", "-c", branch, "main")
+        open(os.path.join(repo, path), "w").write(text)
+        git("commit", "-qam", branch)
+    git("switch", "-q", checkout)
+    return repo
+
+
 def run(event, env=ENV) -> int:
     return subprocess.run(
         [sys.executable, os.path.join(HERE, "guard.py")],
@@ -114,25 +150,32 @@ def run(event, env=ENV) -> int:
 
 
 def main() -> None:
-    failures = 0
-    cases = [(want, {"tool_name": "Bash", "tool_input": {"command": cmd}}, cmd) for want, cmd in BASH]
-    cases += [(want, {"tool_name": tool, "tool_input": {"file_path": path}}, f"{tool} {path}") for want, tool, path in WRITES]
-    cases += [(want, {"tool_name": "apply_patch", "cwd": cwd, "tool_input": {"command": p}}, f"apply_patch in {cwd}: {p!r}")
-              for want, cwd, p in PATCHES]
-    cases += [
-        (ALLOW, {"tool_name": "Bash", "tool_input": {"command": ["git", "status"]}}, "command as a list"),
-        (REFUSE, {"tool_name": "Bash", "tool_input": {"command": ["bash", "-lc", "deploy-homelab.sh"]}}, "list command, home lab"),
-        (REFUSE, "not json", "guard's own error fails closed"),
-    ]
-    unconfigured = {k: v for k, v in ENV.items() if k != "AGENT_OWNER_CHECKOUT"}
-    if run({"tool_name": "Bash", "tool_input": {"command": "ls"}}, unconfigured) != REFUSE:
-        failures += 1
-        print("FAIL  want refuse without AGENT_OWNER_CHECKOUT")
-    for want, event, label in cases:
-        got = run(event)
-        if got != want:
-            failures += 1
-            print(f"FAIL  want {'allow' if want == ALLOW else 'refuse'}, got exit {got}: {label}")
+    with tempfile.TemporaryDirectory() as root:
+        clean = {**ENV, "AGENT_WORKTREE": scratch_repo(os.path.join(root, "a"), "agent/3-tidy")}
+        ci = {**ENV, "AGENT_WORKTREE": scratch_repo(os.path.join(root, "b"), "agent/4-ci")}
+        bash = lambda cmd: {"tool_name": "Bash", "tool_input": {"command": cmd}}
+        # Bash cases run in the clean scratch repo, so their pushes can be checked.
+        cases = [(want, bash(cmd), cmd, clean) for want, cmd in BASH + PUSHES_CLEAN]
+        cases += [(want, bash(cmd), f"{cmd} (HEAD changes CI)", ci) for want, cmd in PUSHES_CI]
+        cases += [(want, {"tool_name": tool, "tool_input": {"file_path": path}}, f"{tool} {path}", ENV)
+                  for want, tool, path in WRITES]
+        cases += [(want, {"tool_name": "apply_patch", "cwd": cwd, "tool_input": {"command": p}},
+                   f"apply_patch in {cwd}: {p!r}", ENV) for want, cwd, p in PATCHES]
+        cases += [
+            (ALLOW, bash(["git", "status"]), "command as a list", ENV),
+            (REFUSE, bash(["bash", "-lc", "deploy-homelab.sh"]), "list command, home lab", ENV),
+            (REFUSE, "not json", "guard's own error fails closed", ENV),
+            (REFUSE, bash("ls"), "no AGENT_OWNER_CHECKOUT",
+             {k: v for k, v in ENV.items() if k != "AGENT_OWNER_CHECKOUT"}),
+            (REFUSE, bash("git push -u origin agent/3-tidy"), "push from a worktree that is not a repo",
+             {**ENV, "AGENT_WORKTREE": os.path.join(root, "missing")}),
+        ]
+        failures = 0
+        for want, event, label, env in cases:
+            got = run(event, env)
+            if got != want:
+                failures += 1
+                print(f"FAIL  want {'allow' if want == ALLOW else 'refuse'}, got exit {got}: {label}")
     print(f"{len(cases) - failures}/{len(cases)} passed")
     sys.exit(1 if failures else 0)
 

@@ -121,6 +121,13 @@ touches the owner's checkout:
   owner's `delfin` database, and file writes outside the worktree — Codex's
   `apply_patch` included. It fails closed: unconfigured or crashing, it
   refuses. Every refusal is noted in `~/.agent-worker/guard.log`.
+- **The worker cannot change CI.** A pull request's CI run uses the
+  workflow files on its own branch, so a worker branch that edited them
+  could give its run write access and push `main` from GitHub, round the
+  guard. The guard refuses to push a branch that changes `.github/`, and
+  so does `worker.sh`'s own push of a session that ended early. (The
+  owner's `gh` login needs the `workflow` scope to push CI changes, and
+  the worker uses the same login.)
 - **The guard is checked, not assumed.** Before its first issue the worker
   runs a canary session: the agent is asked to run one command the guard
   must refuse. Unless the guard logged the refusal and the command never

@@ -28,6 +28,9 @@ labelled `agent:working`.**
 - **The guard hook** (tools/agent/guard.py) refuses what the worker must not
   do. If it refuses something, do not look for a way round it. If the task
   cannot be done without it, that is a decision for the owner (step 3).
+- **Leave `.github/` alone.** CI is the owner's: the guard will not push a
+  branch that changes it. If the issue needs a CI change, say what and why
+  under *Not done*.
 - **Write long text to a file first** (with the Write tool, under `/tmp`)
   and pass it with `git commit -F`, `gh pr create --body-file`,
   `gh issue comment --body-file`. Inline heredocs break on quoting, and the
