@@ -1,0 +1,58 @@
+# Builds and tests the whole suite on every pull request and on main.
+#
+# The repository is public, so this runs on GitHub's free runners. It has
+# read-only access and no secrets: nothing here deploys or touches the home
+# lab (that is /ship's job, from the owner's laptop).
+#
+# Same commands as on the laptop (docs/CONVENTIONS.md, "Checks"):
+#   bazel test //...                  every backend test, the TypeScript
+#                                     type-checks, the Vite builds, the images
+#   python3 tools/agent/guard_test.py the worker's guard (docs/decisions/0002)
+
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  bazel:
+    name: Bazel build and test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: bazel-contrib/setup-bazel@f34d6a05eae3c24acab7fa54587492daeaeffdab # 0.19.2
+        with:
+          bazelisk-cache: true
+          disk-cache: ${{ github.workflow }}
+          repository-cache: true
+          external-cache: true
+          bazelrc: |
+            common --color=yes
+            build --show_timestamps
+
+      # --keep_going: one run lists every broken target, not only the first.
+      - name: bazel test //...
+        run: bazel test //... --keep_going
+
+  worker-tools:
+    name: Worker tools
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Guard cases
+        run: python3 tools/agent/guard_test.py
+      - name: Shell syntax
+        run: for f in tools/agent/*.sh; do bash -n "$f"; done

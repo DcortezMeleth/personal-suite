@@ -86,6 +86,21 @@ belFER.
 
 ---
 
+## Checks
+
+The same checks run on the laptop and in CI (`.github/workflows/ci.yml`, on
+every pull request and on `main`):
+
+- **`bazel test //...`**: every backend test, the TypeScript type-checks,
+  the Vite builds and the images. A new app is covered as soon as it has its
+  Bazel targets.
+- **`python3 tools/agent/guard_test.py`**: the issue worker's guard.
+
+Tests never read real data: belFER's `testdata/private/` is outside the
+build, and no test needs Postgres or the home lab.
+
+---
+
 ## Docs
 
 Each app keeps its own in `services/<appNAME>/docs/`. **Requirements, use
