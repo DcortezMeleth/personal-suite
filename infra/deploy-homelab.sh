@@ -30,6 +30,7 @@ cd "$ROOT"
 APPS=(
   delFIN:9300
   belFER:9301
+  cHART:9302
 )
 
 IMAGES=()
