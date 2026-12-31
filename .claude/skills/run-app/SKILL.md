@@ -1,6 +1,6 @@
 ---
 name: run-app
-description: Launch and drive an app of the suite (delFIN, belFER, …) locally — Postgres + Scala/http4s backend (Bazel) + Vite frontend — and smoke-test it in the browser. Use when asked to run, start, or screenshot an app, or to verify a change against the running app rather than only tests.
+description: Launch and drive an app of the suite (delFIN, belFER, cHART, …) locally — Postgres + Scala/http4s backend (Bazel) + Vite frontend — and smoke-test it in the browser. Use when asked to run, start, or screenshot an app, or to verify a change against the running app rather than only tests.
 ---
 
 # Running an app locally
@@ -12,6 +12,7 @@ slot (docs/CONVENTIONS.md). Per-app notes are at the end.
 |---|---|---|---|---|
 | delFIN | 0 | 8080 | http://localhost:3000 | `DELFIN_` |
 | belFER | 1 | 8081 | http://localhost:3001 | `BELFER_` |
+| cHART | 2 | 8082 | http://localhost:3002 | `CHART_` |
 
 Three processes: **Postgres** (shared, native), **backend** (`bazel run`),
 **frontend** (Vite dev server). The frontend proxies `/api` and `/health` to
@@ -48,7 +49,7 @@ startup rather than try an empty password. The value is in `infra/.env` as
 `POSTGRES_PASSWORD`; never print it.
 
 ```bash
-APP=belFER PREFIX=BELFER    # or APP=delFIN PREFIX=DELFIN
+APP=belFER PREFIX=BELFER    # or delFIN DELFIN, cHART CHART
 set -a && . infra/.env && set +a && export ${PREFIX}_DATABASE_PASSWORD="$POSTGRES_PASSWORD" && \
   bazel run //services/$APP/backend:server > /tmp/$APP-backend.log 2>&1 &
 ```
@@ -149,3 +150,12 @@ service, not part of an app's lifecycle.
 - The backend image is layered once more for the home lab, to put `fet-cl`
   inside it: `bazel run //services/belFER/backend:server_image_load`, then
   `docker compose build belfer-backend` (infra/).
+
+## cHART notes
+
+- **A skeleton so far.** Dashboard says hello and shows when the database was
+  set up, which it reads from the backend; Calendar, Activities, Plan and
+  Settings are empty on purpose.
+- Smoke endpoint: `/api/status`. It reads the database, `/health` does not.
+- **Health data is private**: once there is any, screenshots stay on the
+  laptop.

@@ -11,7 +11,7 @@
 #     checkout (both are gitignored, so a fresh worktree lacks them);
 #   - node_modules, installed from pnpm's shared store;
 #   - $AGENT_WORKTREE/.agent-env, the environment the worker runs in: ports
-#     100 above the owner's, both backends pointed at delfin_agent.
+#     100 above the owner's, every backend pointed at delfin_agent.
 #
 # Safe to re-run. worker.sh runs it before taking the first issue.
 
@@ -86,6 +86,8 @@ export DELFIN_DEV_PORT=3100 DELFIN_SERVER_PORT=8180
 export DELFIN_DATABASE_URL=jdbc:postgresql://localhost:5432/$DB
 export BELFER_DEV_PORT=3101 BELFER_SERVER_PORT=8181
 export BELFER_DATABASE_URL=jdbc:postgresql://localhost:5432/$DB
+export CHART_DEV_PORT=3102 CHART_SERVER_PORT=8182
+export CHART_DATABASE_URL=jdbc:postgresql://localhost:5432/$DB
 EOF
 exclude="$(git -C "$WORKTREE" rev-parse --git-path info/exclude)"
 grep -qxF '.agent-env' "$exclude" 2>/dev/null || echo '.agent-env' >> "$exclude"

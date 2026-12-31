@@ -12,6 +12,7 @@ export interface SuiteApp {
 export const SUITE_APPS: SuiteApp[] = [
   { name: "delFIN", slot: 0, host: "finanse" },
   { name: "belFER", slot: 1, host: "plan" },
+  { name: "cHART", slot: 2, host: "trening" },
 ];
 
 export const LAB_DOMAIN = "lab.piernik.dev";
