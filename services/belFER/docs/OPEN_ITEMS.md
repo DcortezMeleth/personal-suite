@@ -165,7 +165,7 @@ What remains, grouped (IDs are the review's):
    - Smaller items: A7–A12.
 5. **Frontend.**
    - Switching class quickly can show the wrong lessons (U2).
-   - A failed plan load reads as "no plan" (U3).
+   - ~~A failed plan load reads as "no plan" (U3).~~ Fixed 2026-12-31 (#1).
    - Overloads are reported twice (U4).
    - Most inputs have no accessible name (U5).
    - The homeroom list is empty without the report (U6).
