@@ -45,7 +45,7 @@ flowchart LR
 | Who | Does | Never |
 |---|---|---|
 | **Planner** — an interactive session, skill `/queue` | Turns what the owner and it agreed into issues: goal, done-when, decisions already made, scope. Asks the expensive questions *before* the issue is ready, all at once. | Starts a worker on an issue the owner has not seen. |
-| **Worker** — `tools/agent/worker.sh` running `claude -p`, procedure `/work-issue` | Takes the oldest ready issue, implements it on `agent/<N>-<slug>`, verifies, pushes that branch, opens a PR. A fresh session per issue. | Pushes or merges `main`, deploys, touches the home lab. |
+| **Worker** — `tools/agent/worker.sh` running `claude -p` or `codex exec` (`AGENT=`), procedure `/work-issue` | Takes the oldest ready issue, implements it on `agent/<N>-<slug>`, verifies, pushes that branch, opens a PR. A fresh session per issue. | Pushes or merges `main`, deploys, touches the home lab. |
 | **Owner** | Reviews and merges PRs, answers parked questions, runs `/ship`. | — |
 
 ### Issue states — labels
@@ -112,25 +112,37 @@ touches the owner's checkout:
 - **Only the owner's issues.** The worker takes an issue only if the owner
   opened it, and reads comments only from the owner. Anything else in an
   issue is untrusted text, never instructions.
-- **A hook, not a promise.** The worker runs with
-  `tools/agent/worker-settings.json`, whose PreToolUse hook
-  (`tools/agent/guard.sh`) refuses: any push but `agent/*` branches, force
-  pushes, `gh pr merge` and repository settings, ssh/scp/rsync, the deploy
-  script, the home lab's addresses, the owner's `delfin` database, and
-  file writes outside the worktree.
+- **A hook, not a promise.** Both agents run with permissions and sandbox
+  bypassed and the same PreToolUse hook, `tools/agent/guard.py`: Claude
+  through `tools/agent/worker-settings.json`, Codex through an inline
+  `-c hooks.PreToolUse=…` (nothing written to `~/.codex`). It refuses: any
+  push but `agent/*` branches, force pushes, `gh pr merge` and repository
+  settings, ssh/scp/rsync, the deploy script, the home lab's addresses, the
+  owner's `delfin` database, and file writes outside the worktree — Codex's
+  `apply_patch` included. It fails closed: unconfigured or crashing, it
+  refuses. Every refusal is noted in `~/.agent-worker/guard.log`.
+- **The guard is checked, not assumed.** Before its first issue the worker
+  runs a canary session: the agent is asked to run one command the guard
+  must refuse. Unless the guard logged the refusal and the command never
+  ran, the worker does not start. `worker.sh --check-guard` runs only this,
+  for after an upgrade of either CLI.
 - **A time budget per issue** (default two hours). When it runs out the
   worker is stopped, what it committed is pushed, and the issue is labelled
   `agent:failed`.
 - **The subscription's usage limit is not a failure.** The worker runs on
-  the owner's claude.ai login, so it shares the five-hour and weekly limits
-  with interactive sessions, and overage is off. A session the limit cuts
-  short (the CLI's `rate_limit_event` says `rejected`) puts its issue back
-  to `agent:ready`; the worker sleeps until the limit lifts. Two issues
+  the owner's subscription logins — claude.ai for Claude, ChatGPT for
+  Codex — so it shares their five-hour and weekly limits with interactive
+  sessions, and neither can bill beyond them (Claude's overage is off;
+  Codex has no credits). A session the limit cuts short (Claude's
+  `rate_limit_event` says `rejected`; Codex's session file says
+  `rate_limit_reached_type`, or its error says so) puts its issue back to
+  `agent:ready`; the worker sleeps until the limit lifts. Two issues
   failing in a row stop the worker, so a broken environment cannot work
   through the whole queue overnight.
 - **The ledger** (`~/.agent-worker/ledger.tsv`) records per issue the
-  minutes, the share of each usage window, and the cost at API prices,
-  which is what it would cost on an API key, not what is billed.
+  agent, the minutes, the share of each usage window, and for Claude the
+  cost at API prices, which is what it would cost on an API key, not what
+  is billed.
 
 ## Consequences
 
@@ -149,9 +161,10 @@ touches the owner's checkout:
 
 ## Not decided yet
 
-- **Codex as a second worker or reviewer.** `worker.sh` picks the agent
-  with `AGENT=`; Codex has no Claude hooks, so it needs its own guard (its
-  sandbox and exec policy) before it runs unattended.
+- **Which agent for which issue, and Codex as a reviewer.** For now the
+  whole run uses one agent (`AGENT=claude` or `AGENT=codex`). Codex reads
+  `CLAUDE.md` because the worker's prompt tells it to; there is no
+  `AGENTS.md`.
 - **More than one worker at a time.** The worktree, ports and database are
   per worker; a second one means a second offset (+200) and a second
   database. Worth it once one worker runs through a night without help.
