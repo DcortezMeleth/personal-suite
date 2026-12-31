@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AlertBanner, DataCard } from "@delfin/ui";
+import { AlertBanner, ApiError, DataCard } from "@delfin/ui";
 import {
   api,
   MADE_BY_HAND,
@@ -54,6 +54,9 @@ const VIEWS: { id: View; label: string }[] = [
   { id: "szkola", label: "Cała szkoła" },
 ];
 
+/** The backend answered, and the answer was that there is no such plan. */
+const notFound = (err: unknown) => err instanceof ApiError && err.status === 404;
+
 export function PlanPage() {
   const [plan, setPlan] = useState<Timetable | null>(null);
   const [view, setView] = useState<View>("oddzial");
@@ -87,31 +90,27 @@ export function PlanPage() {
     shownRef.current = id;
   };
 
-  const { school, error, setError, reload, gate } = useSchool({
+  const { school, loading, error, setError, loadError, reload, gate } = useSchool({
     title: "Plan lekcji",
     load: async (school) => {
       setPlans(await api.listPlans(school.id));
+      // Only "not found" means there is no plan. Any other failure says
+      // nothing about it, so it goes to useSchool as the load's error.
+      const orNull = (err: unknown) => {
+        if (notFound(err)) return null;
+        throw err;
+      };
       const wanted = shownRef.current;
-      try {
-        setPlan(wanted ? await api.plan(school.id, wanted) : await api.currentPlan(school.id));
-        setMissing(false);
-      } catch {
-        if (wanted) {
-          // Deleted meanwhile, or never there: fall back to the current one.
-          show(null);
-          try {
-            setPlan(await api.currentPlan(school.id));
-            setMissing(false);
-            return;
-          } catch {
-            // Falls through to "no plan yet".
-          }
-        }
-        // No plan yet is an ordinary state, not a failure: the school has
-        // simply not generated one.
-        setPlan(null);
-        setMissing(true);
+      let found = wanted ? await api.plan(school.id, wanted).catch(orNull) : null;
+      if (!found) {
+        // Deleted meanwhile, or never there: fall back to the current one.
+        if (wanted) show(null);
+        found = await api.currentPlan(school.id).catch(orNull);
       }
+      // No plan yet is an ordinary state, not a failure: the school has
+      // simply not generated one.
+      setPlan(found);
+      setMissing(!found);
     },
   });
 
@@ -464,10 +463,48 @@ export function PlanPage() {
   if (gate) return gate;
   if (!school) return <NoSchool title="Plan lekcji" />;
 
+  // The last load failed: say so and offer to try again, never to generate.
+  // A plan loaded earlier stays below it, since it is still worth reading.
+  const loadFailure = loadError && (
+    <DataCard title={plan ? "Nie odświeżono planu" : "Plan lekcji"}>
+      <AlertBanner
+        level="danger"
+        message={
+          `Nie udało się wczytać planu: ${loadError}` +
+          (plan ? " — poniżej ostatnio wczytany, może być nieaktualny." : "")
+        }
+      />
+      <button
+        type="button"
+        onClick={() => void reload()}
+        disabled={loading}
+        className="mt-4 rounded bg-primary-500 px-4 py-2 text-white hover:bg-primary-600 disabled:opacity-60"
+      >
+        Spróbuj ponownie
+      </button>
+      {!plan && stopButton}
+      {!plan && progress}
+    </DataCard>
+  );
+  // The same words are already in that card.
+  const errorBanner = error && error !== loadError && (
+    <AlertBanner level="danger" message={error} onDismiss={() => setError(null)} />
+  );
+
+  // Before "no plan yet", which may be left over from an earlier load.
+  if (loadFailure && !plan)
+    return (
+      <div className="space-y-4">
+        {errorBanner}
+        {outcomeBanner}
+        {loadFailure}
+      </div>
+    );
+
   if (missing)
     return (
       <div className="space-y-4">
-        {error && <AlertBanner level="danger" message={error} onDismiss={() => setError(null)} />}
+        {errorBanner}
         {outcomeBanner}
         <DataCard title="Plan lekcji">
           <p className="mb-4 text-neutral-700">
@@ -579,7 +616,8 @@ export function PlanPage() {
 
   return (
     <div className="space-y-4">
-      {error && <AlertBanner level="danger" message={error} onDismiss={() => setError(null)} />}
+      {errorBanner}
+      {loadFailure}
 
       {plan.unresolved > 0 && (
         <AlertBanner
