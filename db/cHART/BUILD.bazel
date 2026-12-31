@@ -1,0 +1,8 @@
+# cHART's migrations, with a Flyway history of their own in schema `chart`.
+# The backend lists this filegroup under `resources`, which puts the files on
+# the classpath as `db/cHART/migrations`, where AppName points Flyway.
+filegroup(
+    name = "migrations",
+    srcs = glob(["migrations/**/*.sql"]),
+    visibility = ["//visibility:public"],
+)

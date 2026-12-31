@@ -1,0 +1,8 @@
+load("//tools/bazel:scala_service.bzl", "scala_service")
+
+# Library, server, image and tests: see tools/bazel/scala_service.bzl.
+scala_service(
+    app = "cHART",
+    main_class = "hart.Main",
+    port = 8082,
+)
