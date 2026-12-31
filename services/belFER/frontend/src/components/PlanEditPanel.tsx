@@ -21,6 +21,8 @@ export interface PlanEditPanelProps {
   lastUndone: boolean;
   canUndo: boolean;
   busy: boolean;
+  /** The plan shown could not be refreshed: no change until it is. */
+  locked: boolean;
   onRoom: (roomId: string) => void;
   onUndo: () => void;
   onFinish: () => void;
@@ -49,6 +51,7 @@ export function PlanEditPanel({
   lastUndone,
   canUndo,
   busy,
+  locked,
   onRoom,
   onUndo,
   onFinish,
@@ -64,7 +67,7 @@ export function PlanEditPanel({
         </span>
         <button
           type="button"
-          disabled={!canUndo || busy}
+          disabled={!canUndo || busy || locked}
           onClick={onUndo}
           className="rounded border border-sky-400 px-2 py-1 hover:bg-sky-100 disabled:opacity-50"
         >
@@ -82,7 +85,11 @@ export function PlanEditPanel({
 
       {/* One line either way, so picking a lesson does not move the grid. */}
       <div className="flex h-8 items-center gap-x-4 overflow-hidden whitespace-nowrap">
-        {!picked ? (
+        {locked ? (
+          <span className="text-xs text-sky-800">
+            Edycja wstrzymana, dopóki plan nie wczyta się ponownie.
+          </span>
+        ) : !picked ? (
           <span className="text-xs text-sky-800">
             Kliknij albo przeciągnij lekcję. Upuść na inną lekcję — zamiana; na pasek pod lekcjami —
             przeniesienie. Esc odkłada.

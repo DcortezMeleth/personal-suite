@@ -16,6 +16,7 @@ export function PlanHistory({
   shownId,
   busy,
   running,
+  locked,
   onShow,
   onMakeCurrent,
   onRename,
@@ -28,6 +29,8 @@ export function PlanHistory({
   busy: boolean;
   /** A generation or re-plan is going; another cannot start. */
   running: boolean;
+  /** The plans could not be refreshed: they can be shown, not changed. */
+  locked: boolean;
   onShow: (plan: PlanSummary) => void;
   onMakeCurrent: (plan: PlanSummary) => void;
   onRename: (plan: PlanSummary, name: string) => Promise<boolean>;
@@ -95,7 +98,7 @@ export function PlanHistory({
                         />
                         <button
                           type="submit"
-                          disabled={busy || draft.trim() === ""}
+                          disabled={busy || locked || draft.trim() === ""}
                           className="rounded bg-primary-500 px-2 py-1 text-white hover:bg-primary-600 disabled:opacity-60"
                         >
                           Zapisz
@@ -146,11 +149,11 @@ export function PlanHistory({
                       </RowButton>
                     )}
                     {!plan.current && (
-                      <RowButton onClick={() => onMakeCurrent(plan)} disabled={busy}>
+                      <RowButton onClick={() => onMakeCurrent(plan)} disabled={busy || locked}>
                         Ustaw jako obecny
                       </RowButton>
                     )}
-                    <RowButton onClick={() => onReplan(plan)} disabled={busy || running}>
+                    <RowButton onClick={() => onReplan(plan)} disabled={busy || running || locked}>
                       Zmień plan od tej wersji
                     </RowButton>
                     {editing !== plan.id && (
@@ -159,7 +162,7 @@ export function PlanHistory({
                           setDraft(plan.name);
                           setEditing(plan.id);
                         }}
-                        disabled={busy}
+                        disabled={busy || locked}
                       >
                         Zmień nazwę
                       </RowButton>
@@ -167,7 +170,7 @@ export function PlanHistory({
                     {/* The current plan cannot be deleted — the school would be
                         left with none. Another has to be made current first. */}
                     {!plan.current && (
-                      <RowButton onClick={() => onDelete(plan)} disabled={busy} danger>
+                      <RowButton onClick={() => onDelete(plan)} disabled={busy || locked} danger>
                         Usuń
                       </RowButton>
                     )}

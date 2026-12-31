@@ -518,12 +518,24 @@ export interface TuitionSummary {
   byClass: TuitionPlan[];
 }
 
+/**
+ * A GET that has to bring something back. The shared client reads an empty
+ * body as undefined and passes JSON null through, which is right for a 204;
+ * where a page needs the data, either one is a failed load. It must not be
+ * taken for "there is none", which only a 404 says.
+ */
+async function load<T>(path: string): Promise<T> {
+  const body = await send<T | null | undefined>("GET", path);
+  if (body == null) throw new Error("serwer przysłał pustą odpowiedź");
+  return body;
+}
+
 export const api = {
   // /health sits at the root rather than under /api, so that a readiness probe
   // does not depend on the API routes being wired up.
   health: () => fetchJson<Health>("/health"),
 
-  listSchools: () => send<School[]>("GET", "/schools"),
+  listSchools: () => load<School[]>("/schools"),
   createSchool: (name: string, years: number) =>
     send<School>("POST", "/schools", { name, years }),
   updateSchool: (id: string, body: { name: string; years: number; settings: SchedulingSettings }) =>
@@ -617,7 +629,7 @@ export const api = {
 
   validate: (schoolId: string) => send<ValidationReport>("GET", `/schools/${schoolId}/validation`),
 
-  listPlans: (schoolId: string) => send<PlanSummary[]>("GET", `/schools/${schoolId}/plans`),
+  listPlans: (schoolId: string) => load<PlanSummary[]>(`/schools/${schoolId}/plans`),
   /** Starts a run, or joins the one already going. */
   individualPlans: (schoolId: string) =>
     send<TuitionSummary>("GET", `/schools/${schoolId}/individual-plans`),
@@ -632,9 +644,9 @@ export const api = {
   cancelGeneration: (schoolId: string) =>
     send<Generation>("DELETE", `/schools/${schoolId}/plans/generation`),
 
-  currentPlan: (schoolId: string) => send<Timetable>("GET", `/schools/${schoolId}/plans/current`),
+  currentPlan: (schoolId: string) => load<Timetable>(`/schools/${schoolId}/plans/current`),
   plan: (schoolId: string, planId: string) =>
-    send<Timetable>("GET", `/schools/${schoolId}/plans/${planId}`),
+    load<Timetable>(`/schools/${schoolId}/plans/${planId}`),
   teacherGaps: (schoolId: string) =>
     send<TeacherGaps[]>("GET", `/schools/${schoolId}/plans/current/gaps`),
   makePlanCurrent: (schoolId: string, planId: string) =>

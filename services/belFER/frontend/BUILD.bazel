@@ -1,4 +1,5 @@
 load("@npm//services/belFER/frontend:vite/package_json.bzl", vite_bin = "bin")
+load("@npm//services/belFER/frontend:vitest/package_json.bzl", vitest_bin = "bin")
 load("//tools/bazel:web_app.bzl", "web_app")
 
 # Type check, Vite build and nginx images: see tools/bazel/web_app.bzl.
@@ -7,6 +8,13 @@ web_app(
     vite = vite_bin.vite,
     backend_port = 8081,
     ts_deps = [":node_modules/react-calendar"],
+    vitest = vitest_bin.vitest_test,
+    test_deps = [
+        ":node_modules/@testing-library/dom",
+        ":node_modules/@testing-library/react",
+        ":node_modules/jsdom",
+        ":node_modules/vitest",
+    ],
     # An arkusz upload: the backend caps it at 20 MB, and the multipart
     # wrapping needs a little more.
     upload_limit = "21m",

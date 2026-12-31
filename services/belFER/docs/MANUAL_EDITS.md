@@ -54,6 +54,11 @@ time, and is told at once what each change breaks. Roadmap item 5.1.
   only the room.
 - **Cofnij** undoes the last change of the session, as many times as there
   were changes.
+- **If the plan cannot be reloaded** after a change, the week last loaded stays
+  on screen to read, and nothing on the page can change a plan or start a
+  generation until *Spróbuj ponownie* (or showing another version) succeeds.
+  The next change would otherwise be made against a week the server no longer
+  has. The session is not lost: it goes on once the plan is back.
 
 ## 3. What moves together
 
