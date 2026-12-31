@@ -3,7 +3,8 @@
 
     python3 tools/agent/guard_test.py
 
-Each case feeds the hook the JSON Claude Code would and checks the exit code.
+Each case feeds the hook the JSON Claude Code or Codex would and checks the
+exit code.
 """
 
 import json
@@ -88,10 +89,27 @@ WRITES = [
 ]
 
 
-def run(event: dict) -> int:
+def patch(*lines: str) -> str:
+    return "\n".join(["*** Begin Patch", *lines, "*** End Patch"])
+
+
+# Codex edits files with apply_patch; relative paths are from the session's cwd.
+PATCHES = [
+    (ALLOW, "/Users/bsadel/delFIN-agent", patch("*** Add File: note.md", "+hi")),
+    (ALLOW, "/Users/bsadel/delFIN-agent/services", patch("*** Update File: belFER/frontend/src/App.tsx", "@@", "-a", "+b")),
+    (ALLOW, "/Users/bsadel/delFIN-agent", patch("*** Add File: /tmp/pr-body.md", "+x")),
+    (REFUSE, "/Users/bsadel/delFIN-agent", patch("*** Update File: ../delFIN/CLAUDE.md", "@@", "-a", "+b")),
+    (REFUSE, "/Users/bsadel/delFIN-agent", patch("*** Add File: ok.md", "+x", "*** Update File: /Users/bsadel/.zshrc", "@@", "+y")),
+    (REFUSE, "/Users/bsadel/delFIN-agent", patch("*** Update File: a.md", "*** Move to: /Users/bsadel/delFIN/a.md")),
+    (REFUSE, "/Users/bsadel/delFIN-agent", patch("*** Delete File: /Users/bsadel/delFIN/README.md")),
+]
+
+
+def run(event, env=ENV) -> int:
     return subprocess.run(
         [sys.executable, os.path.join(HERE, "guard.py")],
-        input=json.dumps(event), text=True, env=ENV, capture_output=True,
+        input=event if isinstance(event, str) else json.dumps(event),
+        text=True, env=env, capture_output=True,
     ).returncode
 
 
@@ -99,6 +117,17 @@ def main() -> None:
     failures = 0
     cases = [(want, {"tool_name": "Bash", "tool_input": {"command": cmd}}, cmd) for want, cmd in BASH]
     cases += [(want, {"tool_name": tool, "tool_input": {"file_path": path}}, f"{tool} {path}") for want, tool, path in WRITES]
+    cases += [(want, {"tool_name": "apply_patch", "cwd": cwd, "tool_input": {"command": p}}, f"apply_patch in {cwd}: {p!r}")
+              for want, cwd, p in PATCHES]
+    cases += [
+        (ALLOW, {"tool_name": "Bash", "tool_input": {"command": ["git", "status"]}}, "command as a list"),
+        (REFUSE, {"tool_name": "Bash", "tool_input": {"command": ["bash", "-lc", "deploy-homelab.sh"]}}, "list command, home lab"),
+        (REFUSE, "not json", "guard's own error fails closed"),
+    ]
+    unconfigured = {k: v for k, v in ENV.items() if k != "AGENT_OWNER_CHECKOUT"}
+    if run({"tool_name": "Bash", "tool_input": {"command": "ls"}}, unconfigured) != REFUSE:
+        failures += 1
+        print("FAIL  want refuse without AGENT_OWNER_CHECKOUT")
     for want, event, label in cases:
         got = run(event)
         if got != want:

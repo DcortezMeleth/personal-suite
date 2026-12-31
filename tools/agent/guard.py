@@ -1,27 +1,42 @@
 #!/usr/bin/env python3
 """PreToolUse guard for the unattended issue worker (docs/decisions/0002).
 
-Claude Code runs this before every Bash, Edit, Write and NotebookEdit call the
-worker makes (tools/agent/worker-settings.json). Exit 0 lets the call through;
-exit 2 refuses it, and what is printed on stderr is shown to the agent as the
-reason. It runs with permissions bypassed, so this is the only thing between
-the worker and the home lab, the owner's checkout and the owner's database.
+The agent CLI runs this before every tool call the worker makes that runs a
+command or changes a file: Claude Code's Bash, Edit, Write and NotebookEdit
+(tools/agent/worker-settings.json), Codex's Bash and apply_patch (the hook
+worker.sh passes with `-c hooks.PreToolUse=…`). Both send the same JSON on
+stdin. Exit 0 lets the call through; exit 2 refuses it, and what is printed on
+stderr is shown to the agent as the reason. The worker runs with permissions
+and sandbox bypassed, so this is the only thing between it and the home lab,
+the owner's checkout and the owner's database.
 
 It is a list of tripwires, not a sandbox: it catches the commands an agent
-would plausibly type, not a determined attempt to get round it.
+would plausibly type, not a determined attempt to get round it. It fails
+closed: unconfigured, or on any error of its own, it refuses.
 
 Needs AGENT_WORKTREE (the worker's checkout) and AGENT_OWNER_CHECKOUT (the
-owner's), both exported by tools/agent/worker.sh.
+owner's), both set by tools/agent/worker.sh.
 """
 
 import json
 import os
 import re
 import sys
+import time
+
+
+SUBJECT = ""  # the call being checked, for the refusal log
 
 
 def refuse(why: str) -> None:
     print(f"Refused by tools/agent/guard.py: {why}", file=sys.stderr)
+    log = os.environ.get("AGENT_GUARD_LOG")  # ~/.agent-worker/guard.log, set by worker.sh
+    if log:
+        try:
+            with open(log, "a") as f:
+                f.write(f"{time.strftime('%F %T')}\t{SUBJECT[:300]!r}\t{why}\n")
+        except OSError:
+            pass
     sys.exit(2)
 
 
@@ -100,27 +115,44 @@ def inside(path: str, roots: list[str]) -> bool:
     return any(real == r or real.startswith(r + os.sep) for r in roots)
 
 
-def check_write(path: str) -> None:
+def check_write(path: str, base: str = "") -> None:
     if not path:
         return
     if not os.path.isabs(path):
-        path = os.path.join(WORKTREE, path)
+        path = os.path.join(base or WORKTREE, path)
     if not inside(path, [WORKTREE, *TMP_DIRS]):
         refuse(f"writes stay inside the worktree ({WORKTREE}) or /tmp; not {path}.")
 
 
+# Codex's apply_patch names every file it touches on one of these lines.
+PATCH_FILE = re.compile(r"^\*\*\* (?:Add File|Update File|Delete File|Move to): (.+?)\s*$", re.M)
+
+
 def main() -> None:
+    global SUBJECT
+    if "AGENT_WORKTREE" not in os.environ or "AGENT_OWNER_CHECKOUT" not in os.environ:
+        refuse("AGENT_WORKTREE and AGENT_OWNER_CHECKOUT are not set, so nothing can be checked.")
     event = json.load(sys.stdin)
     tool = event.get("tool_name", "")
     args = event.get("tool_input", {}) or {}
+    SUBJECT = f"{tool}: {args.get('command') or args.get('file_path') or args.get('notebook_path') or ''}"
     if tool == "Bash":
-        check_bash(args.get("command", ""))
+        cmd = args.get("command", "")
+        check_bash(" ".join(cmd) if isinstance(cmd, list) else cmd)
     elif tool in ("Edit", "Write", "MultiEdit"):
         check_write(args.get("file_path", ""))
     elif tool == "NotebookEdit":
         check_write(args.get("notebook_path", ""))
+    elif tool == "apply_patch":
+        for path in PATCH_FILE.findall(args.get("command", "")):
+            check_write(path, event.get("cwd", ""))
     sys.exit(0)
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except SystemExit:
+        raise
+    except Exception as e:  # a guard that crashes must not wave the call through
+        refuse(f"the guard itself failed ({type(e).__name__}: {e}).")
