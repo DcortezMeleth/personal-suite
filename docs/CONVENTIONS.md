@@ -105,8 +105,15 @@ build, and no test needs Postgres or the home lab.
 CI rebuilds and retests only what a change touches: Bazel's disk cache,
 saved by runs on `main`, carries every unchanged result over. A pull
 request that changes only documentation (Markdown, `docs/` folders,
-`.claude/`) runs no checks. No test runs the real FET engine; the solver's
-tests use a stand-in.
+`.claude/`) runs no checks.
+
+One check is run on demand, and is not part of `bazel test //...`:
+
+- **`services/belFER/fet/check-sample.sh`**: belFER's anonymised sample sheet
+  through the real FET engine, for a minute. belFER's tests use a stand-in for
+  FET, so run this after changing its exporter or its FET version
+  (`services/belFER/docs/RUNLOG.md`, "Checking the export against FET").
+  Needs docker.
 
 ---
 

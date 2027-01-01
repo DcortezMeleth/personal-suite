@@ -42,6 +42,46 @@ docker run --rm -v <run dir>:/data belfer-fet:local --inputfile=/data/school.fet
 How far it got is in `out/logs/max_placed_activities.txt`, and where it stuck
 is in `out/logs/difficult_activities.txt`.
 
+### Checking the export against FET
+
+No test runs FET, so this is how to find out, without a generation, that FET
+still takes the file the app writes:
+
+```sh
+services/belFER/fet/check-sample.sh              # 60 s of search
+services/belFER/fet/check-sample.sh --limit=15   # a quicker look
+```
+
+Run it after changing the exporter and after moving to a newer FET. It needs
+docker (it starts colima if that is stopped) and builds the FET image first.
+It needs no database and no real data: the school is the anonymised sample
+sheet (`testdata/arkusz/full-semester.xml`, first semester), with the room
+counts from REQUIREMENTS §2 and the limits of R11 added, because a sheet has
+neither.
+
+It says whether the file loaded, how many activities FET placed and when it
+got that far, and what FET said or was stuck on. If FET skipped part of the
+file and then refused the rest, it gives both. A FET that crashes or hangs
+fails the check, but the file still counts as loaded if the search had begun;
+if it had not, that is "not known".
+
+| It fails (exit 1) when | It passes when |
+|---|---|
+| FET cannot read the file | every activity was placed |
+| FET skipped part of it: an element it does not know, or activities missing | time ran out while FET was still placing |
+| FET calls the timetable impossible | |
+| FET placed nothing, crashed, or did not start | |
+| FET had to be killed, or ended with an error, even if its logs look good | |
+
+The seed is fixed (`--seed=` changes it), so the same code asks FET the same
+question. How far it gets in the time still depends on the machine. On failure
+the `.fet` file and FET's output stay in `~/.belfer/fet/check-…`; `--keep`
+keeps them always.
+
+It covers what the sample and those settings put in the file. Rules that are
+written only when a planner asks for them are not in it: home rooms, other
+preferences, unavailable hours, attendance, mixed pupils, a re-plan's base.
+
 ### Reading a result (from FEASIBILITY.md, learned the hard way)
 
 - **Only a completed run is a result.** "Placed N" is comparable between two

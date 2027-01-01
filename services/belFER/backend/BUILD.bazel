@@ -27,3 +27,13 @@ scala_binary(
     main_class = "bel.worker.Worker",
     deps = [":lib"],
 )
+
+# The anonymised sample sheet through the real FET engine, on demand. Started
+# by services/belFER/fet/check-sample.sh, which builds the FET image first. A
+# binary, not a test: `bazel test //...` never runs it.
+scala_binary(
+    name = "check_sample",
+    main_class = "bel.solver.SampleCheck",
+    resources = ["//services/belFER/testdata:testdata"],
+    deps = [":lib"],
+)
