@@ -6,7 +6,7 @@
 # infra/deploy-homelab.sh puts it there; the home network reaches it through
 # port forwards on pve01 (see the Homelab Overview note).
 #
-# Only the two frontends are published. Each one's nginx forwards /api to its
+# Only the frontends are published. Each one's nginx forwards /api to its
 # own backend over the compose network, so Postgres and the backends need no
 # port of their own — publishing them would only make the database and an API
 # without a login reachable from the rest of the house.
@@ -54,4 +54,16 @@ services:
   belfer-frontend:
     ports: !override
       - "9301:80"
+    restart: unless-stopped
+
+  chart-backend:
+    ports: !reset []
+    restart: unless-stopped
+    networks:
+      default:
+        ipv4_address: 172.30.10.12
+
+  chart-frontend:
+    ports: !override
+      - "9302:80"
     restart: unless-stopped

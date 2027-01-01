@@ -63,6 +63,7 @@ The usual causes:
 ```bash
 curl -s -m 10 https://finanse.lab.piernik.dev/health
 curl -s -m 10 https://plan.lab.piernik.dev/health
+curl -s -m 10 https://trening.lab.piernik.dev/health
 ```
 
 Add a line for each new app (its hostname is in docs/CONVENTIONS.md).

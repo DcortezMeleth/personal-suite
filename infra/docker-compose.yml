@@ -114,5 +114,31 @@ services:
     depends_on:
       - belfer-backend
 
+  # ── cHART ─────────────────────────────────────────────────────────────────
+  #
+  # The fitness app, in its own `chart` schema. Built by Bazel:
+  #   bazel run //services/cHART/backend:server_image_load
+  #   bazel run //services/cHART/frontend:frontend_image_load
+  chart-backend:
+    image: chart-backend:local
+    environment:
+      # Prefixed per app; see delfin's backend above.
+      CHART_DATABASE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-delfin}
+      CHART_DATABASE_USER: ${POSTGRES_USER:-delfin}
+      CHART_DATABASE_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in infra/.env — copy infra/.env.example}
+      CHART_SERVER_PORT: "8082"
+    ports:
+      - "8082:8082"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  chart-frontend:
+    image: chart-frontend:local
+    ports:
+      - "3002:80"
+    depends_on:
+      - chart-backend
+
 volumes:
   postgres18_data:

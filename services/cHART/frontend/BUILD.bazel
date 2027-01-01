@@ -1,0 +1,9 @@
+load("@npm//services/cHART/frontend:vite/package_json.bzl", vite_bin = "bin")
+load("//tools/bazel:web_app.bzl", "web_app")
+
+# Type check, Vite build and nginx images: see tools/bazel/web_app.bzl.
+web_app(
+    app = "cHART",
+    vite = vite_bin.vite,
+    backend_port = 8082,
+)

@@ -20,26 +20,27 @@ lowercase-then-UPPERCASE so the hint shows.** Ideally an animal.
 |---|---|---|
 | delFIN | *delfin*, dolphin | **FIN**ance |
 | belFER | *bełfer*, colloquial for a teacher | it plans a school's week |
+| cHART | *chart*, greyhound, the fastest running dog | **HART**, grit (*hart ducha*); in English, a chart: it follows training and health |
 
 A good one reads as an ordinary word, is pronounceable in both languages, and
 makes its purpose obvious only once you have seen the capitals.
 
 Derived names, from the app name `appNAME`:
 
-| What | Rule | delFIN | belFER |
-|---|---|---|---|
-| Directory | `services/<appNAME>/` | `services/delFIN/` | `services/belFER/` |
-| Lowercase key | `<appname>` | `delfin` | `belfer` |
-| Config root (HOCON) | `<appname> { … }` | `delfin` | `belfer` |
-| Env var prefix | `<APPNAME>_` | `DELFIN_` | `BELFER_` |
-| Postgres schema | `<appname>` | `delfin` | `belfer` |
-| Migrations | `db/<appNAME>/migrations/` | `db/delFIN/migrations/` | `db/belFER/migrations/` |
-| Scala package | a short lowercase syllable | `fin` | `bel` |
-| Compose services | `<appname>-backend`, `<appname>-frontend` | `delfin-backend`, `delfin-frontend` | `belfer-backend`, `belfer-frontend` |
-| Images | `<appname>-backend:local`, `<appname>-frontend:local[-arm64]` | `delfin-…` | `belfer-…` |
-| npm package | `@<appname>/app` | `@delfin/app` | `@belfer/app` |
-| Home-lab hostname | a Polish word for what it is for, `.lab.piernik.dev` | `finanse.` | `plan.` |
-| Run skill | a row and notes in `run-app` | ✓ | ✓ |
+| What | Rule | delFIN | belFER | cHART |
+|---|---|---|---|---|
+| Directory | `services/<appNAME>/` | `services/delFIN/` | `services/belFER/` | `services/cHART/` |
+| Lowercase key | `<appname>` | `delfin` | `belfer` | `chart` |
+| Config root (HOCON) | `<appname> { … }` | `delfin` | `belfer` | `chart` |
+| Env var prefix | `<APPNAME>_` | `DELFIN_` | `BELFER_` | `CHART_` |
+| Postgres schema | `<appname>` | `delfin` | `belfer` | `chart` |
+| Migrations | `db/<appNAME>/migrations/` | `db/delFIN/migrations/` | `db/belFER/migrations/` | `db/cHART/migrations/` |
+| Scala package | a short lowercase syllable | `fin` | `bel` | `hart` |
+| Compose services | `<appname>-backend`, `<appname>-frontend` | `delfin-backend`, `delfin-frontend` | `belfer-backend`, `belfer-frontend` | `chart-backend`, `chart-frontend` |
+| Images | `<appname>-backend:local`, `<appname>-frontend:local[-arm64]` | `delfin-…` | `belfer-…` | `chart-…` |
+| npm package | `@<appname>/app` | `@delfin/app` | `@belfer/app` | `@chart/app` |
+| Home-lab hostname | a Polish word for what it is for, `.lab.piernik.dev` | `finanse.` | `plan.` | `trening.` |
+| Run skill | a row and notes in `run-app` | ✓ | ✓ | ✓ |
 
 The prefix on env vars is not cosmetic: before belFER had one, both apps read
 `DATABASE_URL`, and pointing one at another database would have moved both.
@@ -58,11 +59,13 @@ Slots 0–9 are free of everything else on the laptop and the home lab.
 |---|---|---|---|---|---|
 | 0 | delFIN | 3000 | 8080 | 9300 | 172.30.10.10 |
 | 1 | belFER | 3001 | 8081 | 9301 | 172.30.10.11 |
+| 2 | cHART | 3002 | 8082 | 9302 | 172.30.10.12 |
 | *n* | next | 3000+*n* | 8080+*n* | 9300+*n* | 172.30.10.(10+*n*) |
 
 **The issue worker's checkout runs every app 100 higher** (delFIN 3100/8180,
-belFER 3101/8181; [decisions/0002](decisions/0002-agents-take-work-from-github-issues.md)),
-so it can smoke-test beside the owner's apps. The backend reads
+belFER 3101/8181, cHART 3102/8182;
+[decisions/0002](decisions/0002-agents-take-work-from-github-issues.md)), so it can
+smoke-test beside the owner's apps. The backend reads
 `<APPNAME>_SERVER_PORT`; Vite reads `<APPNAME>_DEV_PORT` for itself and the
 same `<APPNAME>_SERVER_PORT` for its proxy.
 
@@ -141,6 +144,6 @@ suite-level. Each log numbers on its own from 0001.
 - **One API client**: `api` / `request` from `libs/ui`. A failure throws an
   `ApiError` carrying the backend's own `{"error": …}` message.
 - **Language per app**, set in `index.html`'s `lang` and used throughout:
-  belFER is Polish because the planner is; delFIN is English.
+  belFER is Polish because the planner is; delFIN and cHART are English.
 - **No native dialogs**: confirmations use `ConfirmDialog`, never
   `window.confirm`/`alert`/`prompt`.
