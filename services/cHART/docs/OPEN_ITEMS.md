@@ -11,13 +11,12 @@ Requirements are in [REQUIREMENTS.md](REQUIREMENTS.md), phases in
 
 ## Where things stand
 
-Nothing is built beyond the skeleton (issue #4). Until a question is
-answered, work goes on with its **recommended** answer.
+Nothing is built beyond the skeleton (issue #4). The owner answered Q1–Q19 on
+2027-01-01 (issue #14). Q20–Q24 are open. Until a question is answered, work
+goes on with its **recommended** answer; only Q22 has none and waits for the
+owner.
 
-**To answer:** reply with numbers, for example "recommended, except 2C, 10B".
-Q1–Q12 keep the numbers from issue #5's comment, so they are not in order
-here. **Two recommendations differ from the defaults there, Q5 and Q6**,
-because of what Garmin and Strava now offer and allow.
+**To answer:** reply with numbers, for example "recommended, 21B, 22A".
 
 > **This repository is public.** Answer with the kind of thing ("a half
 > marathon in spring"), not with health details, exact dates or places. Those
@@ -25,184 +24,152 @@ because of what Garmin and Strava now offer and allow.
 
 ---
 
-## 1. Questions that block the next steps
+## 1. Open questions
 
-**Q5. How do we get data from Garmin?** *(blocks phase 1)*
-Garmin now has an official API for one's own data (REQUIREMENTS §5.1).
-- **A. The official personal API**, with file import as a fallback. Meant for
-  this use; read-only; a key to renew at least once a year.
-- B. The unofficial API. It can also send workouts to the watch, but logs in
-  with the owner's password, broke this year, and is a grey area.
-- C. Files only. Depends on nobody, and is manual for ever.
+**Q20. Merge duplicates automatically, or always ask?** *(blocks step 4.2)*
+- **A. Merge when the match is certain, suggest otherwise**
+  ([ARCHITECTURE §4.2](ARCHITECTURE.md#42-matching), rules 3 and 4).
+- B. Always ask. Safe, and tedious for a first import of hundreds.
 
-**Recommended: A.** Changed from the default (the unofficial API), which
-assumed that nothing official existed.
+**Recommended: A.** Every merge can be undone.
 
-**Q6. What do we do with Strava?** *(blocks phase 4)*
-Its API now needs a paid subscription, and its terms, as written, forbid
-keeping data over seven days, analysing it and combining it with other data
-(REQUIREMENTS §5.2).
-- **A. No API. Import the account archive by hand**, once or now and then,
-  for old workouts and titles that exist only on Strava. New activities come
-  from Garmin.
-- B. Use the API as first planned. New titles arrive by themselves; costs the
-  subscription, and storing and merging would go against the terms as
-  written. The owner's account carries that risk.
-- C. Leave Strava out. Least work; anything only on Strava is missing.
+**Q21. Original files in the database or in a folder?** *(blocks step 2.1)*
+- **A. Database.** Backed up already; the dump grows by about 100 MB a year.
+- B. A folder on the home lab. Smaller dumps; needs a volume and its own
+  backup.
 
-**Recommended: A.** Changed from the default (create an API application).
-*Is there anything on Strava that is not in Garmin?* If not, C is enough.
+**Recommended: A.** Moving out later is one script.
 
-~~**Q1. Name and address?**~~ **Settled 2027-01-01 by the owner:** the app is
-cHART (*chart*, a greyhound; HART, grit), at `chart.lab.piernik.dev`.
+**Q22. Strava's terms: use the API knowing what they say?** *(blocks step
+4.4)*
+The answer to Q6 is the API. Its terms, as written, forbid keeping data for
+more than seven days and combining it with other data, and cHART would do both
+([decisions/0006](decisions/0006-strava-by-api-archive-for-old-history.md)).
+- A. Yes. Strava may end the access; Garmin and the archive remain.
+- B. No. Strava comes from the archive alone, and new titles arrive only with
+  the next one.
 
-**Q10. Interface language?** *(blocks step 0.3)*
-- **A. Polish**, like belFER.
-- B. English, like delFIN.
+**No recommendation: the risk is the owner's.** Without an answer, 4.4 is not
+built. Steps 4.1–4.3 are the same either way.
 
-**Recommended: A**, the default. The skeleton in PR #12 was built in English,
-so A means a small change right after it; B means none.
+**Q23. What does Pyramid do when there is no event?** *(blocks step 5.4)*
+It is the default method (Q9) and general fitness is the usual goal (Q3), but
+its phases are counted back from a race.
+- **A. Four-week cycles without an end**, three building and one lighter, up to
+  a ceiling and then holding. Signing up for an event rebuilds the weeks ahead
+  into phases ([PLANNING §5.2](research/PLANNING.md#52-the-rules-of-pyramid)).
+- B. Without an event the app suggests Steady threshold, which was made for
+  that.
 
-**Q7. How much history?** *(blocks step 1.6)*
-- **A. All activities; one year of daily health data.**
-- B. Everything of both. Slower first import, longer trends.
-- C. From a chosen date.
+**Recommended: A.** The default then works for the usual goal.
 
-**Recommended: A.** More health data can be fetched later. How far back
-Garmin's API reaches is not published; if it falls short, Garmin's account
-export should fill the gap.
-
-## 2. Questions about training
-
-**Q2. Which sports count, and which is primary?**
-- **A. Running primary, cycling second, others logged.** Plans are for
-  running.
-- B. Cycling primary. Better with a power meter; other planning methods.
-- C. Several equal, as for triathlon. The plan model must balance sports from
-  the start.
-
-**Recommended: A.** Every sport with heart rate adds to load in any case.
-
-**Q3. What is the goal?** *(blocks phase 5)*
-- A. A race. Which distance, and roughly when?
-- B. General fitness, no date.
-- **C. Both:** a target race, and general fitness between races.
-
-**Recommended: C.**
-
-**Q4. Which devices?** *(blocks step 2.4)*
-Which Garmin watch, is there a chest strap, a cycling power meter, a scale
-that reports to Garmin?
-- **A. A recent watch with HRV, wrist heart rate, no power meter.**
-- B. The same with a chest strap: heart-rate load on intervals becomes more
-  trustworthy.
-- C. With a power meter: cycling load can use power.
-
-**Recommended: assume A**, and correct it with the real list.
-
-**Q8. Which source wins in a merged activity?**
-- **A. Garmin for numbers; Strava for title and description** where it has
-  its own.
-- B. Garmin for everything.
-
-**Recommended: A.** It matters only if Strava is imported (Q6).
-
-**Q9. How are plans made?** *(blocks phase 5)*
-- **A. Generated from a chosen method, adjustable by hand.**
-- B. Templates filled in by hand.
-- C. Only the next week suggested, from recent load.
-
-**Recommended: A**, built so that planning by hand works first (step 5.2).
-Sending workouts to the watch stays for later: the official API cannot.
-
-**Q13. Which number first on the dashboard?** *(new)*
-- **A. The fitness / fatigue / form chart.**
-- B. Hours and distance per week. Simpler, and says nothing about tiredness.
-- C. Today: the workout and whether you are rested.
-
-**Recommended: A**, with C as a strip above it once there is a plan.
-
-**Q14. How does the app know when you can train?** *(new, blocks step 5.1)*
-- **A. Entered in the app:** days of the week and the longest session on
-  each, changeable for a single week.
-- B. Only a number of sessions a week; the app picks the days.
-
-**Recommended: A.** No need to answer with the days here.
-
-**Q15. Where do heart-rate zones come from?** *(new, blocks step 2.3)*
-- **A. Garmin's zones, which can be overridden in Settings.**
-- B. Always entered by hand, from a lab or field test.
-
-**Recommended: A.** If you have had a test done, say so (not the values):
-measured thresholds are better than the watch's.
-
-**Q18. What happens when a workout is missed?** *(new)*
-- **A. The app proposes a change and waits for a yes.**
-- B. The plan adapts by itself.
-- C. Nothing; adjust by hand.
+**Q24. One plan for running and cycling, or one for each?** *(blocks step
+5.2)*
+- **A. One plan.** Each workout has its sport, each week a target per sport,
+  and hard days of both are spaced together.
+- B. Two plans side by side. Simpler to generate; nothing stops a hard ride
+  the day before a hard run.
 
 **Recommended: A.**
 
-## 3. Questions about scope and privacy
-
-**Q11. Other data?**
-- **A. Weight if Garmin has it; no nutrition.**
-- B. Neither.
-- C. Both. Garmin's API does offer food logs, if they are kept there.
-
-**Recommended: A.**
-
-**Q12. Where can it be reached?**
-- **A. Home network only**, asking the sources for new data on a schedule.
-- B. From the internet. Would need a login and exposing the home lab.
-
-**Recommended: A.** Garmin's personal API can only be asked, so B would not
-bring data sooner.
-
-**Q16. Will you use it on a phone?** *(new)*
-- **A. Desktop first; today and the calendar readable on a phone.**
-- B. Desktop only, like belFER.
-- C. Phone first. Changes the mockups (issue #8).
-
-**Recommended: A.** With Q12 A it works on the phone only at home.
-
-**Q17. Routes and maps?** *(new)*
-- **A. Keep the original files, which contain the route; show no map.**
-- B. Show maps from an outside tile server, which then learns the places.
-- C. Remove positions on import. Most private; cannot be undone without
-  importing again.
-
-**Recommended: A.**
-
-**Q19. May health data go to an outside AI model?** *(new)*
-For example, to comment on a week or explain a plan.
-- **A. No.** Plans and comments come from rules the app can explain.
-- B. Yes, when asked, showing what would be sent. Never data from Strava's
-  API, whose terms forbid it.
-
-**Recommended: A.** B can be added later; data once sent cannot be taken
-back.
+Smaller questions, each with a default that work follows, are in
+[PLANNING §7](research/PLANNING.md#7-for-the-owner) (P3, P4) and
+[METRICS §10](research/METRICS.md#10-for-the-owner) (M1–M3).
 
 ---
 
-## 4. For the owner to do
+## 2. Settled by the owner on 2027-01-01
 
-1. **Create the Garmin key**, once Q5 is answered A and step 1.1 is ready: in
+~~**Q1. Name and address?**~~ **Settled 2027-01-01:** the app is cHART
+(*chart*, a greyhound; HART, grit), at `chart.lab.piernik.dev`.
+
+~~**Q2. Which sports count, and which is primary?**~~ **Settled 2027-01-01:**
+every activity is recorded and counts towards overall fitness. **Plans for
+running and cycling**, both from the start. Other sports are only recorded and
+counted.
+
+~~**Q3. What is the goal?**~~ **Settled 2027-01-01:** mainly general fitness,
+and training towards an event when the owner signs up for one.
+
+~~**Q4. Which devices?**~~ **Settled 2027-01-01:** a Garmin **fenix 6** (wrist
+heart rate, sleep stages, stress, Body Battery, pulse oximeter; no HRV status)
+and an **HRM-Pro** chest strap. No power meter. Weight is typed into the app,
+plus Garmin's value where there is one.
+
+~~**Q5. How do we get data from Garmin?**~~ **Settled 2027-01-01:** A, the
+official Personal API.
+
+~~**Q6. What do we do with Strava?**~~ **Settled 2027-01-01:** B, its **API**;
+the owner already pays for Strava. The terms remain a risk to confirm (Q22).
+The archive fills the old history.
+
+~~**Q7. How much history?**~~ **Settled 2027-01-01:** B, everything, activities
+and daily health data.
+
+~~**Q8. Which source wins in a merged activity?**~~ **Settled 2027-01-01:** A,
+Garmin for numbers, Strava for title and description.
+
+~~**Q9. How are plans made?**~~ **Settled 2027-01-01:** generated
+automatically, adjustable by hand, **from a popular method the owner picks in
+Settings**: at least 80/20 (polarized), a threshold-heavy method, and Pyramid
+as the default.
+
+~~**Q10. Interface language?**~~ **Settled 2027-01-01:** A, Polish.
+
+~~**Q11. Other data?**~~ **Settled 2027-01-01:** weight now; no nutrition.
+
+~~**Q12. Where can it be reached?**~~ **Settled 2027-01-01:** A, home network
+only.
+
+~~**Q13. Which number first on the dashboard?**~~ **Settled 2027-01-01:** A,
+the fitness / fatigue / form chart, with today as a strip above it once there
+is a plan.
+
+~~**Q14. How does the app know when you can train?**~~ **Settled 2027-01-01:**
+A, days and the longest session on each, entered in the app and changeable for
+a single week.
+
+~~**Q15. Where do heart-rate zones come from?**~~ **Settled 2027-01-01:** A,
+Garmin's, which can be overridden in Settings.
+
+~~**Q16. Will you use it on a phone?**~~ **Settled 2027-01-01:** desktop first.
+**Today, the assistant and the calendar work well on a phone.** With Q12, only
+at home.
+
+~~**Q17. Routes and maps?**~~ **Settled 2027-01-01:** A, keep the original
+files, which contain the route; show no map.
+
+~~**Q18. What happens when a workout is missed?**~~ **Settled 2027-01-01:** A,
+the app proposes a change and waits for a yes.
+
+~~**Q19. May health data go to an outside AI model?**~~ **Settled 2027-01-01:**
+no outside model for now. The "what now?" assistant sits behind an interface,
+so a local small language model or Codex can be added later.
+
+**Added by the owner on 2027-01-01: the "what now?" assistant** (UC-26). The
+owner says what today allows and gets the session that uses it best. It starts
+as a form and rules, with the weather from Open-Meteo. Issue #29 designs it.
+
+---
+
+## 3. For the owner to do
+
+1. **Create the Garmin key**, once step 1.1 is ready: in
    [Garmin Connect](https://connect.garmin.com/app/settings/personalApiToken),
    valid for a year. It is shown once; put it in `infra/.env`, not in an
    issue. Read the terms shown there first: they were not read for this
    document.
-2. **Request the Strava archive**, if Q6 is answered A
+2. **Request Garmin's account export** early. It
+   [can take up to 30 days](https://takeoutday.org/guides/how-to-export-garmin-connect-data)
+   and fills in old years if the API stops at about one (step 1.6).
+3. **Request the Strava archive** before step 4.1
    ([how](https://support.strava.com/en-us/articles/15401919-exporting-your-data-and-bulk-export)).
-   Keep it out of the repository.
+4. **Answer Q22** before step 4.4. Only after a yes, create a Strava API
+   application.
 
-## 5. To check while building
+Keep both exports out of the repository.
 
-1. How far back Garmin's personal API reaches, and its rate limits. Neither
-   is published. Step 1.1.
-2. Whether its activity files are complete.
-   [One report](https://the5krunner.com/2026/10/22/garmin-personal-api/) says
-   Garmin removes some undocumented fields from files delivered through its
-   API; not confirmed for personal keys. Step 2.1.
-3. What the Strava archive contains: original files, and titles in which
-   form. Step 4.1.
+## 4. To check while building
+
+Listed once, with the step each belongs to, in
+[ARCHITECTURE §10](ARCHITECTURE.md#10-to-check-with-real-data).

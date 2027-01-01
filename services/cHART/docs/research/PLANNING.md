@@ -8,10 +8,12 @@ and defines *load*, *fitness*, *threshold* and the rest.
 This is research for the owner to decide from. Nothing here is built, and
 nothing here is medical advice. All example numbers are invented.
 
-`Qn` and `UC-n` refer to `OPEN_ITEMS.md` and `REQUIREMENTS.md` (issue #5,
-PR #13). Unanswered questions are assumed to get their recommended answer:
-running first, a race plus general fitness between races, plans generated and
-adjusted by hand, the app proposes and the owner accepts.
+`Qn` and `UC-n` refer to `OPEN_ITEMS.md` and `REQUIREMENTS.md`. Brought in line
+with the owner's answers of 2027-01-01: plans for **running and cycling**;
+**general fitness as the usual goal**, and an event when the owner signs up for
+one; a method picked in Settings; no power meter; the app proposes and the
+owner accepts. "Race" below means any such event, a cycling one too. Most of the
+evidence is about runners; where it is not, the text says so.
 
 ---
 
@@ -20,16 +22,19 @@ adjusted by hand, the app proposes and the owner accepts.
 - **No method wins clearly.** Compared fairly, the well-known ones end up
   close together. What they share matters more: mostly easy running, one to
   three harder days a week, gradual growth, easier weeks, a taper.
-- **First method: "Pyramid"** (*Piramida*). Easy running, a weekly long run,
-  one or two harder days mostly around threshold, in classic phases towards a
-  race. It suits an amateur best, resembles most published marathon plans, and
-  is the easiest to generate and repair.
-- **Second method: "Steady threshold"** (*Stały próg*), after the "Norwegian
-  singles" idea: the same week repeated, with no race date. It covers general
-  fitness between races, and being built differently it is the real test of
-  the plan model.
-- **Polarized is a setting of the first method, not a method of its own.** It
-  changes what the hard days contain, not how the plan is built.
+- **Three methods to pick from** (Q9): Pyramid, a threshold-heavy one and
+  80/20.
+- **The default, built first: "Pyramid"** (*Piramida*). Easy running, a weekly
+  long run, one or two harder days mostly around threshold, in classic phases
+  towards a race, or in repeating cycles without one. It suits an amateur best,
+  resembles most published marathon plans, and is the easiest to generate and
+  repair.
+- **The threshold-heavy one: "Steady threshold"** (*Stały próg*), after the
+  "Norwegian singles" idea: the same week repeated, with no race date. It
+  covers general fitness between races, and being built differently it is the
+  real test of the plan model.
+- **80/20 (polarized) is offered as a method, and built as a variant of
+  Pyramid.** It changes what the hard days contain, not how the plan is built.
 - **Do not copy named plans** (Pfitzinger, Hansons, Daniels). They are books.
   Their principles can be used; their tables and names should not be.
 - **The model:** goal → phases → weeks → workouts → steps. Each workout knows
@@ -257,7 +262,7 @@ Garmin's daily suggestions cost nothing.
 Open tools exist for *writing workout files*, such as
 [Kaiord](https://github.com/pablo-albaladejo/kaiord) (between FIT, TCX and
 ZWO). They matter once workouts go to the watch, which the official API cannot
-do (Q9).
+do.
 
 ---
 
@@ -267,8 +272,9 @@ do (Q9).
 
 | Order | Method | For | Structure |
 |---|---|---|---|
-| **1** | **Pyramid** (*Piramida*) | a race | linear phases; pyramidal; may turn polarized near the race |
-| **2** | **Steady threshold** (*Stały próg*) | between races, or no date | one week repeated; no phases |
+| **1** | **Pyramid** (*Piramida*), the default | general fitness or a race | four-week cycles, or linear phases towards a race; pyramidal; may turn polarized near the race |
+| **2** | **Steady threshold** (*Stały próg*) | general fitness, few hours a week | one week repeated; no phases |
+| **3** | **80/20** (*80/20*) | five or more sessions a week | as Pyramid, with polarized hard days |
 | later | Easy only (*Spokojna baza*) | after a break or illness | easy runs under a ceiling |
 | not planned | block, double threshold, copies of named plans | – | – |
 
@@ -286,15 +292,26 @@ do (Q9).
    heart rate from the wrist is still useful.
 
 **What speaks against it:** someone very well trained, or preparing for 5 km,
-may do better polarized. The last phase allows for that. If the owner mainly
-cycles (Q2 B) with a power meter, a threshold-heavy plan is the better first
-choice, and this section should be reconsidered.
+may do better polarized. The last phase allows for that, and 80/20 can be
+picked. For cycling a threshold-heavy plan suits as well (§3.1), and can be
+picked too.
+
+**80/20 counts sessions** (§2): about four of five are easy, and the fifth is
+hard rather than moderate. With three sessions a week that leaves less than one
+hard day, so the app recommends Pyramid there.
 
 ### 5.2 The rules of Pyramid
 
 Rules marked † are conventions of the field, not proven; they are settings.
 
-**Phases**, counted back from the race:
+**Without a race**, the usual case, there are no phases to count back. The
+recommendation (Q23) is **four-week cycles without an end**: three building
+weeks and a lighter one, one harder day a week in one cycle and two in the
+next†. Load grows as below up to the ceiling, or to what the owner's days allow,
+and then holds. There is no taper. Signing up for a race rebuilds the weeks
+ahead into the phases below.
+
+**With a race**, the phases are counted back from it:
 
 | Phase | Weeks of 16 | Harder days | Contents |
 |---|---|---|---|
@@ -314,12 +331,15 @@ about eight weeks the app says that it can only maintain and taper.
   5 ± 3% a week.
 - Every fourth week is lighter, about 70%†.
 - Never more than 1.5 × the starting load in one plan†. If the goal needs
-  more, say so.
+  more, say so. A plan without an end holds there, until the owner raises it.
+- With both sports planned, each week has a target per sport (Q24), and each
+  starts from that sport's own last four weeks. Other sports are not planned,
+  but their load counts in fitness and fatigue.
 
 **Workouts**
 
-- Never harder days back to back; at least one easy day between them and the
-  long run where the owner's days allow†.
+- Never harder days back to back, whichever sport they are in; at least one
+  easy day between them and the long run where the owner's days allow†.
 - The long run is **at most 10% longer than the longest in the last 30 days**
   ([5,205 runners](https://pmc.ncbi.nlm.nih.gov/articles/PMC12421110/)), no
   longer than the owner's limit for that day, and about a third of the week†.
@@ -328,9 +348,21 @@ about eight weeks the app says that it can only maintain and taper.
 - With three days a week: long, threshold, easy. Fewer than three: the app
   says that the method does not fit.
 
+**What differs for cycling.** This is practice, not checked in studies here:
+
+- Targets are **heart rate for easy and threshold rides, effort for short
+  intervals**. Speed is no target, and there is no power meter.
+- The threshold heart rate is the cycling one (METRICS §7).
+- The 10% rule for the long run comes from a study of runners' injuries and
+  applies to runs only. A long ride is held by the week's growth and the
+  owner's limit for the day.
+- Races by distance do not compare: a ride's goal is mostly its expected time.
+- An easy ride may replace an easy run, since it spares the legs; a long run is
+  not replaced when a running race is ahead.
+
 ### 5.3 A generated week
 
-Five days available, in the build phase, load 340:
+Five days available, running only, in the build phase, load 340:
 
 | Day | Workout | Purpose | Importance | Load |
 |---|---|---|---|---|
@@ -344,9 +376,9 @@ Five days available, in the build phase, load 340:
 
 ### 5.4 A whole plan, checked
 
-Sixteen weeks from a steady 250 a week, using the rules above and the model
-from METRICS §3. *B* base or build, *r* lighter, *S* specific, *T* taper; the
-last week leaves out the race.
+Sixteen weeks towards a race, from a steady 250 a week, using the rules above
+and the model from METRICS §3. *B* base or build, *r* lighter, *S* specific,
+*T* taper; the last week leaves out the race.
 
 | Week | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -401,6 +433,7 @@ erDiagram
   method_config ||--o{ plan : "generated with"
   plan ||--|{ phase : "in order"
   phase ||--|{ plan_week : contains
+  plan_week ||--|{ week_target : "one per sport"
   plan_week ||--o{ planned_workout : contains
   planned_workout ||--o{ step : "in order"
   planned_workout |o--o| activity : "fulfilled by"
@@ -408,14 +441,14 @@ erDiagram
 
   goal {
     text kind "race or general"
-    text sport
+    text sport "running or cycling; empty when general"
     date race_date "empty when general"
     int distance_m
     int target_time_s "optional"
     text priority "A, B or C"
   }
   method_config {
-    text method "pyramid, steady-threshold"
+    text method "pyramid, steady-threshold, polarized"
     int version
     jsonb parameters "growth, lighter weeks, limits"
   }
@@ -423,15 +456,18 @@ erDiagram
     date start_on
     date end_on "empty = open-ended"
     text status "draft, active, finished, abandoned"
-    jsonb inputs "days, limits, starting load, thresholds"
+    jsonb inputs "sports, days, limits, starting load, thresholds"
   }
   phase {
     int position
-    text focus "base, build, specific, taper, steady"
+    text focus "base, build, specific, taper, steady, cycle"
   }
   plan_week {
     date monday
-    text kind "building, lighter, taper, race"
+    text kind "building, lighter, holding, taper, race"
+  }
+  week_target {
+    text sport
     real target_load
     int target_minutes
   }
@@ -457,7 +493,7 @@ erDiagram
 ```
 
 Steps could equally be one JSON column in `planned_workout`, since they are
-always read together, which is what PR #15 sketched. The table above shows
+always read together. The table above shows
 what they contain; the migration decides.
 
 ### 6.2 The choices in it
@@ -470,7 +506,8 @@ what they contain; the migration decides.
 - **Planned load is computed by the same formula as actual load** (METRICS
   §2.3), from the expected heart rate of each step, so planned and done
   compare, and the fitness chart can continue into the future.
-- **The week has a target; the workouts add up to it.** Moving a workout
+- **The week has a target per sport; the workouts add up to it**, and the
+  sports' loads to the week's. Moving a workout
   shows at once what happens to the week.
 - **Workouts changed by hand are marked** and survive regenerating.
 - **The past is never regenerated.** Rebuilding replaces only future
@@ -504,8 +541,9 @@ every generated week. A method is rules and parameters. It never adds tables.
 | Lydiard | base, hills as `intervals`, sharpening; long phases | yes |
 | Double threshold | two workouts on one `day` | yes; **a day may hold several workouts** |
 | Norwegian singles | one `steady` phase without an end; weeks are created a few ahead | yes; **`end_on` may be empty** |
+| Pyramid without a race | one `cycle` phase without an end, weeks building, lighter or holding | yes, the same way |
 | Several races | the A race shapes the phases; B and C are workouts with purpose `race` | yes |
-| Several sports | `sport` on each workout; load adds up | mostly; balancing sports needs a target per sport, added to the week if Q2 is C |
+| Running and cycling (Q2) | `sport` on each workout, a target per sport in each week | yes |
 | Xert, Garmin suggestions | a day's load target without a workout | no, on purpose |
 
 The two in bold are the easiest to rule out by accident, and expensive to add
@@ -515,23 +553,14 @@ later.
 
 ## 7. For the owner
 
-Everything has a default; answer only what should differ.
+P1 and P2 are settled. P3 and P4 have a default; answer only what should
+differ.
 
-**P1. The first method?**
-- **A. Pyramid**, turning polarized near a short race.
-- B. Steady threshold first. Simpler, useful without a race; does not lead up
-  to one.
-- C. Another from §3.
+~~**P1. The first method?**~~ **Settled 2027-01-01 (Q9):** Pyramid, the
+default.
 
-**Recommended: A**, if there is a race in mind (Q3). With no race in the next
-half year, B gives something useful sooner.
-
-**P2. How many methods to offer?**
-- **A. Two**, then see.
-- B. One. Less to build; the model stays untested.
-- C. Many to choose from. Most would differ only in name.
-
-**Recommended: A.**
+~~**P2. How many methods to offer?**~~ **Settled 2027-01-01 (Q9):** at least
+three: Pyramid, a threshold-heavy one and 80/20.
 
 **P3. How fast may load grow?**
 - **A. About 4% in a building week, at most 1.5 × in one plan.**
@@ -542,7 +571,7 @@ half year, B gives something useful sooner.
 
 **P4. What are targets shown in?**
 - **A. Easy runs by heart rate, harder ones by pace, with effort beside
-  both.**
+  both.** Rides by heart rate, short intervals by effort.
 - B. Everything by heart rate. Simple, and wrong for short repeats.
 - C. Everything by pace. Wrong on hills, in heat and on trails.
 
@@ -552,17 +581,18 @@ half year, B gives something useful sooner.
 
 ## 8. What it means for the roadmap
 
-Suggestions for `ROADMAP.md` (PR #13); this document changes nothing there.
+`ROADMAP.md` has the steps; these are the details behind them.
 
-- **5.1** also takes the longest session for each day, and priority A, B or C
-  for a race.
+- **5.1** takes the sports, the longest session for each day, and priority A, B
+  or C for a race.
 - **5.2** creates the model in §6, including several workouts a day and plans
   without an end.
 - **5.3** needs purpose and importance to be set by hand as well.
-- **5.4** is Pyramid. Test `check` on many generated plans, and compare them
-  with the averages of the 92 published ones.
+- **5.4** is Pyramid, with a race and without. Test `check` on many generated
+  plans, and compare them with the averages of the 92 published ones.
 - **5.5** follows §5.5.
 - **5.6** is Steady threshold.
+- **5.7** is 80/20, as a variant of Pyramid.
 
 ---
 
@@ -577,7 +607,8 @@ Suggestions for `ROADMAP.md` (PR #13); this document changes nothing there.
   They change often.
 - **Judgement, not evidence:** the ratings for generating and adapting, the
   approximate distributions in §3.1, the phase lengths in §5.2, the gap limits
-  in §5.5 (modelled on Runna's), and every rule marked †.
+  in §5.5 (modelled on Runna's), the cycles without a race and the rules for
+  cycling in §5.2, and every rule marked †.
 - Most studies last 8–16 weeks, with few women and mostly trained people.
   None compares what matters most here: whether the owner keeps following the
   plan. That is one more reason to choose the forgiving one.

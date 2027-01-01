@@ -1,13 +1,13 @@
 # cHART — architecture
 
 How cHART gets, stores and computes its data. Written 2026-12-31, before any
-of it is built. The expensive choices have their own records in
-[decisions/](decisions/README.md); they are proposals, and merging them
-accepts them. What only the owner can answer is in [§11](#11-open-questions).
+of it is built, and brought in line with the owner's answers of 2027-01-01. The
+expensive choices have their own records in [decisions/](decisions/README.md).
+What the owner answered, and what is still open, is in [§11](#11-questions).
 
-What the app must do is in `REQUIREMENTS.md` (issue #5, PR #13); `UC-n` and
-`Qn` below refer to it and to `OPEN_ITEMS.md` beside it. How load and
-fitness are calculated is issue #7's subject; here is only where that happens.
+What the app must do is in `REQUIREMENTS.md`; `UC-n` and `Qn` below refer to it
+and to `OPEN_ITEMS.md` beside it. How load and fitness are calculated is in
+`research/METRICS.md`; here is only where that happens.
 
 **How sure we are.** Nothing here was tried against a real account. Facts come
 from the services' own documents where they exist. Where only another project
@@ -21,10 +21,11 @@ check first.
 - **Garmin is the main source, through its official Personal API**, which
   opened to individuals in October 2026. The Scala backend calls it directly;
   no sidecar. ([0001](decisions/0001-garmin-personal-api-from-the-backend.md))
-- **Strava comes in through the account archive, not its API.** The API's
-  terms forbid keeping data for more than seven days and combining it with
-  other data, which is what cHART is for.
-  ([0002](decisions/0002-strava-by-archive-not-by-api.md))
+- **Strava comes in through its API, and its account archive fills the old
+  history.** The API's terms, as written, forbid keeping data for more than
+  seven days and combining it with other data. The owner confirms that risk
+  before phase 4 (Q22).
+  ([0006](decisions/0006-strava-by-api-archive-for-old-history.md))
 - **One canonical activity, linked to every source record.** Strava's
   `external_id` cannot be relied on to hold Garmin's activity id, as the issue
   assumed; matching uses the FIT file's identity, then time, sport, duration
@@ -37,6 +38,9 @@ check first.
 - **Load is stored per activity with the method that made it; the curves are
   computed when asked for.** Changing the method recomputes, it does not
   migrate. ([0005](decisions/0005-metrics-are-derived-and-replaceable.md))
+- **The weather for the "what now?" assistant comes from Open-Meteo**, which
+  is told only a town's rounded coordinates (§8). Issue #29 designs the
+  assistant itself.
 
 ```mermaid
 flowchart LR
@@ -44,7 +48,9 @@ flowchart LR
   GC -- uploads --> ST[Strava]
   GC -- "Personal API<br/>polled over HTTPS" --> SY
   GC -. "account export, by hand" .-> IM
+  ST -- "API, polled<br/>(once Q22 is answered)" --> SY
   ST -. "account archive, by hand" .-> IM
+  OM[Open-Meteo] -- forecast --> AS
   subgraph lab [home lab, LAN only]
     subgraph be [chart-backend]
       SY[sync] --> RAW
@@ -52,6 +58,8 @@ flowchart LR
       RAW[store originals] --> MA[match and merge]
       MA --> LO[load per activity]
       LO --> API[HTTP API<br/>curves folded here]
+      LO --> AS[assistant: rules]
+      AS --> API
     end
     DB[(Postgres<br/>schema chart)]
     be <--> DB
@@ -187,6 +195,7 @@ sequenceDiagram
 | HRV | `/hrv-service/hrv/daily/{from}/{to}` | not stated |
 | VO₂max | `/metrics-service/metrics/maxmet/daily/{from}/{to}` | not stated |
 | Weight | `/weight-service/weight/all/{from}/{to}` | 364 days |
+| Blood oxygen | `/wellness-service/wellness/daily/spo2acclimation/{date}` | one day |
 | Heart-rate zones | `/biometric-service/heartRateZones/v2` | – |
 
 Things a first client would trip over:
@@ -223,7 +232,9 @@ and the images are not published.
 
 ## 3. Strava
 
-### 3.1 The API, and why not
+Decision: [0006](decisions/0006-strava-by-api-archive-for-old-history.md).
+
+### 3.1 The API, for what is new
 
 What the API offers is well documented:
 
@@ -240,9 +251,10 @@ What the API offers is well documented:
 **Polling or webhooks.** The home lab has no public address, so webhooks
 would mean publishing an endpoint through a tunnel. For one athlete, polling
 twice an hour costs about 50 of the 1,000 daily requests. Polling is enough;
-what it gives up is hearing of deletions, which needs a periodic re-read.
+what it gives up is hearing of deletions, which needs a periodic re-read. Each
+round re-reads the last seven days, so a title changed in that time arrives.
 
-The obstacle is not technical. The
+**The open risk is the terms, not the technique.** The
 [API policy](https://www.strava.com/legal/api_policy) in force since 1 June
 2026 says:
 
@@ -250,17 +262,19 @@ The obstacle is not technical. The
 |---|---|---|
 | 6.2 | "You may not retain Strava Data in your cache for longer than seven (7) days." | a history over years |
 | 5.4 | "You may not combine Strava Data with other customer data", nor process it "for the purposes of analytics" | merging with Garmin; fitness curves |
-| 5.3 | no use in connection with "any AI Application" | asking a model about one's training, later |
-| 3.3 | small applications are "subject to subscription requirements" | a running cost |
+| 5.3 | no use in connection with "any AI Application" | a language model behind the assistant, later |
+| 3.3 | small applications are "subject to subscription requirements" | nothing: the owner already pays |
 
 It makes no exception for one's own data in one's own application. This is a
-plain reading, not legal advice.
+plain reading, not legal advice. The owner chose the API (Q6) and still has to
+confirm this risk (Q22); until then nothing calls it. Should the access end,
+only the polling stops: what is stored stays, and the archive remains.
 
-### 3.2 The archive instead
+### 3.2 The archive, for old history
 
-The same policy leaves one door open: each user has the right to export their
-own data "through the Bulk Data Export Tool", and "nothing in this Agreement
-is intended to limit or condition that" (section 6.6).
+The same policy does not touch the archive: each user has the right to export
+their own data "through the Bulk Data Export Tool", and "nothing in this
+Agreement is intended to limit or condition that" (section 6.6).
 
 The [archive](https://support.strava.com/en-us/articles/15401919) is requested
 in the account settings and arrives as a link by e-mail. By the accounts of
@@ -270,18 +284,18 @@ file name) and a folder of the
 the API for matching: an activity that came from Garmin should bring the same
 FIT file Garmin has (§4, §10).
 
-What it costs: titles written on Strava arrive only with the next archive.
-Little else is lost, because a workout recorded on the watch is in Garmin
-first ([0002](decisions/0002-strava-by-archive-not-by-api.md)).
+On its own it would bring new titles only with the next archive, which is why
+it fills the old history and the API brings what is new. Both write records of
+the source `strava` under Strava's activity id, so an activity that came both
+ways is one record (§4.2, rule 2). It keeps the file from the archive.
 
 Two traps. The column headers are
 [in the account's language](https://flaviocopes.com/apps/archive-organizer-for-strava/),
 so the importer maps headers per language and refuses an unknown one rather
 than guess. File names are not activity ids; `activities.csv` links the two.
 
-**If the owner chooses the API anyway** (Q6), it becomes one more source
-behind the same interface: OAuth as above, polling, and the refresh token
-stored as in §8. Nothing else in this document changes.
+The API is one more source behind the same interface as Garmin: OAuth as above,
+polling, and the refresh token stored as in §8.
 
 ---
 
@@ -341,6 +355,9 @@ instead. One project found Garmin's and Strava's
 and distances to the metre. 2 % leaves room for a second device. They are
 constants in one place, to be tuned on real data.
 
+**Strava's API sends no original file**, so its records skip rule 3 and rest on
+rule 4. Rule 3 works for the archive.
+
 **A wrong merge is worse than a missed one.** A missed merge is visible as two
 entries on one day; a wrong one silently hides a workout. Hence rule 5
 suggests and never merges. The overlap in rule 4 protects short workouts: two
@@ -368,15 +385,16 @@ Special cases:
 | Field | First | Then |
 |---|---|---|
 | Start, duration, distance, ascent, calories | Garmin | FIT file, Strava |
-| Heart rate, pace, power, cadence, laps, streams | FIT file from Garmin | FIT file from Strava's archive |
+| Heart rate, pace, power, cadence, laps, streams | FIT file from Garmin | FIT file from Strava's archive, then the API's streams |
 | Sport | Garmin | Strava |
 | Title | Strava, unless it is an automatic one ("Morning Run") | Garmin |
 | Description | Strava | Garmin |
 | Excluded from metrics, corrected title | the owner, in cHART | – |
 
-This is Q8's default. The merged activity is **computed from its records**
-each time one of them changes, so changing a rule means re-running it, not
-repairing data. What the owner edits is kept apart from it and always wins.
+This is the owner's answer to Q8. The merged activity is **computed from its
+records** each time one of them changes, so changing a rule means re-running
+it, not repairing data. What the owner edits is kept apart from it and always
+wins.
 
 ### 4.4 Identity: what a merge changes
 
@@ -445,6 +463,7 @@ erDiagram
   activity ||--o{ activity_load : "scored by method"
   activity ||--o{ match_correction : "joined / split, in pairs"
   wellness_raw }o--|| wellness_day : "derives"
+  weight_entry |o--o| wellness_day : "typed wins"
   goal ||--o{ plan : has
   plan ||--o{ planned_workout : contains
   planned_workout |o--o| activity : "fulfilled by"
@@ -491,10 +510,18 @@ erDiagram
     date day PK
     int steps
     int resting_hr
-    int hrv_ms
+    int hrv_ms "only if Garmin returns it"
+    int stress_avg
+    int body_battery_high
+    int body_battery_low
+    int spo2_avg
     int sleep_s
     int sleep_score
-    real weight_kg
+    real weight_kg "Garmin's"
+  }
+  weight_entry {
+    date day PK
+    real weight_kg "typed by the owner"
   }
   activity_load {
     text method
@@ -510,16 +537,16 @@ erDiagram
 |---|---|---|---|
 | Originals | `source_record`, `source_file`, `wellness_raw` | sync and import | read |
 | Identities | `activity` | a new record; matching, the owner (`merged_into`) | **kept** |
-| The owner's | `activity_edit`, `match_correction`, settings, goals, plans | the owner | **kept** |
+| The owner's | `activity_edit`, `match_correction`, `weight_entry`, settings, goals, plans | the owner | **kept** |
 | Derived | `activity_summary`, `activity_stream`, `lap`, `wellness_day`, `activity_load` | computation | emptied and refilled |
 
 Derived tables refer to `activity`; nothing refers to them, so no foreign key
 stands in the way of emptying them.
 
-- **Several records can share one file.** Garmin's and Strava's copies of a
-  workout should bring the same one (§4.2, rule 3), and it is stored once,
-  under its SHA-256. Deleting a record deletes its file only if no other
-  record refers to it, in the same transaction.
+- **Several records can share one file.** Garmin's copy of a workout and the
+  one in Strava's archive should bring the same one (§4.2, rule 3), and it is
+  stored once, under its SHA-256. Deleting a record deletes its file only if no
+  other record refers to it, in the same transaction.
 - **Original files are in the database, not in a folder.** A FIT file is
   usually [a few hundred kilobytes](https://github.com/CodeWithCJ/SparkyFitness/blob/main/SparkyFitnessGarmin/personal_api.py),
   so 300 activities a year come to roughly 100 MB. In exchange there is one
@@ -531,14 +558,17 @@ stands in the way of emptying them.
   missing value is `NULL`, never 0. `day` is the calendar day Garmin gives.
   Sleep belongs to the day of waking up. Heart rate through the day is not
   fetched at first: it costs one request a day, and nothing uses it yet.
+- **Weight has two places** (Q11): what the owner types is theirs and survives
+  a rebuild and the deletion of Garmin's data; Garmin's value is derived. For a
+  day with both, the typed one is shown.
 - **Settings have a date from which they apply**: zones, threshold heart rate
   and pace, maximum and resting heart rate, optionally per sport, and where
   each came from (Garmin or entered). An activity uses the ones valid on its
   date (UC-14).
 - **Plans are placeholders.** `goal`, `plan` and `planned_workout` show where
   plans attach: a planned workout has a date, a sport, targets as JSON, and
-  the activity that fulfilled it. Issue #7 defines the real shape, and no
-  migration creates them before it is merged.
+  the activity that fulfilled it. The real shape, for running and cycling, is in
+  [PLANNING §6](research/PLANNING.md#6-the-plan-model).
 
 ---
 
@@ -555,13 +585,15 @@ Garmin.
 |---|---|---|
 | Activities of the last 7 days | every 30 minutes, day and night | about 50 |
 | Daily health of the last 7 days (5 endpoints) | every 2 hours, 06:00–22:00 | about 45 |
+| Blood oxygen, a request per day | last 7 days, nightly | 7 |
 | Original file | once per new or changed activity | a few |
 | Activities of the last 90 days | nightly | 1–2 |
 | The whole activity list, for deletions | monthly | a few, that night |
 | Heart-rate zones | nightly | 1 |
 
-That is about 100 a day. What it promises, counted from the moment Garmin
-Connect has the data and while Garmin answers (§6.3):
+That is about 110 a day. Strava, once connected (step 4.4), is asked every 30
+minutes too, within its own limits (§3.1). What it promises, counted from the
+moment Garmin Connect has the data and while Garmin answers (§6.3):
 
 - **an activity: within an hour, at any time of day** (UC-4). Half an hour for
   the poll, the rest for the file and the computation;
@@ -605,12 +637,14 @@ comes back, the mark is removed.
   in windows as wide as each endpoint allows (§2.2).
 - One request at a time, at most one every ten seconds. A year is about 40
   requests for summaries and health, plus one per activity file: for 300
-  activities, about an hour.
+  activities, about an hour. Blood oxygen is asked for day by day, 365 requests
+  or another hour a year, and therefore comes last.
 - The position is stored after each window, so a restart continues.
-- **It ends at a boundary, never because of silence.** For activities that is
-  the end of the list; for daily health, the date set by Q7. Empty windows
-  are passed over: they may be an injury or a year without a watch, and cost
-  one request each. Only the owner can stop it early.
+- **It ends at a boundary, never because of silence.** Everything is wanted
+  (Q7). For activities the boundary is the end of the list; for daily health,
+  the day of the oldest activity, or an earlier one set in Settings. Empty
+  windows are passed over: they may be an injury or a year without a watch, and
+  cost one request each. Only the owner can stop it early.
 - A window counts as empty only if the request succeeded. A failed one is
   tried again (§6.3) and the import does not move past it.
 - The oldest day that returned something, and long empty stretches, are
@@ -620,7 +654,8 @@ comes back, the mark is removed.
 [got nothing older than 365 days](https://github.com/jakeBringetto/homebase/blob/main/docs/garmin-api.md),
 and could not tell a limit from the start of the account's data. If there is
 one, older years come from Garmin's account export through the file import
-(UC-6), and matching (§4) joins the overlap.
+(UC-6), activities in step 1.6 and daily health in 3.1. An activity the API
+already brought is recognised by its Garmin id or its file (§4.2).
 
 ### 6.3 When something fails
 
@@ -701,15 +736,24 @@ flowchart LR
 | Garmin key and its expiry date | `infra/.env` as `CHART_GARMIN_API_KEY`, `CHART_GARMIN_API_KEY_EXPIRES` | to Garmin's token address only |
 | Garmin access token | memory only; replaced daily | to Garmin only |
 | Health data, routes, original files | Postgres, schema `chart` | no |
+| Strava client id and secret | `infra/.env`, under `CHART_STRAVA_…` | to Strava only |
+| Strava refresh token | Postgres, encrypted with a key from `infra/.env` | to Strava only |
 | Strava archive | read once, not kept; its activity files and titles are stored | no |
+| The town for the weather | Postgres, with the settings | its rounded coordinates, to Open-Meteo |
 
-- **Outgoing traffic** is one host: `personal.connectapi.garmin.com`. No
-  analytics, map tiles, fonts or AI service.
+- **Outgoing traffic** goes to three services and no others: Garmin
+  (`personal.connectapi.garmin.com`), Strava (its API and its login, from step
+  4.4) and Open-Meteo (`api.open-meteo.com`, from step 6.1). No analytics, map
+  tiles, fonts or AI service.
+- **Open-Meteo** needs no key, and learns rounded coordinates and the home's
+  public address. Its [terms](https://open-meteo.com/en/terms) say that logs
+  may hold coordinates and are deleted after 90 days. No health data goes
+  there.
 - **Logs** hold endpoint, status, duration and counts. Never a payload, a key
   or a token, also not inside an exception's text.
 - **The browser** never receives the key, only whether there is one.
 - **Original files contain routes**, and so the owner's address. The app
-  neither draws nor returns positions until Q17 says otherwise.
+  neither draws nor returns positions (Q17).
 - **Backups**: the nightly dump of the whole database already includes a new
   schema (docs/CONVENTIONS.md). It will contain health data and routes, so it
   deserves the same care as the finance data in it. The key is not in it; a
@@ -719,9 +763,12 @@ flowchart LR
   without any record goes too, with the owner's edits to it, and its planned
   workout is open again; the confirmation says how many.
 - **Tests** use a fake Garmin and invented FIT files, generated in the test.
-- **Only if the Strava API is chosen:** its refresh token changes on renewal,
-  so it cannot live in `.env`. It would be stored in the database, encrypted
-  with a key from `.env`, so that a dump alone does not reveal it.
+- **Strava's refresh token** changes on renewal, so it cannot live in `.env`.
+  It is stored in the database, encrypted with a key from `.env`, so that a dump
+  alone does not reveal it.
+- **A language model behind the assistant**, if one comes, gets nothing that
+  came from Strava (its policy, 5.3). An outside one gets no health data unless
+  the owner changes the answer to Q19.
 
 ---
 
@@ -730,80 +777,68 @@ flowchart LR
 | Tool | How it imports | What we take from it |
 |---|---|---|
 | [intervals.icu](https://forum.intervals.icu/t/intervals-icu-faq/123707) | Direct connections plus Strava. Merges a Strava copy into the Garmin one when they are close enough, and can take the title from Strava. | Matching is never perfect: its FAQ advises keeping **one source per device**. A user who loaded both full archives [got everything twice](https://forum.intervals.icu/t/is-there-some-advantage-in-importing-from-both-strava-and-garmin/129850). Overlap has to be tested with whole archives, not single workouts. |
-| [Runalyze](https://runalyze.com/changelog) | Garmin connection, uploads, Garmin's account export, Strava history. A duplicate is skipped, but fills in data the first copy lacked. New activities go before old history. It recommends Strava's archive over the API because of the original files. | Merge instead of discarding; recent first; the archive over the API. |
+| [Runalyze](https://runalyze.com/changelog) | Garmin connection, uploads, Garmin's account export, Strava history. A duplicate is skipped, but fills in data the first copy lacked. New activities go before old history. It recommends Strava's archive over the API because of the original files. | Merge instead of discarding; recent first; the archive for old history, because of its files. |
 | [Golden Cheetah](https://github.com/GoldenCheetah/GoldenCheetah/tree/master/src/Cloud) | A desktop app. Has a client for Garmin's Personal API, and builds Strava rides from streams. Recognises an existing ride by start time in the file name, ignoring seconds. | The Personal API is good enough for an established tool. Local time in the key is a trap. |
 | [Aurboda](https://github.com/fiddur/aurboda/blob/main/docs/garmin.md) | Self-hosted; login, personal key or push. Stores every raw answer before reading it, and takes detail from the FIT file. | Raw first: a misread field is fixed by reading again, not by downloading again. |
 
 ---
 
-## 10. To check with a real key
+## 10. To check with real data
 
-Before building on them, in roadmap step 1.1. Record the answers here,
-without values.
+The one list of what nobody could find out without the owner's account.
+Before building on an answer, check it in the step named. Record the answers
+here, without values.
 
-1. How far back do activities, sleep and HRV reach? (§6.2)
-2. Is a FIT file from the API byte-identical to the one exported by hand from
-   Garmin Connect? If not, is `file_id` still there? (§4.2, rule 3) Through
-   the unofficial API, files
-   [were identical](https://github.com/Wewoc/Garmin_Local_Archive/blob/main/src/docs/REFERENCE_GARMIN_EXPORT.md)
-   to those in the account export.
-3. Does the VO₂max endpoint answer? It is in the specification and in
-   Garmin's client, but one project got "not found" from it in November, and
-   a [forum thread](https://forums.garmin.com/developer/fit-sdk/f/discussion/446690/vo2-max-is-not-exposed-by-any-personal-api-endpoint)
-   reports no VO₂max in the other endpoints or in a downloaded file.
-4. Do start times, durations and distances in the Strava archive equal
-   Garmin's? This sets the tolerances. (§4.2)
-5. Which headers and language does the owner's `activities.csv` have?
-6. The supplemental terms shown when creating the key. They were read here
+**Garmin**
+
+1. How far back do activities, sleep and the other daily values reach, and
+   what are the rate limits? (§6.2) *Step 1.1.*
+2. The supplemental terms shown when creating the key. They were read here
    only [second-hand](https://appsforstrava.com/blog/garmin-connect-developer-program-personal-api-key):
    the key is for the owner's own use, and Garmin may limit it without notice.
+   *Step 1.1.*
+3. Is a FIT file from the API complete, and byte-identical to the one exported
+   by hand from Garmin Connect? If not, is `file_id` still there? (§4.2, rule
+   3) [One report](https://the5krunner.com/2026/10/22/garmin-personal-api/)
+   says that Garmin removes some undocumented fields; not confirmed for
+   personal keys. Through the unofficial API, files
+   [were identical](https://github.com/Wewoc/Garmin_Local_Archive/blob/main/src/docs/REFERENCE_GARMIN_EXPORT.md)
+   to those in the account export. *Step 2.1.*
+4. Does the HRV endpoint return anything for the fenix 6? The owner's watch has
+   no HRV status, so nothing is expected. Garmin's manual for the
+   [fenix 6 Pro series](https://www8.garmin.com/manuals/webhelp/fenix66s6xpro/EN-US/GUID-9282196F-D969-404D-B678-F48A13D8D0CB.html)
+   does describe one, without saying for which models. *Step 3.1.*
+5. Does the VO₂max endpoint answer? It is in the specification and in
+   Garmin's client, but one project got "not found" from it in November, and
+   a [forum thread](https://forums.garmin.com/developer/fit-sdk/f/discussion/446690/vo2-max-is-not-exposed-by-any-personal-api-endpoint)
+   reports no VO₂max in the other endpoints or in a downloaded file. *Step
+   3.1.*
+
+**Strava**
+
+6. What does the archive hold: original files, and titles in which form? Which
+   headers and language does the owner's `activities.csv` have? (§3.2) *Step
+   4.1.*
+7. Do Strava's start times, durations and distances equal Garmin's? This sets
+   the tolerances. (§4.2) *Step 4.2.*
 
 ---
 
-## 11. Open questions
+## 11. Questions
 
-Q5–Q8 are in `OPEN_ITEMS.md` (PR #13) already; this adds what the design
-found. Until answered, work goes on with the recommendation. Merging this
-document accepts the recommendations of ADRs 0001–0005.
+All questions and answers are in [OPEN_ITEMS.md](OPEN_ITEMS.md). What they mean
+here:
 
-**Q5. How do we get data from Garmin?**
-- **A. Personal API, files as fallback.** No training readiness, no sending
-  workouts to the watch.
-- B. Unofficial API. Has both; needs the password, a Python sidecar and
-  repairs.
-- C. Files only.
+| | Answer | Where |
+|---|---|---|
+| Q5 | Garmin's Personal API, files as the fallback | §2 |
+| Q6 | Strava's API, the archive for old history | §3 |
+| Q7 | everything, activities and daily health data | §6.2 |
+| Q8 | Garmin for numbers, Strava for title and description | §4.3 |
+| Q11 | weight typed in, and Garmin's where there is one | §5 |
+| Q19 | no outside AI model; the assistant behind an interface | §8 |
+| **Q20** | *open:* merge automatically (recommended) or always ask | §4.2 |
+| **Q21** | *open:* original files in the database (recommended) or a folder | §5 |
+| **Q22** | *open:* Strava's terms, the owner's risk to confirm | §3.1 |
 
-**Recommended: A.** The interface in front of it allows B to be added for
-workouts alone, if that is ever worth it.
-
-**Q6. What do we do with Strava?**
-- **A. The archive, by hand.**
-- B. The API, against its terms as written, with a subscription.
-- C. Nothing.
-
-**Recommended: A**, or C if nothing exists only on Strava.
-
-**Q7. How much history?**
-- **A. All activities, one year of daily health data.** If the API stops at
-  one year, this needs one Garmin account export, requested by the owner.
-- B. Only what the API returns. No manual step; the curves start a year ago.
-
-**Recommended: A.** The export
-[can take up to 30 days](https://takeoutday.org/guides/how-to-export-garmin-connect-data),
-so it is worth requesting early. Keep it out of the repository.
-
-**Q8. Which source wins?** A as in §4.3; B, Garmin for everything.
-**Recommended: A.**
-
-**Q20. Merge automatically, or always ask?** *(new)*
-- **A. Merge when rules 3 and 4 are met, suggest otherwise.**
-- B. Always ask. Safe, and tedious for a first import of hundreds.
-
-**Recommended: A.** Every merge can be undone.
-
-**Q21. Original files in the database or in a folder?** *(new)*
-- **A. Database.** Backed up already; the dump grows by about 100 MB a year.
-- B. A folder on the home lab. Smaller dumps; needs a volume and its own
-  backup.
-
-**Recommended: A.** Moving out later is one script.
+Q23 and Q24, on plans, are explained in `research/PLANNING.md`.

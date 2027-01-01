@@ -7,9 +7,10 @@ number can be trusted, and which ones cHART should compute itself. Written
 This is research for the owner to decide from. Nothing here is built, and
 nothing here is medical advice. All example numbers are invented.
 
-`Qn` refers to the owner's questions in `OPEN_ITEMS.md` (issue #5, PR #13).
-Unanswered ones are assumed to get their recommended answer: running first,
-cycling second, a recent Garmin watch, no power meter.
+`Qn` refers to the owner's questions in `OPEN_ITEMS.md`. Brought in line with
+the answers of 2027-01-01: every sport counts towards fitness, running and
+cycling are planned, the devices are a **Garmin fenix 6** and an **HRM-Pro**
+chest strap, and there is no power meter.
 
 ---
 
@@ -18,14 +19,16 @@ cycling second, a recent Garmin watch, no power meter.
 | Question | Recommendation |
 |---|---|
 | Load of one activity | **Heart-rate load**: Banister's TRIMP, summed second by second, scaled so that one hour at threshold heart rate = 100 |
-| When there is no heart rate | Pace load for runs, then effort × minutes, then "cannot tell". Never a silent zero |
+| When there is no heart rate | Pace load for runs, effort × minutes for rides and everything else, then "cannot tell". Never a silent zero |
 | Fitness, fatigue, form | Exponential averages of daily load over **42 and 7 days**, and their difference |
 | Fitting the model to the person | Not now. It needs regular all-out tests, and its fits are unstable |
 | Acute:chronic ratio | **Do not show it**, and do not warn from it |
 | Warning about a risky jump | A run more than 10% longer than the longest in the last 30 days |
-| Resting heart rate, HRV, sleep | From Garmin, shown against the owner's own usual range |
+| Resting heart rate, sleep | From Garmin, shown against the owner's own usual range |
+| HRV | Not expected from the fenix 6; used the same way if Garmin returns it |
+| Stress, Body Battery | Shown as Garmin's, not computed with |
 | VO₂max | From Garmin, as a trend. Not computed by us at first |
-| Is it paying off? | Pace at a fixed heart rate on easy runs, computed by us |
+| Is it paying off? | Pace at a fixed heart rate on easy runs, computed by us. Nothing as good for cycling without a power meter |
 
 **The one thing to get right is the threshold heart rate.** Every load is
 relative to it. An error there shifts all the numbers, though it barely
@@ -83,8 +86,8 @@ irrelevant, because the constant in front cancels out.
   [comparison during aerobic exercise](https://pubmed.ncbi.nlm.nih.gov/28709155/)
   a chest strap was nearly identical to an ECG (agreement 0.996), while the
   wrist watches reached 0.81–0.92, with a 2015 Garmin lowest. Newer sensors
-  may be better; a strap for interval days is still the cheapest gain in
-  accuracy (Q4).
+  may be better. The owner has a strap (HRM-Pro, Q4): worn on interval days, it
+  removes most of this error.
 - **Session effort is respectable**, not a poor man's substitute:
   [a review of 36 studies](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC5673663/)
   found it valid and reliable across sports, ages and levels.
@@ -109,10 +112,14 @@ sport, uses the whole recording, and has no jumps at zone borders.
 **Order of fallback**, with the result marked as measured or estimated:
 
 1. heart rate, if it covers most of the activity;
-2. runs: pace load; rides: power load, if there is a meter;
+2. runs: pace load. Rides have no such fallback, as there is no power meter
+   (speed depends too much on wind and hills);
 3. effort × minutes, if an effort was entered, converted to this scale from
    the owner's own activities that have both;
 4. "cannot tell", reported on the dashboard.
+
+**Every sport counts** (Q2). Hiking, volleyball and the rest get heart-rate load
+like a run does, or effort × minutes, and enter the same fitness and fatigue.
 
 Keep one order per sport. Mixing pace load and heart-rate load in one curve
 makes a change of sensor look like a change of fitness.
@@ -196,7 +203,7 @@ The simplified version, with 42 and 7 as settings. Details that matter:
   is *unknown* is marked, because it bends the curve for weeks.
 - **The start is wrong until history fills it.** Starting from zero, after 90
   days 11% of the true level is still missing, and after 126 days 5%. Import
-  at least four months before the first day shown (Q7 asks for all of it).
+  at least four months before the first day shown (all of it is, Q7).
 - Form shown on a day should be the **morning's**: yesterday's fitness minus
   yesterday's fatigue. Tools differ here, which is a common reason why two
   apps disagree.
@@ -206,7 +213,7 @@ The simplified version, with 42 and 7 as settings. Details that matter:
   races says more.
 
 **Later, if wanted:** fit the time constants to the owner's races. The
-architecture (`FitnessModel`, PR #15) already allows swapping the model.
+architecture (`FitnessModel`) already allows swapping the model.
 
 ---
 
@@ -266,7 +273,7 @@ not comparable between tools.
 
 ## 5. Recovery
 
-All three come from Garmin. The rule for all of them: **compare with the
+All of it comes from Garmin. The rule: **compare with the
 owner's own usual range, never with a table for the population.**
 
 ### 5.1 Resting heart rate
@@ -278,11 +285,17 @@ owner's own usual range, never with a table for the population.**
   The study quoting that could not check it, because the time of those 30
   minutes is not shown.
 - **Trap:** without a resting value, Garmin's daily summary holds the day's
-  minimum instead (ARCHITECTURE §2.2, PR #15). Use it only for days with
+  minimum instead (ARCHITECTURE §2.2). Use it only for days with
   sleep data.
 - **Show:** the 7-day average against the last 60 days.
 
 ### 5.2 Heart-rate variability (HRV)
+
+**Probably not available.** The owner's fenix 6 has no HRV status (Q4), so cHART
+must be complete without HRV. Whether Garmin returns any values is checked with
+a real key (ARCHITECTURE §10). The rest of this section applies if it does, or
+after a change of watch. That a study below measured HRV with a fenix 6 does not
+mean that Garmin's API offers it.
 
 - **Says:** how much the time between beats varies, usually as RMSSD in
   milliseconds. A drop below one's usual range suggests the body is under
@@ -321,12 +334,20 @@ owner's own usual range, never with a table for the population.**
   stored and out of the first dashboard. Show Garmin's sleep score as
   Garmin's.
 
-### 5.4 One readiness number?
+### 5.4 Stress, Body Battery, blood oxygen
+
+The fenix 6 has all three. Garmin derives stress and Body Battery by formulas it
+does not publish, so they are stored and shown as Garmin's, beside the marks
+below and never inside our own numbers. Blood oxygen is stored; it says little
+about training at home altitude, so it has no place on the dashboard.
+
+### 5.5 One readiness number?
 
 No. Garmin's training readiness is a black box, and its personal API has no
 call for it. A home-made score would hide which part is bad and pretend to
-more certainty than there is. Show three marks instead (resting heart rate,
-HRV, sleep), each *usual*, *outside usual* or *not enough data*.
+more certainty than there is. Show separate marks instead (resting heart rate
+and sleep, and HRV if there is any), each *usual*, *outside usual* or *not
+enough data*.
 
 ---
 
@@ -334,7 +355,9 @@ HRV, sleep), each *usual*, *outside usual* or *not enough data*.
 
 ### 6.1 Garmin's estimate
 
-The watch estimates it from heart rate and pace on ordinary runs.
+The watch estimates it from heart rate and pace on ordinary runs. For cycling it
+[needs a power meter](https://www8.garmin.com/manuals/webhelp/fenix66s6xpro/EN-US/GUID-E17003DB-1F26-483E-A8B4-BBF04B4E3A9B.html),
+so the owner's VO₂max is a running number.
 [Against a laboratory](https://pmc.ncbi.nlm.nih.gov/articles/PMC12881131/), in
 35 trained athletes:
 
@@ -390,14 +413,16 @@ Heat and tiredness move it, so only the trend over weeks means anything.
 
 ## 7. Thresholds and zones
 
-Everything above rests on four settings, each with a date it applies from:
+Everything above rests on four settings, each with a date it applies from. The
+thresholds may differ by sport: on a bike the threshold heart rate is usually
+some beats lower than running, so running and cycling each have their own.
 
 | Setting | Source at first | Better |
 |---|---|---|
 | Maximum heart rate | highest believable value in the history | the end of a hard 5 km race |
 | Resting heart rate | Garmin, 60-day median | – |
 | **Threshold heart rate** | Garmin's estimate | the average of the last 20 of 30 minutes run as hard as can be kept up; or a lab test |
-| Threshold pace | Garmin's estimate, or a recent race | the pace of the same test |
+| Threshold pace (running) | Garmin's estimate, or a recent race | the pace of the same test |
 
 **220 minus age is not used.** For one person it can be wrong by ten beats or
 more, which would move every load.
@@ -421,11 +446,13 @@ being comfortable.
 | Acute load, load ratio, training status | yes; [status uses VO₂max, load and HRV](https://www8.garmin.com/manuals-apac/webhelp/forerunner265series/EN-SG/GUID-6A5D6D66-1F75-45B3-9E37-3AA5C189148F-8221.html) | does not copy |
 | Fitness / fatigue / form over months | not as such | **computes** |
 | Time in zones | yes, with the watch's zones | **computes**, with zones valid on that date |
-| Resting heart rate, HRV, sleep | yes | takes the value, **adds the usual range** |
+| Resting heart rate, sleep | yes | takes the value, **adds the usual range** |
+| HRV | not expected from the fenix 6 | the same, if there is any |
 | VO₂max | yes | takes it, shown as Garmin's |
 | Pace at easy heart rate | not as such | **computes** |
 | Longest run against the last 30 days | not as such | **computes** |
-| Readiness, Body Battery | yes | does not copy; Body Battery could be shown |
+| Readiness | not through the API | does not copy |
+| Stress, Body Battery | yes | takes them, shown as Garmin's |
 
 **Why not simply use Garmin's load?** It cannot be recomputed when a threshold
 changes, cannot be explained, does not exist for a *planned* workout, and may
@@ -457,7 +484,7 @@ avoided. This is a plain reading, not legal advice.
 | Training Status, Training Readiness, Body Battery | Garmin | only as "Garmin's …" | – |
 | TRIMP, HRV, VO₂max, RPE, critical speed | common scientific terms | fine as they are | – |
 
-*Kondycja, zmęczenie* and *forma* match the requirements (PR #13).
+*Kondycja, zmęczenie* and *forma* match the requirements.
 
 ---
 
@@ -495,8 +522,9 @@ is lost by starting.
   training, fitness-fatigue models and the TRIMP formula. For the others the
   abstract or a summary was read, not the whole paper.
 - **From general knowledge of the field, without a source checked here:** the
-  field test, the talk test and the 88% in §7, the error of 220 − age, the causes of a
-  raised resting heart rate, half a standard deviation as the HRV band, and
-  the pace load formula in §2.1. Check before building on them.
-- Most validation studies are small and use older watches than the one the
-  owner probably has.
+  field test, the talk test, the lower threshold on a bike and the 88% in §7,
+  the error of 220 − age, the causes of a raised resting heart rate, half a
+  standard deviation as the HRV band, and the pace load formula in §2.1. Check
+  before building on them.
+- Most validation studies are small, and most used other or older watches than
+  the owner's. The HRV one used a fenix 6.
