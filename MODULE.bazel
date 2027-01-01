@@ -24,6 +24,11 @@ register_toolchains("//platforms:temurin_in_image_toolchain")
 bazel_dep(name = "rules_scala", version = "7.4.1")
 bazel_dep(name = "rules_jvm_external", version = "7.3")
 
+# Nothing here uses protobuf directly; rules_scala's compiler worker does.
+# Named so .bazelrc can set its prefer_prebuilt_protoc flag. The version is
+# the one the module graph already resolves to.
+bazel_dep(name = "protobuf", version = "33.4")
+
 scala_config = use_extension(
     "@rules_scala//scala/extensions:config.bzl",
     "scala_config",
@@ -163,10 +168,14 @@ oci.pull(
 # in it, so it can also be built for an arm64 laptop — which is the only way to
 # start the app on a machine whose host node and node_modules disagree about
 # their architecture.
+#
+# Pinned for the same reason as the JRE, and because Bazel does not cache a
+# pull by tag. This is the multi-architecture index of nginx:1.30-alpine
+# (1.30.9), as pulled on 2027-01-01.
 oci.pull(
     name = "nginx_base",
     image = "nginx",
-    tag = "1.30-alpine",
+    digest = "sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce",
     platforms = [
         "linux/amd64",
         "linux/arm64/v8",
