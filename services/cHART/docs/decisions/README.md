@@ -19,3 +19,4 @@ Q21). The whole design, with diagrams and sources, is in
 | [0005](0005-metrics-are-derived-and-replaceable.md) | Metrics are derived and replaceable | Accepted |
 | [0006](0006-strava-by-api-archive-for-old-history.md) | Strava by API, the archive for old history | Accepted; its terms to confirm (Q22) |
 | [0007](0007-assistant-is-rules-behind-an-interface.md) | The assistant is rules behind an interface | Proposed |
+| [0008](0008-read-fit-with-our-own-decoder.md) | Read FIT files with our own decoder | Proposed; accepted by merging |

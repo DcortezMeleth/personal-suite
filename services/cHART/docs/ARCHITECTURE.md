@@ -219,15 +219,12 @@ Things a first client would trip over:
 ### 2.3 Why no sidecar
 
 The API is plain HTTPS with one header, and http4s' client is already a
-dependency. The original files are FIT, a binary format, and Garmin publishes
-its [Java SDK](https://github.com/garmin/fit-java-sdk) on Maven Central
-(`com.garmin:fit`), which Scala calls directly. A Python container would add
-an image, a second deployment and an internal API to save about a hundred
-lines of client code. Only the unofficial API would justify one.
-
-The SDK has [its own licence](https://github.com/garmin/fit-java-sdk/blob/main/LICENSE.txt):
-free to use, not to be passed on. Bazel downloads it; it is never committed,
-and the images are not published.
+dependency. The original files are FIT, a binary format, which the backend
+reads with a small decoder of its own
+([0008](decisions/0008-read-fit-with-our-own-decoder.md)); Garmin's SDK has a
+licence that does not suit a public repository. A Python container would add
+an image, a second deployment and an internal API to save a few hundred lines
+of code. Only the unofficial API would justify one.
 
 ---
 
@@ -815,12 +812,17 @@ here, without values.
    reports no VO₂max in the other endpoints or in a downloaded file. *Step
    3.1.*
 
+6. Do the owner's own files read without an error, with heart rate, laps and
+   pauses where Garmin Connect shows them? The decoder is ours and has been
+   checked only with other people's watches
+   ([0008](decisions/0008-read-fit-with-our-own-decoder.md)). *Step 2.1.*
+
 **Strava**
 
-6. What does the archive hold: original files, and titles in which form? Which
+7. What does the archive hold: original files, and titles in which form? Which
    headers and language does the owner's `activities.csv` have? (§3.2) *Step
    4.1.*
-7. Do Strava's start times, durations and distances equal Garmin's? This sets
+8. Do Strava's start times, durations and distances equal Garmin's? This sets
    the tolerances. (§4.2) *Step 4.2.*
 
 ---
