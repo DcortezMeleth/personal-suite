@@ -5,4 +5,9 @@ scala_service(
     app = "cHART",
     main_class = "hart.Main",
     port = 8082,
+    # To catch what is logged, and look for secrets in it.
+    test_deps = [
+        "@maven//:ch_qos_logback_logback_core",
+        "@maven//:org_slf4j_slf4j_api",
+    ],
 )
