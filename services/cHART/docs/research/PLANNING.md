@@ -360,6 +360,46 @@ about eight weeks the app says that it can only maintain and taper.
 - An easy ride may replace an easy run, since it spares the legs; a long run is
   not replaced when a running race is ahead.
 
+**What the code had to settle** (issue #37, 2027-01-02). The rules above left
+these open. All are judgement (†), kept together in `PyramidRules` and
+`Sessions`, and easy to change:
+
+| What | Value |
+|---|---|
+| Hours into load | 47 an hour for a whole week, hard work included: §5.3's week |
+| Load of an hour | easy 42.7 (METRICS §2.4), threshold 100, intervals 110; an event 110, 90 or 70 as it takes up to one hour, three, or more |
+| Least recent training | 2 h a week, of which 1 h 20 in one sport. Less is a case for *Easy only* |
+| Sessions a week | one on each available day, at most six: one day stays free |
+| Shortest day that counts | 30 min |
+| Most in a week | running 10 h, cycling 14 h, unless the owner already does more; 1.5 × the start still applies |
+| Longest sessions | long run 3 h, long ride 5 h; easy run 1 h 30, easy ride 2 h 30 |
+| Long session | 37% of its sport's week (§5.3), more with three sessions or fewer; with four or more never over half |
+| Hard work | threshold and race pace up to 8% of the week's time, intervals 4.5%, race pace of an event of an hour or less 5%; never more intervals than threshold; at least 80% of every week is easy. A share of the week as it turns out, so a small week gets repeats of 2–4 min, and a very small one none |
+| First run with none in the last 30 days | 30 min, as in ASSISTANT §2.3. After any run the 10% rule holds, however short that run was: in whole minutes, or in seconds after runs under 10 min, which would otherwise never grow |
+| Targets | easy 70–88% of threshold heart rate; threshold runs 97–101% of threshold speed, rides 95–100% of threshold heart rate; running intervals 104–110% of speed; hills and riding intervals effort 8–9 |
+| Taper | 70%, then 45% of the best week, the event not counted. Before an event from Monday to Thursday these are the two weeks before its own |
+| Hard work before an event | none in the last two days |
+| Event of an hour or less | its pace counts as hard, so the last phases turn polarized (§5.1) |
+| Event known by distance only | expected time at 10 km/h running, 25 km/h riding |
+
+- **Growth is counted from the best week so far**, or from the usual load when
+  the first weeks hold less. A week the days cannot hold gets a smaller target,
+  and the plan says so.
+- **Never more than three full weeks in a row.** Where the two specific weeks
+  would make it four or more (10 or 11 weeks to an event, for example), the week
+  before them is lighter as well.
+- **Both sports, no event:** each has its own long session when it has two
+  sessions or more. They take turns at the harder day and share the weeks that
+  have two.
+- **Both sports, an event:** harder days belong to the event's sport; the other
+  one takes the second when that sport has too few sessions. The event sport's
+  own main session comes first, even where that leaves one harder day. That
+  sport gets at least two sessions a week, also when it is done less, unless it
+  has under an hour a week to fill them.
+- **The recent runs are an input** beside the hours, each with its day, as the
+  10% rule needs them and each counts for 30 days only. Planned runs are
+  compared by time.
+
 ### 5.3 A generated week
 
 Five days available, running only, in the build phase, load 340:
@@ -516,6 +556,10 @@ what they contain; the migration decides.
   it does.
 
 ### 6.3 The method, as an interface
+
+In code: `hart.plan.Method`, with Pyramid in `hart.plan.pyramid`. `repair`
+comes with roadmap 5.5, and priority A, B or C with planning around more than
+one event.
 
 ```
 generate(goal, inputs, parameters)              → plan
