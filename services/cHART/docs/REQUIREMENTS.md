@@ -259,7 +259,7 @@ not know. When nothing sensible fits, it says so. It works well on a phone.
 
 It starts as a form and rules. The part that understands the request sits
 behind an interface, so that a local small language model or Codex can take it
-over later (Q19). Issue #29 designs it.
+over later (Q19). The design is in [ASSISTANT.md](ASSISTANT.md).
 
 ---
 

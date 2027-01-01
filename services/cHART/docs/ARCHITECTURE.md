@@ -39,8 +39,9 @@ check first.
   computed when asked for.** Changing the method recomputes, it does not
   migrate. ([0005](decisions/0005-metrics-are-derived-and-replaceable.md))
 - **The weather for the "what now?" assistant comes from Open-Meteo**, which
-  is told only a town's rounded coordinates (§8). Issue #29 designs the
-  assistant itself.
+  is told only a town's rounded coordinates (§8). The assistant
+  itself is designed in [ASSISTANT.md](ASSISTANT.md).
+  ([0007](decisions/0007-assistant-is-rules-behind-an-interface.md))
 
 ```mermaid
 flowchart LR

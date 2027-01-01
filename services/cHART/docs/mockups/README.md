@@ -1,6 +1,6 @@
 # cHART — clickable mockups
 
-Five pages to judge the direction by, before any of it is code (issue #8).
+Six pages to judge the direction by, before any of it is code (issue #8).
 **All data is invented**: an imaginary athlete, a random generator with a fixed
 seed, and a "today" fixed at Thursday, 11 March 2027.
 
@@ -22,14 +22,32 @@ they differ, the requirements are right:
   fitness (P1).
 - The methods are Pyramid, Steady threshold and 80/20 (P2).
 - HRV is probably not there: recovery is then two marks, not three (D2, C2).
-- The Today page and the "what now?" assistant are missing; issue #29 draws
-  them.
+
+The Today page is newer and follows those answers.
 
 ---
 
 ## The pages, and what each assumes
 
 Please confirm or correct the numbered points, for example "D2 no, P3 yes".
+
+### Today — [today.html](today.html)
+
+Drawn for a phone first: today's planned session, the weather, the "what now?"
+form, and a proposal with its reasons. The form really answers, by the rules of
+[ASSISTANT.md](../ASSISTANT.md) in miniature. Below it, fourteen other situations
+can be tried, each with its own plan, history and weather.
+
+- **T1.** The form is buttons only, and opens with the last choices, except for
+  how you feel.
+- **T2.** A missed key session goes before today's easy one.
+- **T3.** Each reason shows the number of its rule, for discussing them. The app
+  would leave the numbers out.
+- **T4.** Nothing changes in the plan until you press *Biorę to*. Without a plan
+  the proposal is only shown, so there is no such button.
+- **T5.** Changing the form removes the proposal until you ask again. Without a
+  terrain or equipment chosen, you cannot ask.
+- **T6.** Each option under *Albo* says what it does to the plan.
 
 ### Dashboard — [dashboard.html](dashboard.html)
 

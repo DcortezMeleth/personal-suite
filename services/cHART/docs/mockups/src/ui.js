@@ -52,7 +52,7 @@ function frame(html) {
   const link = (page, text) => `<li><a href="${page}.html"${page === here ? ' aria-current="page"' : ""}>${text}</a></li>`;
   document.body.innerHTML = `
     <nav class="nav"><span class="app">cHART</span>
-      <div><h2>Trening</h2><ul>${link("dashboard", "Pulpit")}${link("calendar", "Kalendarz")}${link("activity", "Aktywności")}${link("plan", "Plan")}</ul></div>
+      <div><h2>Trening</h2><ul>${link("today", "Dziś")}${link("dashboard", "Pulpit")}${link("calendar", "Kalendarz")}${link("activity", "Aktywności")}${link("plan", "Plan")}</ul></div>
       <div><h2>Aplikacja</h2><ul>${link("settings", "Ustawienia")}</ul></div>
       <ul class="foot"><li class="other" title="Poza makietą">delFIN</li><li class="other" title="Poza makietą">belFER</li></ul>
     </nav><main></main><div id="tip" role="status"></div>`;
