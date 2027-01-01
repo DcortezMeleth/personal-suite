@@ -108,7 +108,8 @@ Call `read_console_messages` with `onlyErrors: true` *before* the page load
 you want logs for; tracking starts at the first call.
 
 Every app has the same sidebar; its foot links to the other apps' dev servers
-(3000 + slot), so the switch is only live if that app's Vite is running too.
+in the same checkout (3000 + slot; 3100 + slot in the issue worker's), so the
+switch is only live if that app's Vite is running too.
 
 ## 5. Teardown
 
