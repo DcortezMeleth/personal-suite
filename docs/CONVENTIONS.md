@@ -39,7 +39,7 @@ Derived names, from the app name `appNAME`:
 | Compose services | `<appname>-backend`, `<appname>-frontend` | `delfin-backend`, `delfin-frontend` | `belfer-backend`, `belfer-frontend` | `chart-backend`, `chart-frontend` |
 | Images | `<appname>-backend:local`, `<appname>-frontend:local[-arm64]` | `delfin-…` | `belfer-…` | `chart-…` |
 | npm package | `@<appname>/app` | `@delfin/app` | `@belfer/app` | `@chart/app` |
-| Home-lab hostname | a Polish word for what it is for, `.lab.piernik.dev` | `finanse.` | `plan.` | `trening.` |
+| Home-lab hostname | a Polish word for what it is for, or the app's own key; `.lab.piernik.dev` | `finanse.` | `plan.` | `chart.` |
 | Run skill | a row and notes in `run-app` | ✓ | ✓ | ✓ |
 
 The prefix on env vars is not cosmetic: before belFER had one, both apps read
