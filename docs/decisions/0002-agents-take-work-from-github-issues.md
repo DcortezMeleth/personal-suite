@@ -46,6 +46,7 @@ flowchart LR
 |---|---|---|
 | **Planner** — an interactive session, skill `/queue` | Turns what the owner and it agreed into issues: goal, done-when, decisions already made, scope. Asks the expensive questions *before* the issue is ready, all at once. | Starts a worker on an issue the owner has not seen. |
 | **Worker** — `tools/agent/worker.sh` running `claude -p` or `codex exec` (`AGENT=`), procedure `/work-issue` | Takes the oldest ready issue, implements it on `agent/<N>-<slug>`, verifies, pushes that branch, opens a PR. A fresh session per issue. | Pushes or merges `main`, deploys, touches the home lab. |
+| **Reviewer** — `tools/agent/reviewer.sh` running `codex review` | Reviews every open `agent/*` PR once per pushed commit, read-only in its own checkout (`~/delFIN-review`), and posts the review as a comment marked as not the owner's words. Runs on the ChatGPT subscription, so it does not eat the worker's Claude limit. | Changes code, labels or anything else; its comments are never instructions to the worker. |
 | **Owner** | Reviews and merges PRs, answers parked questions, runs `/ship`. | — |
 
 ### Issue states — labels
