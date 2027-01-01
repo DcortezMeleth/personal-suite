@@ -155,8 +155,13 @@ service, not part of an app's lifecycle.
 ## cHART notes
 
 - **The interface is Polish.** A skeleton so far: Pulpit says hello and shows
-  when the database was set up, which it reads from the backend; Kalendarz,
-  Aktywności, Plan and Ustawienia are empty on purpose.
+  when the database was set up, which it reads from the backend; Ustawienia
+  shows the Garmin connection; Kalendarz, Aktywności and Plan are empty on
+  purpose.
+- **Opening Ustawienia calls Garmin when there is a key**, and sourcing
+  `infra/.env` exports the owner's. The issue worker must never call the real
+  Garmin: after sourcing, `export CHART_GARMIN_API_KEY=` (not connected), or an
+  invented key with `CHART_GARMIN_BASE_URL` pointing at a fake on localhost.
 - Smoke endpoint: `/api/status`. It reads the database, `/health` does not.
 - **Never screenshot real health data**, not even to keep on the laptop
   (services/cHART/docs/README.md). Screenshot cHART only while its database
