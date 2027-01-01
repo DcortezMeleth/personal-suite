@@ -15,8 +15,12 @@ build --nojava_header_compilation
 # Show errors in tests
 test --test_output=errors
 
-# Avoid sandbox issues with pnpm on macOS
-build --sandbox_writable_path=/private/tmp
+# Avoid sandbox issues with pnpm on macOS. Only there: /private/tmp is where
+# macOS keeps /tmp, and on Linux (CI) the path does not exist, which fails
+# every sandboxed action. The first line makes Bazel read `build:macos` lines
+# on macOS, `build:linux` ones on Linux.
+common --enable_platform_specific_config
+build:macos --sandbox_writable_path=/private/tmp
 
 # Fetch base images anonymously rather than through the host's credential
 # helper. See tools/docker/README.md — a leftover "credsStore": "desktop" makes
