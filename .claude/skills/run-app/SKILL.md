@@ -154,9 +154,9 @@ service, not part of an app's lifecycle.
 
 ## cHART notes
 
-- **A skeleton so far.** Dashboard says hello and shows when the database was
-  set up, which it reads from the backend; Calendar, Activities, Plan and
-  Settings are empty on purpose.
+- **The interface is Polish.** A skeleton so far: Pulpit says hello and shows
+  when the database was set up, which it reads from the backend; Kalendarz,
+  Aktywności, Plan and Ustawienia are empty on purpose.
 - Smoke endpoint: `/api/status`. It reads the database, `/health` does not.
 - **Health data is private**: once there is any, screenshots stay on the
   laptop.
