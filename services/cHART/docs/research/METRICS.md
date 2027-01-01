@@ -219,7 +219,9 @@ performance.
 The simplified version, with 42 and 7 as settings. Details that matter:
 
 - **Every day counts, also days without training** (load 0). A day whose load
-  is *unknown* is marked, because it bends the curve for weeks.
+  is *unknown* is marked, because it bends the curve for weeks. On such a day
+  both averages stay where they were, which assumes a usual day; if part of its
+  load is known, that part may raise them but never lowers them.
 - **The start is wrong until history fills it.** Starting from zero, after 90
   days 11% of the true level is still missing, and after 126 days 5%. Import
   at least four months before the first day shown (all of it is, Q7).
