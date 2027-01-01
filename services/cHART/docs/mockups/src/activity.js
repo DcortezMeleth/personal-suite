@@ -9,7 +9,7 @@ function render() {
   const recent = ACTIVITIES.slice(-40).reverse();
   if (!recent.includes(a)) recent.push(a);
 
-  const floors = zoneFloors(ATHLETE), inZone = [0, 0, 0, 0, 0];
+  const floors = zoneFloors(athlete(a.sport)), inZone = [0, 0, 0, 0, 0];
   let below = 0;
   if (hasHr) s.hr.forEach((hr) => { let z = -1; floors.forEach((f, k) => { if (hr >= f) z = k; }); if (z < 0) below += 15; else inZone[z] += 15; });
   const climb = Math.round((a.dist / 1000) * (4 + rnd(a.day, 41) * 6));
@@ -17,13 +17,13 @@ function render() {
   $("#page").innerHTML = `
     <div class="head"><div><p class="note">${DAYS[dow(a.day)]}, ${fmtDate(a.day)}, ${a.start}</p><h1>${a.title}</h1>
       <div class="row" style="margin-top:6px">${sportTag(a.sport)}${sourceChip(a)}${statusChip(a.status)}</div></div>
-      <div class="row">${MOCK_CHIP}<select id="pick" aria-label="Wybierz aktywność">${recent.map((r) => `<option value="${r.id}"${r === a ? " selected" : ""}>${fmtShort(r.day)} · ${r.title}</option>`).join("")}</select>
+      <div class="row"><select id="pick" aria-label="Wybierz aktywność">${recent.map((r) => `<option value="${r.id}"${r === a ? " selected" : ""}>${fmtShort(r.day)} · ${r.title}</option>`).join("")}</select>
       <button type="button" class="btn" id="prev" aria-label="Poprzednia"${prev ? "" : " disabled"}>‹</button><button type="button" class="btn" id="next" aria-label="Następna"${next ? "" : " disabled"}>›</button></div></div>
     ${twin ? `<div class="banner"><p><b>Możliwy duplikat.</b> ${a.maybeDuplicate ? "Ten zapis" : "Osobny zapis ze Stravy"} pokrywa się w czasie z ${a.maybeDuplicate ? "zapisem z zegarka" : "tą aktywnością"}, ale różni się długością. Dopóki nie zdecydujesz, liczą się oba.</p>
       <a class="btn small" href="#${twin.id}">Pokaż drugi</a><button type="button" class="btn small" id="join">Połącz w jedną</button><button type="button" class="btn small" id="apart">To dwie różne</button></div>` : ""}
     <div class="grid g4">
       ${tile("Czas", clock(a.sec), "w ruchu")}
-      ${move ? tile("Dystans", km(a.dist), a.sport === "gym" ? "" : `${climb} m w górę`) : tile("Wysiłek", "5 na 10", "wpisany ręcznie")}
+      ${move ? tile("Dystans", km(a.dist), `${climb} m w górę`) : tile("Wysiłek", "5 na 10", "wpisany ręcznie")}
       ${move ? tile(a.sport === "bike" ? "Prędkość" : "Tempo", speedText(a.sport, a.sec / (a.dist / 1000)), "średnio") : tile("Średnie tętno", hasHr ? a.avgHr : "–", "ud./min")}
       ${tile("Obciążenie", loadText(a), a.estimated ? (a.kind === "gym" ? "szacowane z wysiłku i czasu" : "szacowane: brak tętna") : "z tętna; godzina na progu = 100")}
     </div>
@@ -31,11 +31,11 @@ function render() {
       ${card(move ? `Tętno i ${a.sport === "bike" ? "prędkość" : "tempo"}` : "Tętno", `${hasHr ? '<p class="sub-title" style="margin-top:0">Tętno, ud./min</p><div id="hr"></div>' : '<p class="sub">Ten zapis nie ma tętna.</p>'}${move ? `<p class="sub-title">${a.sport === "bike" ? "Prędkość, km/h" : "Tempo, min/km (wyżej = szybciej)"}</p><div id="pace"></div>` : ""}`)}
       <div class="grid" style="align-content:start">
         ${card("Czas w strefach", hasHr ? `<div class="scroll"><table><tbody>${inZone.map((sec, k) => `<tr><td style="white-space:nowrap"><b>${k + 1}</b> ${ZONE_NAMES[k]}</td><td style="width:40%"><i style="display:block;height:12px;border-radius:0 4px 4px 0;background:${ZONE_COLORS[k]};width:${(100 * sec) / Math.max(...inZone, 1)}%"></i></td><td class="num">${clock(sec)}</td></tr>`).reverse().join("")}</tbody></table></div><p class="note" style="margin-top:8px">Poniżej strefy 1: ${clock(below)}. Strefy obowiązujące w dniu aktywności, <a href="settings.html#zones">zmień w ustawieniach</a>.</p>` : '<p class="sub">Bez tętna nie da się policzyć stref.</p>')}
-        ${card("Plan a wykonanie", p ? `<dl><dt>Plan</dt><dd>${p.title}</dd><dt>Czas</dt><dd>${hm(a.sec / 60)} z ${hm(p.min)}</dd><dt>Obciążenie</dt><dd>${loadText(a)} z ~${num(p.load)}</dd>${p.reps ? `<dt>Powtórzenia</dt><dd>${a.workout.reps ? a.workout.reps[0] : 0} z ${p.reps[0]}</dd>` : ""}</dl><p style="margin-top:12px"><a href="plan.html#${isoOf(monday(a.day))}">Tydzień ${weekOf(a.day)} w planie</a></p>` : '<p class="sub">Ta aktywność nie należy do planu.</p>')}
+        ${card("Plan a wykonanie", p ? `<dl><dt>Plan</dt><dd>${p.title}</dd><dt>Czas</dt><dd>${hm(a.sec / 60)} z ${hm(p.min)}</dd><dt>Obciążenie</dt><dd>${loadText(a)} z ~${num(p.load)}</dd>${p.reps ? `<dt>Powtórzenia</dt><dd>${a.workout.reps ? a.workout.reps[0] : 0} z ${p.reps[0]}</dd>` : ""}</dl><p style="margin-top:12px"><a href="plan.html#${isoOf(monday(a.day))}">Tydzień ${weekOf(a.day)} w planie</a> (${phaseText(weekOf(a.day)).toLowerCase()})</p>` : '<p class="sub">Ta aktywność nie należy do planu.</p>')}
       </div>
     </div>
     <div class="grid g2">
-      ${move ? card("Okrążenia", '<div class="scroll" id="laps" style="max-height:420px;overflow:auto"></div>', { actions: a.workout.reps ? segmented("laps", [["seg", "Według treningu"], ["km", "Co kilometr"]], "seg") : "" }) : card("Okrążenia", '<p class="sub">Trening siłowy nie ma okrążeń.</p>')}
+      ${move ? card("Okrążenia", '<div class="scroll" id="laps" style="max-height:420px;overflow:auto"></div>', { actions: a.workout.reps ? segmented("laps", [["seg", "Według treningu"], ["km", "Co kilometr"]], "seg") : "" }) : card("Okrążenia", '<p class="sub">Ta aktywność nie ma okrążeń.</p>')}
       ${card(both ? "Połączona z dwóch zapisów" : "Zapis źródłowy", sources(a, both, climb), { actions: both ? '<button type="button" class="btn small" id="split">Rozdziel</button>' : "" })}
     </div>
     <div class="card"><div class="body row" style="justify-content:space-between"><label class="row"><input type="checkbox" id="count" checked> Uwzględniaj w sumach i kondycji</label><span class="note" id="count-note">Odznacz, gdy zapis jest błędny, na przykład zegarek został włączony.</span></div></div>`;
@@ -45,11 +45,11 @@ function render() {
   const every = Math.max(1, Math.ceil(a.sec / 60 / 8 / 5) * 5) * 2;
   const base = { n, group: "act", right: hasHr ? 56 : 12, x: (k) => `${clock(s.t[at(k)])}${move ? ` · ${num(s.dist[at(k)] / 1000, 2)} km` : ""}`, xName: "Czas", xTicks: range(0, n - 1).filter((k) => k % every === 0).map((k) => [k, `${k / 2} min`]) };
   const pair = (v) => range(0, n - 1).map((k) => (v[at(k)] + v[at(k) + 1]) / 2);
-  if (hasHr) chart($("#hr"), { ...base, height: 230, noX: move, min: 85, max: 195, ticks: [100, 120, 140, 160, 180], label: "Tętno", zones: floors.map((f, k) => ({ from: f, to: floors[k + 1] || ATHLETE.max, color: ZONE_COLORS[k], name: `strefa ${k + 1}` })),
-    refs: [{ value: ATHLETE.threshold, name: `próg: ${ATHLETE.threshold}` }], series: [{ type: "line", name: "Tętno", color: "#dc2626", values: pair(s.hr) }] });
+  if (hasHr) chart($("#hr"), { ...base, height: 230, noX: move, min: 85, max: 195, ticks: [100, 120, 140, 160, 180], label: "Tętno", zones: floors.map((f, k) => ({ from: f, to: floors[k + 1] || athlete(a.sport).max, color: ZONE_COLORS[k], name: `strefa ${k + 1}` })),
+    refs: [{ value: athlete(a.sport).threshold, name: `próg: ${athlete(a.sport).threshold}` }], series: [{ type: "line", name: "Tętno", color: "#dc2626", values: pair(s.hr) }] });
   if (move) chart($("#pace"), a.sport === "bike"
-    ? { ...base, height: 170, label: "Prędkość", fmt: (v) => num(v, 1), tickFmt: (v) => num(v), min: 20, max: 34, series: [{ type: "line", name: "Prędkość", color: "#2563eb", values: pair(s.pace.map((v) => 3600 / v)) }] }
-    : { ...base, height: 170, label: "Tempo", invert: true, fmt: clock, min: 240, max: 430, ticks: [240, 300, 360, 420], series: [{ type: "line", name: "Tempo", color: "#2563eb", values: pair(s.pace) }] });
+    ? { ...base, height: 170, label: "Prędkość", fmt: (v) => num(v, 1), tickFmt: (v) => num(v), min: 20, max: 38, series: [{ type: "line", name: "Prędkość", color: "#2563eb", values: pair(s.pace.map((v) => 3600 / v)) }] }
+    : { ...base, height: 170, label: "Tempo", invert: true, fmt: clock, min: 240, max: 440, ticks: [240, 300, 360, 420], series: [{ type: "line", name: "Tempo", color: "#2563eb", values: pair(s.pace) }] });
   if (move) { laps(a, a.workout.reps ? "seg" : "km"); onSegment("laps", (v) => laps(a, v)); }
 
   $("#pick").addEventListener("change", (e) => { location.hash = e.target.value; });
@@ -80,11 +80,11 @@ function sources(a, both, climb) {
   const id = String(10000000 + Math.floor(rnd(a.day, 61) * 89999999));
   const dist = a.dist ? km(a.dist) : "–", hr = a.avgHr ? `${a.avgHr} / ${a.maxHr}` : "–";
   const garmin = { title: a.garminTitle, start: a.start, time: clock(a.sec), dist, up: a.dist ? `${climb} m` : "–", hr, file: "FIT, oryginał", id: `G-${id}`, when: `${fmtDay(a.day)}, po treningu` };
-  const strava = { title: a.title, start: a.start, time: clock(a.sec - (both ? 14 : 0)), dist: a.dist ? km(a.dist - (both ? 100 : 0)) : "–", up: a.dist ? `${climb + (both ? 7 : 0)} m` : "–", hr, file: both ? "FIT, ten sam" : "GPX", id: `S-${id.split("").reverse().join("")}`, when: `${fmtDay(ARCHIVE_DAY)}, z archiwum` };
+  const strava = { title: a.title, start: a.start, time: clock(a.sec - (both ? 14 : 0)), dist: a.dist ? km(a.dist - (both ? 100 : 0)) : "–", up: a.dist ? `${climb + (both ? 7 : 0)} m` : "–", hr, file: both ? "FIT, ten sam" : "GPX", id: `S-${id.split("").reverse().join("")}`, when: a.day <= ARCHIVE_DAY ? `${fmtDay(ARCHIVE_DAY)}, z archiwum` : `${fmtDay(a.day)}, przez API` };
   const rows = [["title", "Tytuł", "strava"], ["start", "Początek", "garmin"], ["time", "Czas", "garmin"], ["dist", "Dystans", "garmin"], ["up", "W górę", "garmin"], ["hr", "Tętno śr. / maks.", "garmin"], ["file", "Plik", "garmin"], ["id", "Identyfikator", null], ["when", "Pobrano", null]];
   const table = (cols) => `<div class="scroll"><table><thead><tr><th>Pole</th>${cols.map(([n]) => `<th>${n}</th>`).join("")}</tr></thead><tbody>${rows.map(([k, label, win]) => `<tr><td class="sub">${label}</td>${cols.map(([, rec, key]) => `<td class="${both && win === key ? "win" : ""}">${rec[k]}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
   if (both) return `${table([["Garmin", garmin, "garmin"], ["Strava", strava, "strava"]])}<p class="note" style="margin-top:12px">Niebieskie pola trafiły do aktywności: liczby z Garmina, tytuł ze Stravy. Połączone, bo oba zapisy pochodzą z tego samego pliku zegarka.</p>`;
-  return table([a.sources[0] === "garmin" ? ["Garmin", garmin, "garmin"] : ["Strava", strava, "strava"]]) + (a.day > ARCHIVE_DAY ? `<p class="note" style="margin-top:12px">Archiwum Stravy sięga ${fmtDay(ARCHIVE_DAY)}; tytuł stamtąd dojdzie z następnym.</p>` : "");
+  return table([a.sources[0] === "garmin" ? ["Garmin", garmin, "garmin"] : ["Strava", strava, "strava"]]);
 }
 addEventListener("hashchange", () => { render(); scrollTo(0, 0); });
 render();

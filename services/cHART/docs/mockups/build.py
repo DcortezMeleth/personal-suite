@@ -2,17 +2,30 @@
 """Puts the mockups together: src/<page>.js + the shared CSS and JS -> <page>.html.
 
 Each page has to open on its own from the file system, so what they share is
-copied into every one of them. Edit src/, run this, commit both.
+copied into every one of them. They land in the frontend's public/ folder,
+which Vite serves and copies into the bundle as it is, so the app shows them
+at /mockups/<page>.html (its page /makiety links there). Edit src/, run this,
+commit both; `build.py --check` says whether that was forgotten.
 """
+import re
+import sys
 from pathlib import Path
 
-HERE = Path(__file__).resolve().parent
+# Not resolve(): under Bazel the files are links, and the pages sit beside them.
+HERE = Path(__file__).absolute().parent
 SRC = HERE / "src"
+# A page that fetches anything would break the promise in the README. The empty
+# icon is there because a browser asks the server for one otherwise.
+FETCHES = re.compile(r"https?://|fetch\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|@import|url\(|<link(?! rel=.icon. href=.data:,.>)|<img|<script src")
+OUT = HERE.parents[1] / "frontend" / "public" / "mockups"
 PAGES = {
+    "today": "Dziś",
     "dashboard": "Pulpit",
     "calendar": "Kalendarz",
     "activity": "Aktywność",
     "plan": "Plan",
+    "progress": "Postępy",
+    "health": "Zdrowie",
     "settings": "Ustawienia",
 }
 
@@ -22,6 +35,7 @@ TEMPLATE = """<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
 <title>{title} · cHART (makieta)</title>
 <style>
 {css}</style>
@@ -34,14 +48,34 @@ TEMPLATE = """<!doctype html>
 """
 
 
-def main() -> None:
+def pages() -> dict[str, str]:
     css = (SRC / "suite.css").read_text(encoding="utf-8")
     shared = [(SRC / f).read_text(encoding="utf-8") for f in ("data.js", "ui.js")]
-    for page, title in PAGES.items():
-        js = "\n".join([*shared, (SRC / f"{page}.js").read_text(encoding="utf-8")])
-        html = TEMPLATE.format(title=title, page=page, css=css, js=js)
-        (HERE / f"{page}.html").write_text(html, encoding="utf-8")
-        print(f"{page}.html  {len(html) // 1024} kB")
+    return {
+        f"{page}.html": TEMPLATE.format(
+            title=title,
+            page=page,
+            css=css,
+            js="\n".join([*shared, (SRC / f"{page}.js").read_text(encoding="utf-8")]),
+        )
+        for page, title in PAGES.items()
+    }
+
+
+def main() -> None:
+    built = pages()
+    if "--check" in sys.argv[1:]:
+        stale = [n for n, html in built.items() if not (OUT / n).exists() or (OUT / n).read_text(encoding="utf-8") != html]
+        if stale:
+            sys.exit(f"Out of date: {', '.join(stale)}. Run services/cHART/docs/mockups/build.py.")
+        for name, html in built.items():
+            if found := FETCHES.search(html):
+                sys.exit(f"{name} reaches outside the page: {found.group()}")
+        return
+    OUT.mkdir(parents=True, exist_ok=True)
+    for name, html in built.items():
+        (OUT / name).write_text(html, encoding="utf-8")
+        print(f"{name}  {len(html) // 1024} kB")
 
 
 if __name__ == "__main__":
