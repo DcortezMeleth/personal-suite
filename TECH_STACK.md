@@ -45,6 +45,7 @@ Again, `MODULE.bazel` holds the versions.
 | log4cats-slf4j | Functional logging |
 | Typesafe Config | Application config (`application.conf`) |
 | ip4s-core | Host/port types |
+| ScalaCheck | Property tests (cHART's metrics) |
 
 ### The cats constraint, and why it is gone
 

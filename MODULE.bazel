@@ -104,6 +104,8 @@ maven.install(
         # bring their own floor, and pinning it keeps one answer in the lock
         # file instead of whichever the graph happened to settle on.
         "org.slf4j:slf4j-api:2.0.20",
+        # Property tests (cHART's metrics)
+        "org.scalacheck:scalacheck_3:1.19.0",
     ],
     repositories = [
         "https://repo1.maven.org/maven2",

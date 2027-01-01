@@ -4,8 +4,10 @@ How training load, fitness, recovery and VO₂max are measured, how far each
 number can be trusted, and which ones cHART should compute itself. Written
 2026-12-31 for issue #7; [PLANNING.md](PLANNING.md) is the other half.
 
-This is research for the owner to decide from. Nothing here is built, and
-nothing here is medical advice. All example numbers are invented.
+This is research for the owner to decide from, and nothing here is medical
+advice. The load, zones, curves and long-run warning it recommends are built
+in the backend's `hart.metrics` package; the rest is not. All example numbers
+are invented.
 
 `Qn` refers to the owner's questions in `OPEN_ITEMS.md`. Brought in line with
 the answers of 2027-01-01: every sport counts towards fitness, running and
@@ -121,6 +123,25 @@ sport, uses the whole recording, and has no jumps at zone borders.
 **Every sport counts** (Q2). Hiking, volleyball and the rest get heart-rate load
 like a run does, or effort × minutes, and enter the same fitness and fatigue.
 
+**Strength training starts with effort** and takes heart rate only without one,
+because heart rate undercounts it (§2.5).
+
+Details the code fixes, each a constant in one place:
+
+- "Most of the activity" is **80%** of its recorded time. The uncovered part
+  adds nothing, so the result also says how much was covered.
+- A reading stands until the next one, a pause or the end of the activity, if
+  that comes within **30 seconds**; before a longer silence it counts for
+  nothing. Readings outside 30–230 beats per minute are sensor errors and count
+  as missing. A missing reading ends the one before it, so a dropout stays a gap.
+- Only recorded time counts. Pauses are given with their start and end, and
+  heart rate during them, or past the recorded time, is left out. After a
+  pause, heart rate is unknown until the first new reading.
+- The effort scale is the median of load ÷ (effort × minutes) over at least
+  **five** activities that have both, strength left out. Until there are five,
+  effort alone gives "cannot tell".
+- Pace load uses speeds (faster is higher), as the average over the run.
+
 Keep one order per sport. Mixing pace load and heart-rate load in one curve
 makes a change of sensor look like a change of fitness.
 
@@ -200,7 +221,9 @@ performance.
 The simplified version, with 42 and 7 as settings. Details that matter:
 
 - **Every day counts, also days without training** (load 0). A day whose load
-  is *unknown* is marked, because it bends the curve for weeks.
+  is *unknown* is marked, because it bends the curve for weeks. On such a day
+  both averages stay where they were, which assumes a usual day; if part of its
+  load is known, that part may raise them but never lowers them.
 - **The start is wrong until history fills it.** Starting from zero, after 90
   days 11% of the true level is still missing, and after 126 days 5%. Import
   at least four months before the first day shown (all of it is, Q7).
@@ -257,6 +280,10 @@ run much longer than recent ones**.
 It is one observational study, so it shows an association. But it is large,
 on this kind of watch, and easy to compute and explain: *"this run is 25%
 longer than any in the last 30 days"*. That is the warning UC-20 needs.
+
+Runs are compared by distance, or all by time if one of them has no distance.
+The 30 days are those before the run's own day. Without a run in them there is
+nothing to compare with, and the answer says so.
 
 ### 4.3 Monotony and strain
 
