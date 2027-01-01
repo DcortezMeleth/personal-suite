@@ -1,6 +1,6 @@
 # 0004 — Keep the originals, in Postgres
 
-**Status:** Proposed (2026-12-31).
+**Status:** Accepted (2027-01-01, by merging). Proposed 2026-12-31.
 
 ## Context
 

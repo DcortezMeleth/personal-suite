@@ -1,6 +1,7 @@
 # 0002 — Strava by account archive, not by API
 
-**Status:** Proposed (2026-12-31).
+**Status:** Superseded by [0006](0006-strava-by-api-archive-for-old-history.md)
+(2027-01-01). Proposed 2026-12-31.
 
 ## Context
 

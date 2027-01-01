@@ -1,6 +1,6 @@
 # 0001 — Garmin through its Personal API, called by the backend
 
-**Status:** Proposed (2026-12-31).
+**Status:** Accepted by the owner (2027-01-01, Q5). Proposed 2026-12-31.
 
 ## Context
 
