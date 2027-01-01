@@ -198,6 +198,15 @@ sequenceDiagram
 | Blood oxygen | `/wellness-service/wellness/daily/spo2acclimation/{date}` | one day |
 | Heart-rate zones | `/biometric-service/heartRateZones/v2` | – |
 
+**As built** (`hart.garmin`). The token is kept in memory and exchanged anew an
+hour before it lapses, or once when Garmin rejects it early. "Connected" means
+that the key gave a token and the token could read the list of activity types,
+which says nothing about the owner. A Garmin that is down, or asks to slow down,
+is reported apart from a refused key, because only the latter needs a new one.
+The pause after a 429 (§6.3) is kept in memory and holds back every request,
+so neither opening Settings nor its button can cut it short; a restart does.
+How the owner connects it: [GARMIN.md](GARMIN.md).
+
 Things a first client would trip over:
 
 - The token answer is the bare token as text, not JSON, and asking for JSON is

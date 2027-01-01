@@ -2,6 +2,7 @@ import { Route, Routes, useLocation } from "react-router-dom";
 import { PageLayout } from "@delfin/ui";
 import { DashboardPage } from "./pages/DashboardPage";
 import { EmptyPage } from "./pages/EmptyPage";
+import { SettingsPage } from "./pages/SettingsPage";
 
 // The interface is Polish; code and paths stay English. Down the side like
 // every app of the suite (docs/CONVENTIONS.md).
@@ -45,10 +46,7 @@ export default function App() {
           path="/plan"
           element={<EmptyPage title="Plan" purpose="Plan treningowy i jego realizacja." />}
         />
-        <Route
-          path="/settings"
-          element={<EmptyPage title="Ustawienia" purpose="Połączenia ze Stravą i Garminem oraz preferencje." />}
-        />
+        <Route path="/settings" element={<SettingsPage />} />
       </Routes>
     </PageLayout>
   );

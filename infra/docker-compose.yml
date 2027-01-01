@@ -127,6 +127,10 @@ services:
       CHART_DATABASE_USER: ${POSTGRES_USER:-delfin}
       CHART_DATABASE_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in infra/.env — copy infra/.env.example}
       CHART_SERVER_PORT: "8082"
+      # The owner's Garmin key and the day it expires
+      # (services/cHART/docs/GARMIN.md). Empty means not connected.
+      CHART_GARMIN_API_KEY: "${CHART_GARMIN_API_KEY:-}"
+      CHART_GARMIN_API_KEY_EXPIRES: "${CHART_GARMIN_API_KEY_EXPIRES:-}"
     ports:
       - "8082:8082"
     depends_on:

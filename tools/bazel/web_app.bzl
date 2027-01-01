@@ -139,7 +139,7 @@ def web_app(
         # copying these files, which :app_ts and :build share.
         js_library(
             name = "unit_test_srcs",
-            srcs = ["package.json", "vite.config.ts"] + native.glob(["src/**"]),
+            srcs = ["package.json", "postcss.config.js", "vite.config.ts"] + native.glob(["src/**"]),
             visibility = ["//visibility:private"],
         )
 
@@ -152,6 +152,11 @@ def web_app(
                 ":unit_test_srcs",
                 ":node_modules/vite",
                 ":node_modules/@vitejs/plugin-react",
+                # For libs/ui's stylesheets. The test runs unsandboxed, so it
+                # finds postcss.config.js whenever :build has copied it, and
+                # fails if the plugin it names is not there yet.
+                ":node_modules/@tailwindcss/postcss",
+                ":node_modules/tailwindcss",
                 "//libs/ui:ui",
             ] + TS_DEPS + ts_deps + test_deps,
             # As for the build above: Vite follows the sandbox's symlinks to
