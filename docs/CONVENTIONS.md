@@ -150,6 +150,7 @@ suite-level. Each log numbers on its own from 0001.
 - **One API client**: `api` / `request` from `libs/ui`. A failure throws an
   `ApiError` carrying the backend's own `{"error": …}` message.
 - **Language per app**, set in `index.html`'s `lang` and used throughout:
-  belFER is Polish because the planner is; delFIN and cHART are English.
+  belFER is Polish because the planner is, cHART because the owner chose it;
+  delFIN is English.
 - **No native dialogs**: confirmations use `ConfirmDialog`, never
   `window.confirm`/`alert`/`prompt`.

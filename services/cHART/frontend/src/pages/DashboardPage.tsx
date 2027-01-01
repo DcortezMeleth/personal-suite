@@ -18,20 +18,20 @@ export function DashboardPage() {
   }, []);
 
   return (
-    <DataCard title="Dashboard">
+    <DataCard title="Pulpit">
       <p className="text-neutral-700">
-        Hello from cHART. Fitness, sleep and training load will be summed up here.
+        Cześć, tu cHART. Na tej stronie pojawi się podsumowanie formy, snu i obciążenia treningowego.
       </p>
       <div className="mt-2 text-sm text-neutral-500">
         {error ? (
           <AlertBanner level="danger" message={error} />
         ) : status ? (
           <p>
-            Connected; database set up on{" "}
-            {new Date(status.databaseSince).toLocaleDateString("en-GB", { dateStyle: "long" })}.
+            Połączono; baza danych założona{" "}
+            {new Date(status.databaseSince).toLocaleDateString("pl-PL", { dateStyle: "long" })}.
           </p>
         ) : (
-          <p>Connecting…</p>
+          <p>Łączenie…</p>
         )}
       </div>
     </DataCard>

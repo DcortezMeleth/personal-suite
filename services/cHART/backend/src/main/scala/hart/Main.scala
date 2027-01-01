@@ -17,5 +17,5 @@ object Main extends IOApp.Simple:
 
         val apiRoutes = StatusRoutes(appState.createdAt).routes
 
-        Server.serve(CHART, config, apiRoutes, ErrorMessages.English)
+        Server.serve(CHART, config, apiRoutes, ErrorMessages.Polish)
       }

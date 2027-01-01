@@ -3,20 +3,21 @@ import { PageLayout } from "@delfin/ui";
 import { DashboardPage } from "./pages/DashboardPage";
 import { EmptyPage } from "./pages/EmptyPage";
 
-// Down the side like every app of the suite (docs/CONVENTIONS.md).
+// The interface is Polish; code and paths stay English. Down the side like
+// every app of the suite (docs/CONVENTIONS.md).
 const NAV_GROUPS = [
   {
-    label: "Training",
+    label: "Trening",
     items: [
-      { label: "Dashboard", href: "/" },
-      { label: "Calendar", href: "/calendar" },
-      { label: "Activities", href: "/activities" },
+      { label: "Pulpit", href: "/" },
+      { label: "Kalendarz", href: "/calendar" },
+      { label: "Aktywności", href: "/activities" },
       { label: "Plan", href: "/plan" },
     ],
   },
   {
-    label: "App",
-    items: [{ label: "Settings", href: "/settings" }],
+    label: "Aplikacja",
+    items: [{ label: "Ustawienia", href: "/settings" }],
   },
 ];
 
@@ -34,19 +35,19 @@ export default function App() {
         <Route path="/" element={<DashboardPage />} />
         <Route
           path="/calendar"
-          element={<EmptyPage title="Calendar" purpose="Training and rest, day by day." />}
+          element={<EmptyPage title="Kalendarz" purpose="Treningi i odpoczynek, dzień po dniu." />}
         />
         <Route
           path="/activities"
-          element={<EmptyPage title="Activities" purpose="Every activity from Strava and Garmin, once." />}
+          element={<EmptyPage title="Aktywności" purpose="Wszystkie aktywności ze Stravy i Garmina, każda tylko raz." />}
         />
         <Route
           path="/plan"
-          element={<EmptyPage title="Plan" purpose="The training plan, and how it is going." />}
+          element={<EmptyPage title="Plan" purpose="Plan treningowy i jego realizacja." />}
         />
         <Route
           path="/settings"
-          element={<EmptyPage title="Settings" purpose="Connections to Strava and Garmin, and preferences." />}
+          element={<EmptyPage title="Ustawienia" purpose="Połączenia ze Stravą i Garminem oraz preferencje." />}
         />
       </Routes>
     </PageLayout>
