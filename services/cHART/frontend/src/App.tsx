@@ -2,6 +2,7 @@ import { Route, Routes, useLocation } from "react-router-dom";
 import { PageLayout } from "@delfin/ui";
 import { DashboardPage } from "./pages/DashboardPage";
 import { EmptyPage } from "./pages/EmptyPage";
+import { MockupsPage } from "./pages/MockupsPage";
 
 // The interface is Polish; code and paths stay English. Down the side like
 // every app of the suite (docs/CONVENTIONS.md).
@@ -23,6 +24,8 @@ const NAV_GROUPS = [
 
 export default function App() {
   const { pathname } = useLocation();
+
+  if (pathname === "/makiety" || pathname === "/makiety/") return <MockupsPage />;
 
   const navGroups = NAV_GROUPS.map((group) => ({
     ...group,
@@ -47,7 +50,15 @@ export default function App() {
         />
         <Route
           path="/settings"
-          element={<EmptyPage title="Ustawienia" purpose="Połączenia ze Stravą i Garminem oraz preferencje." />}
+          element={
+            <EmptyPage title="Ustawienia" purpose="Połączenia ze Stravą i Garminem oraz preferencje.">
+              <p className="mt-4">
+                <a href="/makiety" className="text-primary-600 hover:underline">
+                  Makiety: propozycje ekranów do przeklikania
+                </a>
+              </p>
+            </EmptyPage>
+          }
         />
       </Routes>
     </PageLayout>
