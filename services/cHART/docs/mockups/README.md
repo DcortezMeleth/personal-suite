@@ -12,7 +12,18 @@ changes are gone when the page is reloaded. A dashed label marks what belongs
 to the mockup and not to the app.
 
 `Qn` below is a question in `../OPEN_ITEMS.md`, and the methods and formulas
-come from `../research/`. Both are still in pull requests (#13, #16).
+come from `../research/`.
+
+**Drawn before the owner's answers of 2027-01-01**, and not redrawn since. Where
+they differ, the requirements are right:
+
+- Strava comes through its API, with the archive for old history only (S2).
+- Running **and** cycling are planned (P6), and the usual goal is general
+  fitness (P1).
+- The methods are Pyramid, Steady threshold and 80/20 (P2).
+- HRV is probably not there: recovery is then two marks, not three (D2, C2).
+- The Today page and the "what now?" assistant are missing; issue #29 draws
+  them.
 
 ---
 
@@ -101,9 +112,9 @@ would look.
 ## What is real in them
 
 Load, fitness, fatigue, form and the usual ranges are calculated in the page
-with the formulas proposed in PR #16, so the curves behave as they would in the
-app. What does not work: changing the method or the days does not generate new
-workouts, and thresholds do not recalculate anything.
+with the formulas proposed in `../research/METRICS.md`, so the curves behave as
+they would in the app. What does not work: changing the method or the days does
+not generate new workouts, and thresholds do not recalculate anything.
 
 Colours, type and spacing are copied from `libs/ui`. The colours for sports and
 zones are new, checked for colour blindness, and always carry a label.
