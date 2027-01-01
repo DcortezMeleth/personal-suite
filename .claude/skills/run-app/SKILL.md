@@ -158,5 +158,7 @@ service, not part of an app's lifecycle.
   when the database was set up, which it reads from the backend; Kalendarz,
   Aktywności, Plan and Ustawienia are empty on purpose.
 - Smoke endpoint: `/api/status`. It reads the database, `/health` does not.
-- **Health data is private**: once there is any, screenshots stay on the
-  laptop.
+- **Never screenshot real health data**, not even to keep on the laptop
+  (services/cHART/docs/README.md). Screenshot cHART only while its database
+  holds no health data or only invented data. The worker's `delfin_agent` is a
+  copy of the owner's database, so check what schema `chart` holds first.
