@@ -8,13 +8,22 @@
 #   bazel test //...                  every backend test, the TypeScript
 #                                     type-checks, the Vite builds, the images
 #   python3 tools/agent/guard_test.py the worker's guard (docs/decisions/0002)
+#
+# Only what a change touches is rebuilt and retested: Bazel keys every action
+# and test result by its inputs, and the disk cache carries them from one run
+# to the next. Pull requests read the cache main saves, and never write it: a
+# run cancelled by a newer push would otherwise save an empty cache that
+# later runs restore instead of main's. A change to documentation only
+# (Markdown, docs/ folders, the agents' skills) runs nothing.
 
 name: CI
 
 on:
   pull_request:
+    paths-ignore: ["**.md", "**/docs/**", ".claude/**"]
   push:
     branches: [main]
+    paths-ignore: ["**.md", "**/docs/**", ".claude/**"]
   workflow_dispatch:
 
 permissions:
@@ -38,6 +47,10 @@ jobs:
           disk-cache: ${{ github.workflow }}
           repository-cache: true
           external-cache: true
+          # Only main writes the caches (see the top). Version 2 drops the
+          # empty ones cancelled pull-request runs saved under version 1.
+          cache-save: ${{ github.event_name != 'pull_request' }}
+          cache-version: 2
           bazelrc: |
             common --color=yes
             build --show_timestamps

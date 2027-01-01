@@ -102,6 +102,12 @@ every pull request and on `main`):
 Tests never read real data: belFER's `testdata/private/` is outside the
 build, and no test needs Postgres or the home lab.
 
+CI rebuilds and retests only what a change touches: Bazel's disk cache,
+saved by runs on `main`, carries every unchanged result over. A pull
+request that changes only documentation (Markdown, `docs/` folders,
+`.claude/`) runs no checks. No test runs the real FET engine; the solver's
+tests use a stand-in.
+
 ---
 
 ## Docs
