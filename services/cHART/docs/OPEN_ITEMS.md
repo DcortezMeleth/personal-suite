@@ -148,7 +148,8 @@ so a local small language model or Codex can be added later.
 
 **Added by the owner on 2027-01-01: the "what now?" assistant** (UC-26). The
 owner says what today allows and gets the session that uses it best. It starts
-as a form and rules, with the weather from Open-Meteo. Issue #29 designs it.
+as a form and rules, with the weather from Open-Meteo. The design, with what to
+react to, is in [ASSISTANT.md](ASSISTANT.md#7-how-sure-this-is).
 
 ---
 

@@ -18,7 +18,7 @@ its own. A phase ends with something new to look at.
 | **3** Health | sleep, steps, heart rate and stress beside the training | – |
 | **4** Strava | its titles and what exists only there, without duplicates | the archive; Q22 for the API |
 | **5** Planning | plans for running and cycling, planned against done | phase 2, Q23, Q24 |
-| **6** What now? | the session that fits today | phase 2, issue #29; may run beside phase 5 |
+| **6** What now? | the session that fits today | phase 2; beside phase 5 |
 | **7** Later | – | – |
 
 **Garmin comes first, not Strava.** Issue #5 suggested Strava first, unless
@@ -240,22 +240,34 @@ easy sessions in every generated week.
 
 ## Phase 6 — What now?
 
-The assistant (UC-26). Issue #29 designs it and may reshape these steps. It
-needs load (phase 2) but no plan, so it can be built beside phase 5.
+The assistant (UC-26), designed in [ASSISTANT.md](ASSISTANT.md)
+([decisions/0007](decisions/0007-assistant-is-rules-behind-an-interface.md)). It
+comes after phase 2, because it needs load. It needs no plan at first, so it can
+be built beside phase 5; only 6.4 waits for it.
 
 **6.1 Weather.** The forecast from Open-Meteo for the town set in Settings.
 *Done when* the Today page shows temperature, wind and rain, only rounded
 coordinates are sent, and the page works without a forecast.
 
-**6.2 Form and rules.** The owner gives time, terrain, equipment and how they
-feel, and gets a run or a ride with the reasons for it. What reads the request
-sits behind an interface.
-*Done when* the design's examples pass as tests, it says so when nothing fits,
-and it works well on a phone.
+**6.2 The advisor, without a plan.** The rules as pure code: how hard today may
+be, where, what the method wants, and how it is made to fit.
+*Done when* examples 5, 6, 8 and 12 of ASSISTANT §5 pass as tests, with Pyramid,
+Steady threshold and 80/20; and generated requests never lead to a session
+longer than the time given, a run over the 30-day limit, or a hard day after a
+hard one.
 
-**6.3 With the plan.** Needs 5.4.
-*Done when* a proposal takes the planned week into account, and accepting it
-changes the plan the way an edit by hand does (UC-20).
+**6.3 The Today page.** The form, behind the interpreter interface, and the
+proposal with its reasons, as in [mockups/today.html](mockups/today.html).
+*Done when* it works well on a phone, each case of ASSISTANT §6 says what was
+missing, and no request or proposal appears in a log.
+
+**6.4 With the plan.** Needs 5.2 for the plan model, and 5.4 for plans worth
+asking about.
+*Done when* the other examples pass as tests, and accepting a proposal changes
+the plan the way an edit by hand does (UC-20). Nothing changes before that.
+
+Recovery marks (rules H6 and H7) join once 3.3 is built; until then they are
+skipped.
 
 ---
 
@@ -264,8 +276,8 @@ changes the plan the way an edit by hand does (UC-20).
 - **Planned workouts in the Garmin calendar**, and so on the watch. The
   official API only reads and cannot send them, so this needs a workout file
   copied by hand or the unofficial route.
-- **A language model behind the assistant**, a local small one or Codex (Q19).
-  Sending health data to an outside one needs the owner's yes first.
+- **A language model that fills in the assistant's form** from a sentence: a
+  local one. Codex is an outside one and needs the owner's yes first (Q19).
 - **Race time prediction** from the owner's own history.
 - **Maps** that do not reveal places to an outside server (Q17).
 - **Comparing periods**: this preparation against the last one.
