@@ -1,4 +1,5 @@
 load("@npm//services/cHART/frontend:vite/package_json.bzl", vite_bin = "bin")
+load("@npm//services/cHART/frontend:vitest/package_json.bzl", vitest_bin = "bin")
 load("//tools/bazel:web_app.bzl", "web_app")
 
 # Type check, Vite build and nginx images: see tools/bazel/web_app.bzl.
@@ -6,4 +7,11 @@ web_app(
     app = "cHART",
     vite = vite_bin.vite,
     backend_port = 8082,
+    vitest = vitest_bin.vitest_test,
+    test_deps = [
+        ":node_modules/@testing-library/dom",
+        ":node_modules/@testing-library/react",
+        ":node_modules/jsdom",
+        ":node_modules/vitest",
+    ],
 )
