@@ -121,6 +121,25 @@ sport, uses the whole recording, and has no jumps at zone borders.
 **Every sport counts** (Q2). Hiking, volleyball and the rest get heart-rate load
 like a run does, or effort × minutes, and enter the same fitness and fatigue.
 
+**Strength training starts with effort** and takes heart rate only without one,
+because heart rate undercounts it (§2.5).
+
+Details the code fixes, each a constant in one place:
+
+- "Most of the activity" is **80%** of its recorded time. The uncovered part
+  adds nothing, so the result also says how much was covered.
+- A reading stands until the next one, a pause or the end of the activity, if
+  that comes within **30 seconds**; before a longer silence it counts for
+  nothing. Readings outside 30–230 beats per minute are sensor errors and count
+  as missing. A missing reading ends the one before it, so a dropout stays a gap.
+- Only recorded time counts. Pauses are given with their start and end, and
+  heart rate during them, or past the recorded time, is left out. After a
+  pause, heart rate is unknown until the first new reading.
+- The effort scale is the median of load ÷ (effort × minutes) over at least
+  **five** activities that have both, strength left out. Until there are five,
+  effort alone gives "cannot tell".
+- Pace load uses speeds (faster is higher), as the average over the run.
+
 Keep one order per sport. Mixing pace load and heart-rate load in one curve
 makes a change of sensor look like a change of fitness.
 

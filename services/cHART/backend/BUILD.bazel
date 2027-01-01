@@ -5,4 +5,5 @@ scala_service(
     app = "cHART",
     main_class = "hart.Main",
     port = 8082,
+    test_deps = ["@maven//:org_scalacheck_scalacheck_3"],
 )
