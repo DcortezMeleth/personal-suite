@@ -182,7 +182,7 @@ The Vite alias `@delfin/ui → ../../../libs/ui/src/index.ts` is set in each ser
 |---|---|
 | PostgreSQL | `postgres:18-alpine`, volume `postgres18_data` (moved from 16 by `infra/upgrade-postgres.sh`) |
 | Backend JVM | `eclipse-temurin:25-jre-noble` |
-| Frontend (prod) | `nginx:alpine` serving the Vite build output |
+| Frontend (prod) | `nginx:1.30-alpine`, pinned by digest in `MODULE.bazel`, serving the Vite build output |
 | Orchestration | Docker Compose (`infra/docker-compose.yml`) |
 
 The `postgres` service starts unconditionally. `backend` and `frontend` are gated behind `profiles: [full]` so `docker compose up postgres -d` works for local development without building the full stack.

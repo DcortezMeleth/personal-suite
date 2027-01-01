@@ -163,10 +163,14 @@ oci.pull(
 # in it, so it can also be built for an arm64 laptop — which is the only way to
 # start the app on a machine whose host node and node_modules disagree about
 # their architecture.
+#
+# Pinned for the same reason as the JRE, and because Bazel does not cache a
+# pull by tag. This is the multi-architecture index of nginx:1.30-alpine
+# (1.30.9), as pulled on 2027-01-01.
 oci.pull(
     name = "nginx_base",
     image = "nginx",
-    tag = "1.30-alpine",
+    digest = "sha256:83cc137be6094da4a311e2882a048eb15d463ff06250f4c05dd611d27468bdce",
     platforms = [
         "linux/amd64",
         "linux/arm64/v8",
