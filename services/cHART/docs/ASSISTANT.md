@@ -65,7 +65,8 @@ the browser never does.
 
 - **What is sent:** latitude and longitude **rounded to one decimal place**
   (about 11 km north to south), the variable names and the time zone. No
-  health data, no name, no exact place.
+  health data, no name, no exact place. Only looking the town up in Settings
+  sends its name.
 - The rules look at the **worst hour between start and end**. Past hours
   (`past_hours`) are also read, because rain before frost means ice.
 - The answer is kept for an hour. An older one, up to six hours, is used when
@@ -330,7 +331,7 @@ Advisor.advise(DayRequest, DayFacts, weather) → Advice
 | The list of allowed values | interpreter | nothing personal |
 | `DayRequest` | advisor | §2.1 |
 | `DayFacts` | advisor only | health data. **The interpreter never gets it** |
-| Rounded coordinates | Open-Meteo | the only thing that leaves the home lab |
+| Rounded coordinates | Open-Meteo | the only thing a request sends out of the home lab |
 
 **Never leaves the home lab:** activities, heart rate, sleep, load, thresholds,
 the plan, the request itself ("my knee hurts" is health data), the exact place

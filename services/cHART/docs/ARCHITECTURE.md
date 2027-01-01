@@ -39,8 +39,9 @@ check first.
   computed when asked for.** Changing the method recomputes, it does not
   migrate. ([0005](decisions/0005-metrics-are-derived-and-replaceable.md))
 - **The weather for the "what now?" assistant comes from Open-Meteo**, which
-  is told only a town's rounded coordinates (§8). The assistant
-  itself is designed in [ASSISTANT.md](ASSISTANT.md).
+  is told only a town's name, when it is looked up, and its rounded
+  coordinates (§8). The assistant itself is designed in
+  [ASSISTANT.md](ASSISTANT.md).
   ([0007](decisions/0007-assistant-is-rules-behind-an-interface.md))
 
 ```mermaid
@@ -743,16 +744,17 @@ flowchart LR
 | Strava client id and secret | `infra/.env`, under `CHART_STRAVA_…` | to Strava only |
 | Strava refresh token | Postgres, encrypted with a key from `infra/.env` | to Strava only |
 | Strava archive | read once, not kept; its activity files and titles are stored | no |
-| The town for the weather | Postgres, with the settings | its rounded coordinates, to Open-Meteo |
+| The town for the weather | Postgres (`weather_town`), its coordinates only rounded | the name when it is looked up, then the rounded coordinates, to Open-Meteo |
 
 - **Outgoing traffic** goes to three services and no others: Garmin
   (`personal.connectapi.garmin.com`), Strava (its API and its login, from step
-  4.4) and Open-Meteo (`api.open-meteo.com`, from step 6.1). No analytics, map
-  tiles, fonts or AI service.
-- **Open-Meteo** needs no key, and learns rounded coordinates and the home's
-  public address. Its [terms](https://open-meteo.com/en/terms) say that logs
-  may hold coordinates and are deleted after 90 days. No health data goes
-  there.
+  4.4) and Open-Meteo (`api.open-meteo.com` for the forecast,
+  `geocoding-api.open-meteo.com` to look a town up). No analytics, map tiles,
+  fonts or AI service.
+- **Open-Meteo** needs no key, and learns the name of a town looked up in
+  Settings, rounded coordinates and the home's public address. Its
+  [terms](https://open-meteo.com/en/terms) say that logs may hold coordinates
+  and are deleted after 90 days. No health data goes there.
 - **Logs** hold endpoint, status, duration and counts. Never a payload, a key
   or a token, also not inside an exception's text.
 - **The browser** never receives the key, only whether there is one.
