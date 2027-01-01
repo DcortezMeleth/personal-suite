@@ -13,14 +13,16 @@ defines, in the calling package:
     :node_modules                    the package's npm dependencies, linked
     :app_ts                          the type check (no output; see below)
     :build                           the Vite bundle in dist/
+    :unit_test                       src/**/*.test.ts[x] under Vitest, if `vitest` is given
     :frontend_image[_arm64]          the bundle behind nginx, linux/amd64 or arm64
     :frontend_image_load[_arm64]     loads it as <app>-frontend:local[-arm64]
 
-`vite` is passed in because rules_js generates one Vite binary per package
-that depends on it, and a macro cannot load a file whose path depends on its
-caller.
+`vite` (and `vitest`) are passed in because rules_js generates one binary per
+package that depends on it, and a macro cannot load a file whose path depends
+on its caller.
 """
 
+load("@aspect_rules_js//js:defs.bzl", "js_library")
 load("@aspect_rules_ts//ts:defs.bzl", "ts_config", "ts_project")
 load("@npm//:defs.bzl", "npm_link_all_packages")
 load("@rules_oci//oci:defs.bzl", "oci_image", "oci_load")
@@ -41,6 +43,8 @@ def web_app(
         vite,
         backend_port,
         ts_deps = [],
+        vitest = None,
+        test_deps = [],
         backend_url = None,
         upload_limit = "20m",
         proxy_timeout = "60s"):
@@ -51,6 +55,8 @@ def web_app(
       vite: the package's `vite_bin.vite`.
       backend_port: the port the app's backend listens on.
       ts_deps: npm packages the screens use beyond TS_DEPS.
+      vitest: the package's `vitest_bin.vitest_test`, when it has tests.
+      test_deps: npm packages only the tests use, Vitest included.
       backend_url: where nginx finds the backend; by default the compose
         service http://<app>-backend:<backend_port>.
       upload_limit: nginx's client_max_body_size for /api.
@@ -77,7 +83,7 @@ def web_app(
         name = "app_ts",
         srcs = native.glob(["src/**/*.ts", "src/**/*.tsx"]),
         tsconfig = ":tsconfig",
-        deps = TS_DEPS + ts_deps,
+        deps = TS_DEPS + ts_deps + test_deps,
         declaration = True,
         declaration_map = True,
         source_map = True,
@@ -127,6 +133,31 @@ def web_app(
         execution_requirements = {"no-sandbox": "1"},
         visibility = ["//visibility:public"],
     )
+
+    if vitest:
+        # Apart from the test because its tag would also land on the actions
+        # copying these files, which :app_ts and :build share.
+        js_library(
+            name = "unit_test_srcs",
+            srcs = ["package.json", "vite.config.ts"] + native.glob(["src/**"]),
+            visibility = ["//visibility:private"],
+        )
+
+        vitest(
+            name = "unit_test",
+            size = "small",
+            args = ["run"],
+            chdir = native.package_name(),
+            data = [
+                ":unit_test_srcs",
+                ":node_modules/vite",
+                ":node_modules/@vitejs/plugin-react",
+                "//libs/ui:ui",
+            ] + TS_DEPS + ts_deps + test_deps,
+            # As for the build above: Vite follows the sandbox's symlinks to
+            # their real paths, which the sandbox then does not let it read.
+            tags = ["no-sandbox"],
+        )
 
     pkg_tar(
         name = "dist_layer",

@@ -104,6 +104,12 @@ Apply the same caution to any other library that uses Scala 3 inline macros.
 | Tailwind CSS | 3 | Utility-first styling |
 | Recharts | 2 | Charts (pie, bar, line) |
 | react-router-dom | 6 | Client-side routing |
+| Vitest, Testing Library, jsdom | 5, 16, 31 | Tests of pages, in a simulated browser (belFER so far) |
+
+An app's `src/**/*.test.ts[x]` run as `bazel test //services/<app>/frontend:unit_test`
+once its BUILD file passes `vitest` and `test_deps` to `web_app`
+(tools/bazel/web_app.bzl). While editing: `./node_modules/.bin/vitest` in the
+app's `frontend/`.
 
 ### Workspace layout
 

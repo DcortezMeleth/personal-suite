@@ -94,8 +94,9 @@ export function PlanPage() {
     title: "Plan lekcji",
     load: async (school) => {
       setPlans(await api.listPlans(school.id));
-      // Only "not found" means there is no plan. Any other failure says
-      // nothing about it, so it goes to useSchool as the load's error.
+      // Only "not found" means there is no plan. Any other failure, an empty
+      // answer included (see `load` in api/client.ts), says nothing about it,
+      // so it goes to useSchool as the load's error.
       const orNull = (err: unknown) => {
         if (notFound(err)) return null;
         throw err;
@@ -113,6 +114,11 @@ export function PlanPage() {
       setMissing(!found);
     },
   });
+
+  // The plan on screen is one the last load failed to refresh, so it may no
+  // longer be the server's. It can be read, but nothing that changes a plan or
+  // starts a run is offered until a load succeeds.
+  const stale = !!plan && !!loadError;
 
   // Everything the history list does goes through here: one at a time, the
   // error where the page shows errors, and the page reloaded afterwards so the
@@ -238,7 +244,7 @@ export function PlanPage() {
     <button
       type="button"
       onClick={generate}
-      disabled={running}
+      disabled={running || stale}
       className="rounded bg-primary-500 px-4 py-2 tabular-nums text-white hover:bg-primary-600 disabled:opacity-60"
     >
       {running
@@ -401,8 +407,9 @@ export function PlanPage() {
     setHover(null);
   }, []);
 
-  // A pick belongs to the class it was made in.
-  useEffect(() => putDown(), [who, view, editingId, putDown]);
+  // A pick belongs to the class it was made in, and to a plan that is still
+  // the server's.
+  useEffect(() => putDown(), [who, view, editingId, stale, putDown]);
 
   useEffect(() => {
     if (!picked) return;
@@ -471,7 +478,7 @@ export function PlanPage() {
         level="danger"
         message={
           `Nie udało się wczytać planu: ${loadError}` +
-          (plan ? " — poniżej ostatnio wczytany, może być nieaktualny." : "")
+          (plan ? " — poniżej ostatnio wczytany, może być nieaktualny. Zmiany będą możliwe, gdy uda się go wczytać." : "")
         }
       />
       <button
@@ -576,7 +583,7 @@ export function PlanPage() {
   const editButton = view === "oddzial" && !editing && (
     <button
       type="button"
-      disabled={busy || running}
+      disabled={busy || running || stale}
       onClick={startEditing}
       className="rounded border border-neutral-300 px-3 py-1 text-sm text-neutral-700 hover:bg-neutral-50 disabled:opacity-60"
     >
@@ -644,7 +651,7 @@ export function PlanPage() {
           </button>
           <button
             type="button"
-            disabled={busy}
+            disabled={busy || stale}
             onClick={() => makeCurrent(plan.planId, plan.name)}
             className="rounded bg-amber-600 px-2 py-1 text-white hover:bg-amber-700 disabled:opacity-60"
           >
@@ -730,6 +737,7 @@ export function PlanPage() {
             lastUndone={lastUndone}
             canUndo={undos.length > 0}
             busy={busy}
+            locked={stale}
             onRoom={(room) => picked && void edit({ kind: "room", lesson: picked.lesson, room })}
             onUndo={() => undos.length > 0 && void edit(undos[undos.length - 1], true)}
             onFinish={finishEditing}
@@ -744,7 +752,7 @@ export function PlanPage() {
             entries={shown}
             caption={caption}
             editing={
-              editing
+              editing && !stale
                 ? {
                     picked: picked?.lesson ?? null,
                     judged: !!preview,
@@ -774,6 +782,7 @@ export function PlanPage() {
           shownId={plan.planId}
           busy={busy}
           running={running}
+          locked={stale}
           onShow={(p) => void act(async () => show(p.current ? null : p.id))}
           onMakeCurrent={(p) => makeCurrent(p.id, p.name)}
           onRename={(p, name) => act(() => api.renamePlan(school.id, p.id, name))}
@@ -801,7 +810,9 @@ export function PlanPage() {
           }
         />
       )}
-      {confirmDialog}
+      {/* A question asked before the plan went stale is about a plan that may
+          have changed since: it waits for the reload too. */}
+      {!stale && confirmDialog}
     </div>
   );
 }
