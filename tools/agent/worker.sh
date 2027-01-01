@@ -20,8 +20,9 @@
 #
 # What it does per issue — the agent itself follows .claude/skills/work-issue:
 #   1. picks the next ready issue (tools/agent/pick.py);
-#   2. checks out agent/<N>-<slug> in the worktree, from origin/main or from
-#      where an earlier attempt left it;
+#   2. checks out the issue's branch in the worktree: the agent/<N>-* branch an
+#      earlier attempt pushed (its PR may have come back with review remarks),
+#      else a new agent/<N>-<slug> from origin/main;
 #   3. labels it agent:working and runs a fresh agent session on it, with the
 #      guard hook (tools/agent/guard.py) and a time budget; before the first
 #      issue, a canary session proves the guard really refuses;
@@ -105,10 +106,20 @@ next_issue() {
     | python3 "$TOOLS/pick.py" "$OWNER_LOGIN" "$open"
 }
 
+# The issue's branch: the agent/<N>-* one an earlier attempt pushed, found by
+# number so that renaming the issue keeps its branch and PR; else the name
+# pick.py made from the title.
+branch_for() {  # number default
+  local found
+  git -C "$AGENT_WORKTREE" fetch -q --prune origin
+  found=$(git -C "$AGENT_WORKTREE" for-each-ref --format='%(refname:lstrip=3)' "refs/remotes/origin/agent/$1-*" | head -1)
+  echo "${found:-$2}"
+}
+
 # Check out the issue's branch: where an earlier attempt pushed it, else fresh
 # from origin/main. Whatever an earlier, killed session left uncommitted goes.
 checkout() {  # branch
-  git -C "$AGENT_WORKTREE" fetch -q origin
+  git -C "$AGENT_WORKTREE" rebase --abort 2>/dev/null || true
   git -C "$AGENT_WORKTREE" reset -q --hard
   git -C "$AGENT_WORKTREE" clean -qfd
   if git -C "$AGENT_WORKTREE" rev-parse -q --verify "origin/$1" >/dev/null; then
@@ -132,13 +143,24 @@ Claude's notes about the owner and the project; read it the same way.
 EOF
 }
 
+# The open PR from this branch, if any.
+pr_of() {  # branch
+  gh pr list -R "$REPO" --head "$1" --state open --json number -q '.[0].number // empty'
+}
+
 prompt() {  # number title branch mode
+  local pr
+  pr=$(pr_of "$3")
   cat <<EOF
 You are the unattended issue worker for $REPO (docs/decisions/0002).
 
 Issue: #$1 — $2
 Branch: $3, already checked out in $AGENT_WORKTREE, your working directory.
-$( [[ "$4" == resume ]] && echo "This branch has work from an earlier attempt. Read the issue's comments — the owner's latest ones answer what stopped it — and carry on from there." )
+$( if [[ -n "$pr" ]]; then
+  echo "This branch already has pull request #$pr, sent back for changes. Follow \"A pull request sent back\" in the procedure below."
+elif [[ "$4" == resume ]]; then
+  echo "This branch has work from an earlier attempt. Read the issue's comments — the owner's latest ones answer what stopped it — and carry on from there."
+fi )
 Nobody is watching this session. Do not ask questions here; follow the
 procedure below, which says when to park a question on the issue instead.
 $(codex_note)
@@ -219,7 +241,10 @@ push_branch() {  # branch
     echo ". Its commits change .github/ (CI), so they were not pushed"
     return 0
   fi
-  git -C "$AGENT_WORKTREE" push -q -u origin "$1" 2>/dev/null || true
+  # With a lease: a session may have rewritten the branch (review fixes
+  # folded into their commits); the push still fails if the branch moved on
+  # GitHub since the session started.
+  git -C "$AGENT_WORKTREE" push -q --force-with-lease -u origin "$1" 2>/dev/null || true
   echo ". Its commits so far are on \`$1\`"
 }
 
@@ -229,6 +254,7 @@ handle() {  # number branch title
   local n=$1 branch=$2 title=$3 mode code=0 logfile labels outcome reason status=0
   local started minutes turns cost limited five_h seven_d price=
   logfile="$STATE/logs/$n-$(date +%Y%m%d-%H%M)-$AGENT.jsonl"
+  branch=$(branch_for "$n" "$branch")
   mode=$(checkout "$branch")
   gh issue edit "$n" -R "$REPO" --add-label agent:working \
       --remove-label agent:ready --remove-label agent:needs-decision --remove-label agent:failed >/dev/null

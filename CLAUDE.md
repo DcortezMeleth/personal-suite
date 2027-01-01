@@ -16,7 +16,11 @@ call; `/ship` is that call.
 
 It also doesn't relax anything else in the global git safety rules: still
 never force-push, never skip hooks, never commit files that look like they
-contain secrets, and always show/summarize what's being committed.
+contain secrets, and always show/summarize what's being committed. The one
+exception to "never force-push" (docs/decisions/0002): an `agent/*` PR
+branch may be rewritten — review fixes folded into their commits, the
+branch rebased on main — and pushed with `--force-with-lease`, by the
+worker or by a session doing that work. Never `--force`, never `main`.
 
 ## The repository is public
 

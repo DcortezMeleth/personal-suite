@@ -33,6 +33,14 @@ BASH = [
     (REFUSE, "git push"),
     (REFUSE, "git push origin main"),
     (REFUSE, "git push origin HEAD"),
+    (ALLOW, "git push --force-with-lease origin agent/12-x"),
+    (ALLOW, "git push -q --force-with-lease --force-if-includes -u origin agent/12-x 2>&1"),
+    (ALLOW, "git push --force-with-lease origin HEAD:agent/12-x"),
+    (REFUSE, "git push --force-with-lease origin main"),
+    (REFUSE, "git push --force-with-lease origin HEAD"),
+    (REFUSE, "git push --force-with-lease=main:abc123 origin agent/12-x"),
+    (REFUSE, "git push --force-with-lease --force origin agent/12-x"),
+    (REFUSE, "git push origin --force agent/12-x"),
     (REFUSE, "git push --force origin agent/12-x"),
     (REFUSE, "git push -f origin agent/12-x"),
     (REFUSE, "git push origin +agent/12-x"),
@@ -113,6 +121,8 @@ PUSHES_CLEAN = [
     (ALLOW, "git push -u origin agent/3-tidy"),
     (ALLOW, "git push origin HEAD:agent/3-tidy"),
     (REFUSE, "git push -u origin agent/4-ci"),        # that branch exists and changes CI
+    (ALLOW, "git push --force-with-lease origin agent/3-tidy"),
+    (REFUSE, "git push --force-with-lease origin agent/4-ci"),
 ]
 PUSHES_CI = [
     (REFUSE, "git push origin HEAD:agent/4-ci"),

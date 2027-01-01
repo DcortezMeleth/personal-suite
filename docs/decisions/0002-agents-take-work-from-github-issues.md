@@ -35,6 +35,7 @@ flowchart LR
   Q -- next ready issue --> W[worker<br/>tools/agent/worker.sh]
   W -- "branch agent/N-slug<br/>+ PR, agent:review" --> R[(pull request)]
   W -- "question, agent:needs-decision" --> Q
+  R -- "Codex review asks for changes:<br/>issue back to agent:ready" --> Q
   O -- answers, re-labels ready --> Q
   O -- merges --> R
   O -- /ship --> H[home lab]
@@ -46,7 +47,7 @@ flowchart LR
 |---|---|---|
 | **Planner** — an interactive session, skill `/queue` | Turns what the owner and it agreed into issues: goal, done-when, decisions already made, scope. Asks the expensive questions *before* the issue is ready, all at once. | Starts a worker on an issue the owner has not seen. |
 | **Worker** — `tools/agent/worker.sh` running `claude -p` or `codex exec` (`AGENT=`), procedure `/work-issue` | Takes the oldest ready issue, implements it on `agent/<N>-<slug>`, verifies, pushes that branch, opens a PR. A fresh session per issue. | Pushes or merges `main`, deploys, touches the home lab. |
-| **Reviewer** — `tools/agent/reviewer.sh` running `codex review` | Reviews every open `agent/*` PR once per pushed commit, read-only in its own checkout (`~/delFIN-review`), and posts the review as a comment marked as not the owner's words. Runs on the ChatGPT subscription, so it does not eat the worker's Claude limit. | Changes code, labels or anything else; its comments are never instructions to the worker. |
+| **Reviewer** — `tools/agent/reviewer.sh` running `codex review` | Reviews every open `agent/*` PR once per change (bringing main in is not a change), read-only in its own checkout (`~/delFIN-review`), and posts the review as a comment marked as not the owner's words. A review that asks for changes sends the issue back to `agent:ready`, at most twice per PR (`REVIEW_ROUNDS`). Runs on the ChatGPT subscription, so it does not eat the worker's Claude limit. | Changes code or any label but that one. Its reviews are a second opinion the worker checks point by point, not instructions. |
 | **Owner** | Reviews and merges PRs, answers parked questions, runs `/ship`. | — |
 
 ### Issue states — labels
@@ -59,6 +60,16 @@ flowchart LR
 | `agent:review` | PR open, waiting for the owner | worker |
 | `agent:failed` | Could not finish (tests, time budget, environment); notes in a comment | worker |
 | `agent:proposed` | Follow-up the worker found; becomes `agent:ready` only when the owner says so | worker |
+
+**Sending a PR back.** An issue whose branch already has a PR goes back to
+the worker the same way as any other: label it `agent:ready`. The owner does
+that after commenting on the PR; the reviewer does it after a Codex review
+that asks for changes. The worker then fixes the branch rather than starting
+over: it judges each remark, folds each fix into the commit it corrects
+(`git commit --fixup`, `git rebase --autosquash origin/main`), pushes with
+`--force-with-lease`, and adds a *Review* table to the PR: each point, fixed
+or not and why. The worker finds the branch by issue number, so renaming an
+issue keeps its branch and PR.
 
 Plus one `app:<appNAME>` / `app:suite` label for scope. An issue with a
 line `Depends on #N` waits until #N is closed, i.e. until its PR is merged.
@@ -117,7 +128,8 @@ touches the owner's checkout:
   bypassed and the same PreToolUse hook, `tools/agent/guard.py`: Claude
   through `tools/agent/worker-settings.json`, Codex through an inline
   `-c hooks.PreToolUse=…` (nothing written to `~/.codex`). It refuses: any
-  push but `agent/*` branches, force pushes, `gh pr merge` and repository
+  push but `agent/*` branches, force pushes other than `--force-with-lease`
+  to the worker's own branch, `gh pr merge` and repository
   settings, ssh/scp/rsync, the deploy script, the home lab's addresses, the
   owner's `delfin` database, and file writes outside the worktree — Codex's
   `apply_patch` included. It fails closed: unconfigured or crashing, it
@@ -161,6 +173,11 @@ touches the owner's checkout:
 - The project's CLAUDE.md gains one exception to "ask before every push":
   the worker may push its own `agent/*` branches. `main` is still pushed
   only when the owner asks, and `/ship` is that ask.
+- And one exception to "never force-push" (owner's decision, 2027-01-01):
+  an `agent/*` PR branch may be rewritten and pushed with
+  `--force-with-lease`, so review fixes land in the commits they fix and
+  PRs keep a clean history. GitHub's PR timeline keeps each earlier version
+  with a compare link. `--force` and `main` stay refused.
 - Work queued behind an unmerged PR waits. Stacking branches would avoid
   that, at the price of rebases the worker would have to get right alone;
   not now.
@@ -169,7 +186,7 @@ touches the owner's checkout:
 
 ## Not decided yet
 
-- **Which agent for which issue, and Codex as a reviewer.** For now the
+- **Which agent for which issue.** For now the
   whole run uses one agent (`AGENT=claude` or `AGENT=codex`). Codex reads
   `CLAUDE.md` because the worker's prompt tells it to; there is no
   `AGENTS.md`.

@@ -58,8 +58,9 @@ GIT_PUSH = r"\bgit((\s+-[Cc]\s+\S+)|(\s+--[\w-]+(=\S+)?))*\s+push\b"
 
 BASH_RULES = [
     # --- pushing and GitHub -------------------------------------------------
-    (GIT_PUSH + r"[^;&|\n]*(\s--force\b|\s-f\b|--force-with-lease|\s\+\S)",
-     "force pushes are never allowed."),
+    # `--force-with-lease` alone is allowed, to the worker's own branch (below).
+    (GIT_PUSH + r"[^;&|\n]*(\s--force(?![\w-])|\s-f\b|--force-with-lease=|\s\+\S)",
+     "force pushes only as `--force-with-lease`, to your own agent/* branch."),
     (GIT_PUSH + r"[^;&|\n]*(\s--all\b|\s--mirror\b|\s--tags\b|\s--delete\b|\s-d\b)",
      "push one agent/* branch by name, nothing else."),
     (r"\bgh\s+pr\s+merge\b", "merging is the owner's call."),
@@ -107,13 +108,17 @@ def check_bash(cmd: str) -> None:
 
     # A push must name an agent/* branch on origin, and every push in the
     # command must. `git push` with no arguments would follow whatever
-    # upstream is set, so it is refused rather than trusted.
+    # upstream is set, so it is refused rather than trusted. Rewriting the
+    # worker's own branch (review fixes folded into their commits) is
+    # allowed with --force-with-lease, which fails if the branch moved on
+    # GitHub since the worker last fetched it.
     for m in re.finditer(GIT_PUSH + r"([^;&|\n]*)", cmd):
         args = re.sub(r"\s+\d*>.*$", "", m.group(m.re.groups))  # drop `2>&1`, `> log`
-        push = re.match(r"^(\s+(-u|--set-upstream))?\s+origin\s+(HEAD:)?(refs/heads/)?(agent/[\w./-]+)\s*$", args)
+        push = re.match(r"^(\s+(-u|--set-upstream|-q|--quiet|--force-with-lease|--force-if-includes))*"
+                        r"\s+origin\s+(?P<head>HEAD:)?(refs/heads/)?(?P<branch>agent/[\w./-]+)\s*$", args)
         if not push:
             refuse("the worker may push only its own branch: `git push -u origin agent/<N>-<slug>`.")
-        check_ci_untouched("HEAD" if push.group(3) else push.group(5))
+        check_ci_untouched("HEAD" if push.group("head") else push.group("branch"))
 
     # Killing something that listens on one of the owner's ports.
     if re.search(r"\bkill\b", cmd) and re.search(OWNER_PORTS, cmd):

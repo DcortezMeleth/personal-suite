@@ -1,8 +1,13 @@
 #!/usr/bin/env bash
 # The PR reviewer (docs/decisions/0002): reviews every open pull request from
 # an agent/* branch with Codex, once per change, and posts the review as a
-# comment for the owner. Bringing main into the branch is not a change. A PR whose issue is still agent:working is left
-# until the worker hands it back.
+# comment for the owner. Bringing main into the branch is not a change. A PR
+# whose issue is agent:working or agent:ready is left alone until the worker
+# hands it back.
+#
+# A review that asks for changes sends the PR back to the worker: its issue
+# goes from agent:review to agent:ready, and the worker folds the fixes into
+# the branch. After REVIEW_ROUNDS such rounds the PR stays with the owner.
 #
 #   tools/agent/reviewer.sh                 keep going until stopped (Ctrl-C)
 #   tools/agent/reviewer.sh --once          review what is waiting, then stop
@@ -10,6 +15,7 @@
 #                                           print the review, post nothing
 #
 #   REVIEW_POLL_MIN=10      wait between looks
+#   REVIEW_ROUNDS=2         times a PR goes back to the worker for Codex's remarks
 #   REVIEW_WORKTREE=~/delFIN-review
 #
 # Codex runs with its read-only sandbox in a checkout of its own, so it can
@@ -29,6 +35,7 @@ fi
 OWNER_CHECKOUT="$(cd "$(dirname "$0")/../.." && pwd)"
 WORKTREE="${REVIEW_WORKTREE:-$HOME/delFIN-review}"
 POLL_MIN="${REVIEW_POLL_MIN:-10}"
+ROUNDS="${REVIEW_ROUNDS:-2}"
 STATE="$HOME/.agent-worker"
 MARK="codex-review"
 ONCE=
@@ -124,6 +131,23 @@ reviewed() {  # pr sha
   return 1
 }
 
+# A review that asks for changes puts the PR's issue back in the worker's
+# queue, REVIEW_ROUNDS times at most; after that the owner has it.
+send_back() {  # pr issue verdict
+  local reviews
+  [[ "$3" == "Verdict: merge after small fixes" || "$3" == "Verdict: needs rework" ]] || return 0
+  gh issue view "$2" --json labels -q '.labels[].name' | grep -qx agent:review || return 0
+  reviews=$(gh pr view "$1" --json comments -q '.comments[].body' | grep -cE "<!-- $MARK:[0-9a-f]{40} -->" || true)
+  if (( reviews <= ROUNDS )); then
+    gh issue edit "$2" --add-label agent:ready --remove-label agent:review >/dev/null
+    gh issue comment "$2" --body "🤖 Codex asked for changes on #$1 (round $reviews of $ROUNDS); back in the worker's queue to fold them in." >/dev/null
+    log "PR #$1 — sent back to the worker (round $reviews of $ROUNDS)"
+  else
+    gh issue comment "$2" --body "🤖 Codex still has remarks on #$1 after $ROUNDS rounds of fixes; it stays with the owner." >/dev/null
+    log "PR #$1 — $ROUNDS rounds done; left for the owner"
+  fi
+}
+
 log "Reviewer on $(gh repo view --json nameWithOwner -q .nameWithOwner), Codex, every $POLL_MIN min. Stop: Ctrl-C"
 while :; do
   git -C "$WORKTREE" fetch -q origin
@@ -131,8 +155,8 @@ while :; do
     [[ -z "$pr" ]] && continue
     reviewed "$pr" "$sha" && continue
     issue=$(closes "$pr")
-    if [[ -n "$issue" ]] && gh issue view "$issue" --json labels -q '.labels[].name' | grep -qx agent:working; then
-      continue  # the worker is still on it (e.g. iterating on CI); review what it hands back
+    if [[ -n "$issue" ]] && gh issue view "$issue" --json labels -q '.labels[].name' | grep -qxE 'agent:(working|ready)'; then
+      continue  # the worker has it or will (CI, earlier remarks); review what it hands back
     fi
     log "PR #$pr ($branch @ ${sha:0:7}) — reviewing"
     out="$STATE/reviews/$pr-${sha:0:7}.md"
@@ -147,9 +171,10 @@ while :; do
       cat "$out"
     } > "$out.comment"
     gh pr comment "$pr" --body-file "$out.comment" >/dev/null
-    verdict=$(grep -oE 'Verdict: [a-z ]+' "$out" | tail -1)
+    verdict=$(grep -oE 'Verdict: [a-z ]+' "$out" | tail -1 | sed 's/ *$//')
     log "PR #$pr — ${verdict:-reviewed}"
     notify "PR #$pr: ${verdict:-reviewed}"
+    [[ -n "$issue" ]] && send_back "$pr" "$issue" "$verdict"
   done < <(gh pr list --state open --limit 50 --json number,headRefName,headRefOid \
              -q '.[] | select(.headRefName | startswith("agent/")) | [.number, .headRefName, .headRefOid] | @tsv')
   [[ -n "$ONCE" ]] && break
