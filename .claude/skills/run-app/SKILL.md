@@ -157,6 +157,8 @@ service, not part of an app's lifecycle.
 - **The interface is Polish.** A skeleton so far: Pulpit says hello and shows
   when the database was set up, which it reads from the backend; Kalendarz,
   Aktywności, Plan and Ustawienia are empty on purpose.
+- `/makiety` (linked from Ustawienia) lists the mockups: invented data, always
+  safe to screenshot. They are generated; see services/cHART/docs/mockups.
 - Smoke endpoint: `/api/status`. It reads the database, `/health` does not.
 - **Never screenshot real health data**, not even to keep on the laptop
   (services/cHART/docs/README.md). Screenshot cHART only while its database

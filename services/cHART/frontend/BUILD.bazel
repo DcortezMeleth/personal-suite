@@ -7,3 +7,10 @@ web_app(
     vite = vite_bin.vite,
     backend_port = 8082,
 )
+
+# For the check in docs/mockups, which generates them.
+filegroup(
+    name = "mockups",
+    srcs = glob(["public/mockups/*.html"]),
+    visibility = ["//services/cHART/docs/mockups:__pkg__"],
+)

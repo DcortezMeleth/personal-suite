@@ -4,7 +4,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Plan · cHART (makieta)</title>
+<link rel="icon" href="data:,">
+<title>Pulpit · cHART (makieta)</title>
 <style>
 /* Values copied from libs/ui/src/theme/theme.css; the shapes from SideNav,
    PageLayout, DataCard, ConfirmDialog and AlertBanner. */
@@ -18,6 +19,7 @@
   --n-400: #94a3b8; --n-500: #64748b; --n-600: #525252; --n-700: #334155; --n-900: #0f172a;
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body { margin: 0; display: flex; min-height: 100vh; background: var(--n-100); color: var(--n-900);
   font: 14px/1.45 Inter, system-ui, sans-serif; }
 h1, h2, h3, p, ul, ol { margin: 0; padding: 0; }
@@ -35,7 +37,10 @@ a:hover { text-decoration: underline; }
 .nav a[aria-current] { background: var(--primary-700); color: #fff; font-weight: 500; }
 .nav .foot { margin-top: auto; border-top: 1px solid var(--primary-700); padding-top: 16px; }
 .nav .other { font-weight: 600; color: #93c5fd; }
-main { flex: 1; min-width: 0; padding: 32px; display: flex; flex-direction: column; gap: 24px; }
+.page { flex: 1; min-width: 0; }
+.mockbar { padding: 8px 32px; border-bottom: 1px dashed var(--warning-500); background: var(--warning-50); color: var(--warning-600); font-size: 13px; }
+.mockbar a { margin-left: 8px; }
+main { padding: 32px; display: flex; flex-direction: column; gap: 24px; }
 
 .head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 h1 { font-size: 24px; line-height: 32px; font-weight: 700; }
@@ -107,6 +112,7 @@ tr[data-go]:hover, tr.on { background: var(--n-50); }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
 .legend i { width: 14px; height: 3px; border-radius: 2px; }
 .legend i.box { width: 10px; height: 10px; }
+.legend i.round { border-radius: 50%; }
 .tbl { display: none; max-height: 300px; overflow: auto; }
 .tbl th { position: sticky; top: 0; background: #fff; }
 .as-table .tbl { display: block; }
@@ -160,7 +166,24 @@ tr[data-go]:hover, tr.on { background: var(--n-50); }
 .facts { display: flex; justify-content: space-between; gap: 6px; font-size: 12px; color: var(--n-500); }
 .facts b { font-weight: 500; color: var(--n-900); }
 
+/* The month on a phone: marks in the grid, the chosen day written out below. */
+.phone-only { display: none; }
+.mini { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.mini > .dow { padding: 6px 0; text-align: center; letter-spacing: 0; }
+.mini > button { min-height: 58px; border: 0; border-top: 1px solid var(--n-200); background: none; padding: 4px 1px; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; }
+.mini > button.other { color: var(--n-400); background: var(--n-50); }
+.mini > button[aria-pressed=true] { background: var(--primary-100); }
+.mini .nr { font-weight: 600; font-size: 13px; }
+.mini .pips { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; }
+.pip { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 4px; background: var(--c); color: #fff; font-size: 10px; font-weight: 700; line-height: 1; }
+.pip.open { background: #fff; color: var(--n-700); border: 2px solid var(--c); }
+
 /* Plan and settings */
+.today-strip { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.4fr) minmax(0, 1fr); }
+.today-strip > div { padding: 16px 20px; border-left: 1px solid var(--n-200); }
+.today-strip > :first-child { border-left: 0; }
+.numbers { display: flex; flex-wrap: wrap; gap: 8px 32px; margin-bottom: 16px; }
+.was { color: var(--n-400); text-decoration: line-through; }
 .phases { display: flex; gap: 2px; margin: 0 12px 6px 44px; }
 .phases div { border-radius: 4px; background: var(--n-100); padding: 4px 6px; font-size: 12px; font-weight: 500; color: var(--n-700); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .phases div.on { background: var(--primary-100); color: var(--primary-700); }
@@ -177,17 +200,39 @@ dt { color: var(--n-500); } dd { margin: 0; text-align: right; font-weight: 500;
 @media (max-width: 1100px) { .g3, .g21 { grid-template-columns: minmax(0, 1fr); } .g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 760px) {
   body { flex-direction: column; }
-  .nav { position: static; width: 100%; height: auto; flex-direction: row; gap: 4px; align-items: center; padding: 8px; }
+  .nav { position: static; width: 100%; height: auto; flex-flow: row wrap; gap: 2px; align-items: center; padding: 8px; }
   .nav h2, .nav .foot { display: none; }
-  .nav ul { display: flex; }
-  main { padding: 16px; }
+  .nav .app { font-size: 16px; }
+  .nav div, .nav ul { display: contents; }
+  .nav a { padding: 8px; font-size: 13px; }
+  .mockbar { padding: 8px 12px; }
+  main { padding: 12px; gap: 12px; }
+  .grid { gap: 12px; }
+  .g4 { gap: 8px; }
+  .tile, .card > .body { padding: 12px; }
+  .card > header { padding: 10px 12px; }
+  .today-strip { grid-template-columns: minmax(0, 1fr); }
+  .today-strip > div { padding: 12px; border-left: 0; border-top: 1px solid var(--n-200); }
+  .today-strip > :first-child { border-top: 0; }
+  .wide-only { display: none !important; }
+  .phone-only { display: block; }
+  .btn:not(.small), select, .seg button { min-height: 40px; }
+  .banner .btn, .rows .btn { min-height: 36px; }
+  /* Tables marked .rows become one block per row, each value with its name. */
+  .rows table, .rows tbody { display: block; }
+  .rows thead { display: none; }
+  .rows tr { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 10px 4px; border-bottom: 1px solid var(--n-200); }
+  .rows td { display: block; padding: 0; border: 0; text-align: left; }
+  .rows td:empty { display: none; }
+  .rows td.full { flex-basis: 100%; }
+  .rows td[data-l]::before { content: attr(data-l) " "; font-size: 12px; color: var(--n-500); }
   .g2 { grid-template-columns: minmax(0, 1fr); }
   .week { grid-template-columns: 1fr; min-width: 0; }
   .week > div { border-right: 0; border-bottom: 1px solid var(--n-200); }
 }
 </style>
 </head>
-<body data-page="plan">
+<body data-page="dashboard">
 <script>
 "use strict";
 // Invented data, the same on every page. Nothing here comes from a real
@@ -199,6 +244,7 @@ const dn = (iso) => Math.round(Date.parse(iso + "T00:00:00Z") / 864e5);
 const isoOf = (d) => new Date(d * 864e5).toISOString().slice(0, 10);
 const dow = (d) => (d + 3) % 7; // 0 = Monday
 const monday = (d) => d - dow(d);
+const range = (from, to) => Array.from({ length: Math.max(0, to - from + 1) }, (_, i) => from + i);
 const TODAY = dn("2027-03-11");
 const FIRST_DAY = dn("2025-11-03");
 
@@ -212,110 +258,217 @@ function rnd(day, salt) {
 const noise = (day, salt) => rnd(day, salt) + rnd(day, salt + 50) + rnd(day, salt + 90) - 1.5;
 
 // ---- The athlete, and load: TRIMP, one hour at threshold = 100 -----------
+// On a bike the same effort shows a lower heart rate, so it has its own limits.
 const ATHLETE = { rest: 50, max: 190, threshold: 170, thresholdPace: 290 };
+const ON_BIKE = { rest: 50, max: 184, threshold: 162 };
+const athlete = (sport) => (sport === "bike" ? ON_BIKE : ATHLETE);
 const ZONE_PCT = [0.5, 0.6, 0.7, 0.8, 0.9]; // of heart-rate reserve
 const ZONE_NAMES = ["Bardzo lekko", "Lekko", "Umiarkowanie", "Próg", "Maksymalnie"];
 const zoneFloors = (a) => ZONE_PCT.map((p) => Math.round(a.rest + p * (a.max - a.rest)));
-const weight = (hr) => {
-  const x = Math.max(0, (hr - ATHLETE.rest) / (ATHLETE.max - ATHLETE.rest));
+const weight = (hr, a) => {
+  const x = Math.max(0, (hr - a.rest) / (a.max - a.rest));
   return x * Math.exp(1.92 * x);
 };
-const loadOf = (min, hr) => (100 * min * weight(hr)) / (60 * weight(ATHLETE.threshold));
+for (const a of [ATHLETE, ON_BIKE]) a.hour = weight(a.threshold, a);
+const loadOf = (min, hr, sport = "run") => (100 * min * weight(hr, athlete(sport))) / (60 * athlete(sport).hour);
 
 // ---- Workouts ------------------------------------------------------------
+// Running and cycling are planned; the rest is only recorded and counted.
 const SPORTS = {
-  run: { name: "Bieg", color: "#2563eb" },
-  bike: { name: "Rower", color: "#d97706" },
-  gym: { name: "Siła", color: "#0d9488" },
+  run: { name: "Bieg", garmin: "Bieganie", color: "#2563eb", moves: true },
+  bike: { name: "Rower", garmin: "Kolarstwo", color: "#d97706", moves: true },
+  gym: { name: "Siła", garmin: "Trening siłowy", color: "#0d9488" },
+  ball: { name: "Siatkówka", garmin: "Siatkówka", color: "#a855f7" },
 };
 const seg = (label, min, hr, pace, target) => ({ label, min, hr, pace, target });
 function workout(kind, o) {
   const w = { kind, ...o };
   w.min = w.segs.reduce((s, x) => s + x.min, 0);
-  w.load = w.kind === "gym" ? 22 : w.segs.reduce((s, x) => s + loadOf(x.min, x.hr), 0);
+  w.load = w.kind === "gym" ? 22 : w.segs.reduce((s, x) => s + loadOf(x.min, x.hr, w.sport), 0);
   return w;
 }
-const EASY_TARGET = "tętno poniżej 148";
+const EASY_TARGET = "tętno poniżej 148", EASY_RIDE = "tętno poniżej 140";
 const easy = (min) => workout("easy", {
-  sport: "run", title: "Spokojny bieg", purpose: "Wytrzymałość", importance: "Uzupełniający",
+  sport: "run", title: "Spokojny bieg", purpose: "Wytrzymałość", importance: "Opcjonalny",
   segs: [seg("Bieg ciągły", min, 139, 345, EASY_TARGET)],
 });
 const long = (min) => workout("long", {
   sport: "run", title: "Długi bieg", purpose: "Wytrzymałość na dystansie", importance: "Kluczowy",
   segs: [seg("Bieg ciągły", min, 141, 340, EASY_TARGET)],
 });
-const bike = (min) => workout("bike", {
-  sport: "bike", title: "Spokojny rower", purpose: "Objętość bez obciążania nóg", importance: "Uzupełniający",
-  segs: [seg("Jazda ciągła", min, 128, 133, "tętno poniżej 140")],
+const ride = (min) => workout("ride", {
+  sport: "bike", title: "Spokojny rower", purpose: "Objętość bez obciążania nóg", importance: "Opcjonalny",
+  segs: [seg("Jazda ciągła", min, 126, 137, EASY_RIDE)],
 });
-const gym = () => workout("gym", {
-  sport: "gym", title: "Siła ogólna", purpose: "Siła i stabilizacja", importance: "Uzupełniający",
-  segs: [seg("Ćwiczenia", 40, 112, null, "wysiłek 5 na 10")],
+const longRide = (min) => workout("long-ride", {
+  sport: "bike", title: "Długi rower", purpose: "Wytrzymałość na rowerze", importance: "Kluczowy",
+  segs: [seg("Jazda ciągła", min, 128, 133, EASY_RIDE)],
 });
-function repeats(kind, o, n, min, hr, pace, target, rest) {
-  const segs = [seg("Rozgrzewka", 15, 134, 355, EASY_TARGET)];
+const gym = () => workout("gym", { sport: "gym", title: "Siła ogólna", segs: [seg("Ćwiczenia", 40, 112, null, "")] });
+const ball = () => workout("ball", { sport: "ball", title: "Siatkówka", segs: [seg("Gra", 75, 128, null, "")] });
+/** Warm-up, n × min with rests, cool-down. `again(n)` is the same with fewer,
+    `brief(n)` also with a shorter warm-up and cool-down. */
+function repeats(kind, o, n, min, rest, [warm, cool] = [15, 10]) {
+  const on = o.sport === "bike", edge = (label, m) => (on ? seg(label, m, 120, 140, EASY_RIDE) : seg(label, m, 134, 355, EASY_TARGET));
+  const segs = [edge("Rozgrzewka", warm)];
   for (let i = 1; i <= n; i++) {
-    segs.push(seg(`${o.rep} ${i}`, min, hr, pace, target));
-    if (i < n) segs.push(seg("Przerwa w truchcie", rest, 142, 390, "swobodnie"));
+    segs.push(seg(`${o.rep} ${i}`, min, o.hr, o.pace, o.target));
+    if (i < n) segs.push(on ? seg("Lekkie kręcenie między powtórzeniami", rest, 130, 150, "swobodnie") : seg("Trucht między powtórzeniami", rest, 142, 390, "swobodnie"));
   }
-  segs.push(seg("Schłodzenie", 10, 134, 360, EASY_TARGET));
-  return workout(kind, { sport: "run", importance: "Kluczowy", hard: true, reps: [n, min], segs, ...o });
+  segs.push(edge("Schłodzenie", cool));
+  return workout(kind, { importance: "Kluczowy", hard: true, reps: [n, min], segs, again: (k) => repeats(kind, o, k, min, rest, [warm, cool]), brief: (k) => repeats(kind, o, k, min, rest, [10, 5]), ...o, title: `${o.name} ${n} × ${min} min` });
 }
-const tempo = (n, m) => repeats("tempo",
-  { title: `Próg ${n} × ${m} min`, purpose: "Podniesienie progu", rep: "Próg" },
-  n, m, 168, 292, "4:48–4:56 /km", 2);
-const racePace = (n, m) => repeats("race-pace",
-  { title: `Tempo startowe ${n} × ${m} min`, purpose: "Oswojenie tempa startu", rep: "Tempo" },
-  n, m, 166, 298, "4:55–5:02 /km", 3);
-const hard = (n, m) => repeats("intervals",
-  { title: `Interwały ${n} × ${m} min`, purpose: "Wydolność", rep: "Interwał" },
-  n, m, 177, 268, "4:24–4:32 /km", 2);
-const race = () => workout("race", {
-  sport: "run", title: "Start: półmaraton", purpose: "Cel planu", importance: "Kluczowy", hard: true,
-  segs: [seg("Półmaraton", 105, 170, 298, "4:58 /km")],
-});
+const tempo = (n, m) => repeats("tempo", { sport: "run", name: "Próg", purpose: "Podniesienie progu", rep: "Próg", hr: 168, pace: 292, target: "4:48–4:56 /km" }, n, m, 2);
+const steady = (n, m) => repeats("tempo", { sport: "run", name: "Tuż pod progiem", purpose: "Dużo pracy, mało zmęczenia", rep: "Próg", hr: 164, pace: 300, target: "4:56–5:04 /km" }, n, m, 1);
+const racePace = (n, m) => repeats("race-pace", { sport: "run", name: "Tempo startowe", purpose: "Oswojenie tempa startu", rep: "Tempo", hr: 166, pace: 298, target: "4:55–5:02 /km" }, n, m, 3);
+const fast = (n, m) => repeats("intervals", { sport: "run", name: "Interwały", purpose: "Wydolność", rep: "Interwał", hr: 177, pace: 268, target: "4:24–4:32 /km" }, n, m, 2);
+// No power meter: heart rate for the threshold, effort for short repeats.
+const rideTempo = (n, m) => repeats("tempo", { sport: "bike", name: "Próg na rowerze", purpose: "Podniesienie progu, lżej dla nóg", rep: "Próg", hr: 159, pace: 112, target: "tętno 155–163" }, n, m, 3);
+const rideFast = (n, m) => repeats("intervals", { sport: "bike", name: "Interwały na rowerze", purpose: "Wydolność, lżej dla nóg", rep: "Interwał", hr: 168, pace: 102, target: "wysiłek 8 na 10" }, n, m, 3);
+/** The longest version that fits the day. When even the first is too long, its
+    brief form with as many repeats as fit: one always does in half an hour. */
+const fit = (make, options, level, limit) => {
+  const fits = (w) => w.min <= limit, first = make(...options[0]);
+  return options.slice(0, Math.max(0, level) + 1).map((o) => make(...o)).filter(fits).at(-1)
+    ?? range(1, first.reps[0]).map(first.brief).filter(fits).at(-1);
+};
+const TEMPO_STEPS = [[3, 6], [3, 7], [3, 8], [3, 9], [3, 10], [4, 8], [3, 12], [4, 10]];
+const STEADY_STEPS = [[4, 6], [4, 7], [4, 8], [5, 7], [5, 8]];
+const FAST_STEPS = [[4, 3], [5, 3], [6, 3], [5, 4], [6, 4]];
+const PACE_STEPS = [[2, 10], [3, 10], [3, 12], [3, 15]];
+const RIDE_STEPS = [[2, 10], [3, 8], [3, 10], [3, 12], [3, 14]];
+const RIDE_FAST_STEPS = [[4, 4], [5, 4], [6, 4]];
 
-// ---- The plan: 16 weeks to a half marathon ("Piramida") -------------------
+// ---- The plan: PLANNING §5.2 in miniature --------------------------------
 const PLAN_START = dn("2027-01-04");
-const RACE_DAY = dn("2027-04-25");
-const PHASES = [
-  { name: "Baza", from: 1, to: 8, about: "Jeden mocniejszy dzień; rośnie długi bieg." },
-  { name: "Budowa", from: 9, to: 12, about: "Dwa mocniejsze dni; dłuższa praca na progu." },
-  { name: "Faza startowa", from: 13, to: 14, about: "Tempo startowe i dłuższe odcinki." },
-  { name: "Świeżość", from: 15, to: 16, about: "Ta sama intensywność, dużo mniej objętości." },
-];
-const phaseOf = (week) => PHASES.find((p) => week >= p.from && week <= p.to);
-const LIGHT_WEEKS = [4, 8, 12];
-// [target load, long run in minutes, Tuesday, Thursday]
-const RECIPE = [
-  [230, 80, tempo(3, 6)], [239, 85, tempo(3, 7)], [249, 90, tempo(3, 8)], [175, 70, tempo(3, 5)],
-  [259, 95, tempo(3, 8)], [269, 100, tempo(3, 9)], [280, 105, tempo(3, 10)], [196, 75, tempo(2, 8)],
-  [291, 105, tempo(3, 10), hard(5, 3)], [303, 110, tempo(4, 8), hard(6, 3)],
-  [315, 115, tempo(3, 12), hard(5, 4)], [220, 85, tempo(2, 10)],
-  [328, 120, racePace(3, 12), hard(5, 4)], [320, 110, racePace(3, 15), hard(5, 3)],
-  [235, 80, racePace(2, 12), hard(4, 3)], [0, 0, racePace(2, 10)],
-];
+const weekOf = (d) => Math.floor((d - PLAN_START) / 7) + 1;
+const weekStart = (w) => PLAN_START + 7 * (w - 1);
+const NOW = weekOf(TODAY);
+const METHODS = {
+  pyramid: { name: "Piramida", when: "Domyślna: na co dzień i na start", split: [80, 15, 5], days: "3–6 dni w tygodniu",
+    idea: "Dużo spokojnego ruchu, co tydzień długi trening i jeden lub dwa mocniejsze dni, głównie na progu. Bez startu idzie cyklami: trzy tygodnie rosną, czwarty jest lżejszy.",
+    plus: "Wybacza opuszczone treningi: większość tygodnia można przesunąć albo pominąć.", minus: "Przy krótkich startach i dużym stażu inne metody mogą dać więcej." },
+  steady: { name: "Stały próg", when: "Mało czasu, bez daty", split: [75, 25, 0], days: "4–6 dni w tygodniu",
+    idea: "Ten sam tydzień w kółko: dwa treningi tuż pod progiem, reszta spokojnie. Bez faz i bez lżejszych tygodni.",
+    plus: "Najprostszy do utrzymania; dużo efektu z godziny.", minus: "Nie szykuje formy na konkretny dzień. Popularny, ale słabo zbadany." },
+  polarized: { name: "80/20", when: "Pięć i więcej treningów", split: [80, 5, 15], days: "5–7 dni w tygodniu",
+    idea: "Cztery treningi na pięć są naprawdę spokojne, piąty naprawdę mocny: krótkie interwały zamiast progu. Środek się omija.",
+    plus: "Wyraźny podział: wiadomo, kiedy odpuścić, a kiedy cisnąć.", minus: "Przy trzech treningach w tygodniu mocnego wychodzi za mało. Interwały źle mierzy tętno z nadgarstka." },
+};
+const DEFAULT_PLAN = { goal: null, method: "pyramid", sports: "both", limits: [0, 75, 60, 75, 0, 150, 120] };
+// distance in km: [expected minutes, name]
+const EVENTS = {
+  run: { 5: [24, "5 km"], 10: [50, "10 km"], 21: [105, "Półmaraton"], 42: [225, "Maraton"] },
+  bike: { 60: [140, "60 km"], 100: [235, "100 km"], 150: [370, "150 km"] },
+};
+const eventWorkout = (g) => {
+  const [min, name] = EVENTS[g.sport][g.km];
+  return workout("race", { sport: g.sport, title: `Start: ${name.toLowerCase()}`, purpose: "Cel planu", importance: "Kluczowy", hard: true,
+    segs: [seg(name, min, g.sport === "run" ? 168 : 148, (min * 60) / g.km, "równo od początku")] });
+};
+/** Cycles without an end; phases counted back from an event; the past stays. */
+function phasesOf(cfg) {
+  const cycle = (k, to = 4 * k) => ({ name: `Cykl ${k}`, from: 4 * k - 3, to, about: k % 2 ? "Jeden mocniejszy dzień w tygodniu." : "Dwa mocniejsze dni w tygodniu." });
+  if (!cfg.goal) {
+    return cfg.method === "steady"
+      ? [cycle(1), cycle(2), cycle(3, NOW), { name: "Stały tydzień", from: NOW + 1, to: 16, about: "Ten sam tydzień, bez faz." }]
+      : [1, 2, 3, 4].map((k) => cycle(k));
+  }
+  const end = weekOf(cfg.goal.day), n = end - NOW, tail = Math.min(4, n), build = Math.max(0, Math.min(4, n - 8)), base = n - tail - build;
+  const out = [cycle(1), cycle(2), cycle(3, NOW)];
+  let from = NOW + 1;
+  for (const [name, weeks, about] of [["Baza", base, "Jeden mocniejszy dzień; rośnie długi trening."], ["Budowa", build, "Dwa mocniejsze dni; dłuższa praca na progu."],
+    ["Faza startowa", Math.max(0, tail - 2), "Tempo startowe i dłuższe odcinki."], ["Świeżość", Math.min(2, tail), "Ta sama intensywność, dużo mniej objętości."]]) {
+    if (weeks > 0) { out.push({ name, from, to: from + weeks - 1, about }); from += weeks; }
+  }
+  return out;
+}
+const phaseIn = (phases, w) => phases.find((p) => w >= p.from && w <= p.to);
+const isLight = (w, phase) => w % 4 === 0 && /^(Cykl|Baza|Budowa)/.test(phase.name);
+/** Which day holds what: the longest day the ride, the next one the long run. */
+function assign(limits, sports) {
+  const free = range(0, 6).filter((i) => limits[i] > 0);
+  const byLength = [...free].sort((a, b) => limits[b] - limits[a] || b - a);
+  const gap = (a, b) => Math.min(Math.abs(a - b), 7 - Math.abs(a - b));
+  const longs = sports === "both" && free.length > 3 ? byLength.slice(0, 2) : byLength.slice(0, 1);
+  const rest = free.filter((i) => !longs.includes(i));
+  const first = rest.find((i) => longs.every((l) => gap(i, l) > 1)) ?? rest[0];
+  const second = rest.find((i) => i !== first && gap(i, first) > 1 && longs.every((l) => gap(i, l) > 1));
+  return { longs, first, second, rest };
+}
 /** One week as seven slots, Monday first; an empty slot is a rest day. */
-function planWeek(week, scale = 1) {
-  const [target, longMin, tue, thu] = RECIPE[week - 1];
-  if (week === 16) return [null, tue, easy(35), easy(45), null, easy(30), race()];
-  const days = [null, tue, null, thu || easy(40), LIGHT_WEEKS.includes(week) || week === 15 ? null : gym(), null, long(longMin)];
-  const fixed = days.reduce((s, w) => s + (w ? w.load : 0), 0);
-  const k = Math.max(0.55, (target * scale - fixed) / (easy(45).load + bike(75).load));
-  const round5 = (m) => Math.round(m / 5) * 5;
-  days[2] = easy(round5(45 * k));
-  days[5] = bike(round5(75 * k));
+function planWeek(w, cfg, scale = 1) {
+  const phase = phaseIn(phasesOf(cfg), w), { limits, sports, method, goal } = cfg, days = Array(7).fill(null);
+  const light = isLight(w, phase), steadyNow = method === "steady" && w > NOW, taper = phase.name === "Świeżość";
+  // Building weeks grow by 4% up to one and a half times the start.
+  const grown = range(1, (steadyNow ? NOW : w) - 1).filter((k) => k % 4).length;
+  let m = Math.min(1.5, 1.04 ** grown) * scale;
+  if (light) m *= 0.7;
+  if (taper) m *= w === phase.to ? 0.45 : 0.7;
+  const level = Math.floor(grown * 0.6), slot = assign(limits, sports);
+  const only = sports === "both" ? null : sports;
+  // What the hard days hold is all that the methods differ in.
+  let two = steadyNow || /Budowa|Faza/.test(phase.name) || (/Cykl/.test(phase.name) && Number(phase.name.slice(5)) % 2 === 0 && !light);
+  let hardSports = [only || "run", only || "bike"];
+  if (method === "polarized" && w > NOW) { two = false; if (!only && w % 2 === 0) hardSports = ["bike"]; }
+  const make = (sport, limit) => {
+    const run = sport === "run", at = light || taper || scale < 1 ? 0 : level;
+    if (steadyNow) return run ? fit(steady, STEADY_STEPS, 2, limit) : fit(rideTempo, RIDE_STEPS, 2, limit);
+    if (method === "polarized" && w > NOW) return run ? fit(fast, FAST_STEPS, at, limit) : fit(rideFast, RIDE_FAST_STEPS, at, limit);
+    if (run && goal?.sport === "run" && /Faza|Świeżość/.test(phase.name)) return fit(racePace, PACE_STEPS, at, limit);
+    return run ? fit(tempo, TEMPO_STEPS, at, limit) : fit(rideTempo, RIDE_STEPS, at, limit);
+  };
+  days[slot.first] = make(hardSports[0], limits[slot.first]);
+  if (two && slot.second != null) days[slot.second] = only === "run" && !steadyNow ? fit(fast, FAST_STEPS, light ? 0 : level - 3, limits[slot.second]) : make(hardSports[1], limits[slot.second]);
+
+  const round5 = (x) => Math.round(x / 5) * 5, clamp = (x, lo, hi) => Math.max(Math.min(lo, hi), Math.min(hi, round5(x)));
+  const left = { run: (only ? 245 : 145) * m, bike: (only ? 245 : 105) * m };
+  days.forEach((x) => { if (x) left[x.sport] -= x.load; });
+  const longRun = (limit) => long(clamp(78 * m, 40, limit));
+  const open = slot.rest.filter((i) => !days[i]);
+  let next = days.some((x) => x?.sport === "bike") ? "run" : "bike";
+  const easies = open.map((i) => { const sport = only || (hardSports[1] ? next : "run"); next = next === "run" ? "bike" : "run"; return [i, sport]; });
+  const [rideDay, runDay] = slot.longs;
+  if (only !== "bike") { const i = only ? rideDay : runDay ?? rideDay; days[i] = longRun(limits[i]); left.run -= days[i].load; }
+  const perMin = { run: easy(60).load / 60, bike: ride(60).load / 60 };
+  const runs = easies.filter(([, s]) => s === "run").length, rides = easies.length - runs;
+  easies.forEach(([i, s]) => {
+    const share = s === "run" ? left.run / runs : only ? (left.bike * 0.5) / rides : 50 * perMin.bike * m;
+    days[i] = (s === "run" ? easy : ride)(clamp(share / perMin[s], 30, Math.min(75, limits[i])));
+    if (s === "bike") left.bike -= days[i].load;
+  });
+  if (only === "bike" || (!only && runDay != null)) days[rideDay] = longRide(clamp(left.bike / perMin.bike, 60, limits[rideDay]));
+
+  if (goal && w === weekOf(goal.day)) {
+    const at = dow(goal.day);
+    range(0, 6).forEach((i) => { if (i >= at || i === at - 1) days[i] = null; else if (days[i]?.kind.startsWith("long")) days[i] = null; });
+    days[at] = eventWorkout(goal);
+  }
   return days;
 }
-const weekLoad = (days) => days.reduce((s, w) => s + (w ? w.load : 0), 0);
-const PLAN = Array.from({ length: 16 }, (_, i) => planWeek(i + 1));
-const weekOf = (d) => Math.floor((d - PLAN_START) / 7) + 1;
-const plannedOn = (d) => (d >= PLAN_START && d <= RACE_DAY ? PLAN[weekOf(d) - 1][dow(d)] : null);
+const weekLoad = (days, sport) => days.reduce((s, x) => s + (x && (!sport || x.sport === sport) ? x.load : 0), 0);
+// After the illness in week 6 the next one was accepted at 80%.
+const buildPlan = (cfg) => range(1, phasesOf(cfg).at(-1).to).map((w) => planWeek(w, cfg, w === 7 ? 0.8 : 1));
+// What the plan page rebuilds; the other pages show the default.
+let PHASES = phasesOf(DEFAULT_PLAN), PLAN = buildPlan(DEFAULT_PLAN);
+/** A new goal or method replaces only the weeks ahead. */
+function rebuild(cfg) {
+  const past = PLAN.slice(0, NOW);
+  PHASES = phasesOf(cfg);
+  PLAN = [...past, ...range(NOW + 1, PHASES.at(-1).to).map((w) => planWeek(w, cfg))];
+}
+const planEnd = () => weekStart(PLAN.length) + 6;
+const inPlan = (w) => w >= 1 && w <= PLAN.length;
+const phaseText = (w) => {
+  const p = phaseIn(PHASES, w);
+  return `${p.name}, tydzień ${w - p.from + 1}${/Cykl/.test(p.name) ? " z 4" : ` z ${p.to - p.from + 1}`}${isLight(w, p) ? ", lżejszy" : ""}`;
+};
+const plannedOn = (d) => (inPlan(weekOf(d)) ? PLAN[weekOf(d) - 1][dow(d)] : null);
 
 // ---- What was done -------------------------------------------------------
-// The imaginary owner imported a Strava archive on this day, so nothing
-// after it can carry a Strava record.
-const ARCHIVE_DAY = dn("2027-03-07");
+// The history came from a Strava archive on this day, later ones by its API
+// (drawn as if Q22 were answered with a yes).
+const ARCHIVE_DAY = dn("2027-02-07");
 const STATUS = {
   done: { icon: "✓", name: "Wykonany", cls: "ok" },
   partial: { icon: "◐", name: "Częściowo", cls: "warn" },
@@ -325,14 +478,15 @@ const STATUS = {
   planned: { icon: "○", name: "Zaplanowany", cls: "mute" },
 };
 const DEVIATIONS = {
-  "2027-01-20": "missed", "2027-02-11": "missed", "2027-02-12": "missed", "2027-02-13": "missed",
-  "2027-03-03": "replaced", "2027-03-04": "partial", "2027-03-06": "missed",
+  "2027-01-21": "missed", "2027-02-10": "missed", "2027-02-11": "missed", "2027-02-13": "missed", "2027-02-14": "missed",
+  "2027-02-18": "partial", "2027-03-03": "replaced", "2027-03-09": "missed",
 };
 const STRAVA_TITLES = {
   easy: ["Rozruch przed pracą", "Spokojnie, bez zegarka na oczach", "Lekko po wczoraj"],
   long: ["Długie niedzielne", "Długo i spokojnie", "Niedziela w deszczu"],
-  bike: ["Kręcenie nogami", "Rower zamiast kanapy"],
-  tempo: ["Próg, weszło", "Mocny wtorek"],
+  ride: ["Kręcenie nogami", "Rower zamiast kanapy"],
+  "long-ride": ["Sobota na dwóch kołach", "Długo i pod wiatr"],
+  tempo: ["Próg, weszło", "Mocny dzień"],
   intervals: ["Interwały pod wiatr"],
 };
 
@@ -355,20 +509,20 @@ function makeStream(day, w, hrShift, paceFactor) {
 }
 const ACTIVITIES = [];
 function record(day, w, o = {}) {
-  // Slower a year ago: the point of the pace trend.
-  const paceFactor = w.sport === "run" ? 1 + Math.max(0, (TODAY - day) / 365) * 0.06 : 1;
+  // Slower a year ago: the point of the pace trend. Days differ a little.
+  const paceFactor = w.sport === "run" && w.kind !== "race" ? (1 + Math.max(0, (TODAY - day) / 365) * 0.06) * (1 + noise(day, 5) * 0.02) : 1;
   const st = makeStream(day, w, noise(day, 3) * 3, paceFactor);
-  const noHr = o.noHr || false;
-  const load = w.kind === "gym" ? 22 : noHr ? w.load : st.hr.reduce((s, hr) => s + loadOf(0.25, hr), 0);
-  const early = dow(day) >= 5 ? 8 : 6;
-  const sources = o.sources || (w.sport === "gym" || day > ARCHIVE_DAY ? ["garmin"] : ["garmin", "strava"]);
+  const noHr = o.noHr || false, moves = SPORTS[w.sport].moves;
+  const load = w.kind === "gym" ? 22 : noHr ? w.load : st.hr.reduce((s, hr) => s + loadOf(0.25, hr, w.sport), 0);
+  const early = moves ? (dow(day) >= 5 ? 8 : 6) : 19;
+  const sources = o.sources || (moves ? ["garmin", "strava"] : ["garmin"]);
   const titles = STRAVA_TITLES[w.kind];
   const own = sources.includes("strava") && titles ? titles[Math.floor(rnd(day, 21) * titles.length)] : null;
   const a = {
     id: isoOf(day) + (o.suffix || ""), day, workout: w, sport: w.sport, kind: w.kind,
-    title: own || w.title, garminTitle: w.sport === "run" ? "Bieganie" : w.sport === "bike" ? "Kolarstwo" : "Trening siłowy",
+    title: own || w.title, garminTitle: SPORTS[w.sport].garmin,
     start: `${early}:${String(Math.floor(rnd(day, 31) * 50) + 10).padStart(2, "0")}`,
-    sec: w.min * 60, dist: w.sport === "gym" ? 0 : st.dist[st.dist.length - 1],
+    sec: w.min * 60, dist: moves ? st.dist[st.dist.length - 1] : 0,
     avgHr: noHr ? null : Math.round(st.hr.reduce((x, y) => x + y, 0) / st.hr.length),
     maxHr: noHr ? null : Math.max(...st.hr),
     load, estimated: noHr || w.kind === "gym", sources, stream: st,
@@ -377,32 +531,40 @@ function record(day, w, o = {}) {
   ACTIVITIES.push(a);
   return a;
 }
+// All-out runs, so that the best times have something to show.
+const trial = (km, min, hr) => workout("race", { sport: "run", title: `Bieg na ${km} km`, segs: [seg(`${km} km`, min, hr, (min * 60) / km / 1.01, "")] });
+const TRIALS = { "2026-05-03": trial(5, 24, 176), "2026-09-20": trial(10, 49, 173), "2026-12-06": trial(5, 23.5, 177) };
 // Before the plan: less regular, more cycling in summer, a break in November.
 for (let d = FIRST_DAY; d < PLAN_START; d++) {
   const month = +isoOf(d).slice(5, 7), summer = month >= 5 && month <= 9;
+  if (TRIALS[isoOf(d)]) { record(d, TRIALS[isoOf(d)]); continue; }
   const f = month === 11 ? 0.6 : 0.8 + 0.25 * Math.sin((d - FIRST_DAY) / 60);
   if (rnd(d, 1) < (month === 11 ? 0.4 : 0.14)) continue;
   const m = (x) => Math.max(20, Math.round((x * f * (0.9 + rnd(d, 2) * 0.2)) / 5) * 5);
-  const w = [null, easy(m(50)), summer ? bike(m(70)) : null, rnd(d, 4) < 0.6 ? tempo(3, 6) : easy(m(45)),
-    rnd(d, 5) < 0.5 ? gym() : null, bike(m(summer ? 120 : 65)), long(m(82))][dow(d)];
+  const w = [rnd(d, 6) < 0.3 ? ball() : null, easy(m(50)), summer ? ride(m(70)) : null, rnd(d, 4) < 0.6 ? tempo(3, 6) : easy(m(45)),
+    rnd(d, 5) < 0.5 ? gym() : null, longRide(m(summer ? 120 : 65)), long(m(82))][dow(d)];
   if (w) record(d, w);
 }
 for (let d = PLAN_START; d < TODAY; d++) {
-  const p = plannedOn(d);
-  if (!p) continue;
-  const how = DEVIATIONS[isoOf(d)];
-  if (how === "missed") continue;
-  if (how === "replaced") record(d, bike(50), { status: "replaced", plan: p });
-  else if (how === "partial") record(d, hard(3, 3), { status: "partial", plan: p });
+  const p = plannedOn(d), how = DEVIATIONS[isoOf(d)];
+  if (!p) {
+    const ill = weekOf(d) === 6;
+    if (!ill && dow(d) === 4 && rnd(d, 5) < 0.6) record(d, gym());
+    if (!ill && dow(d) === 0 && rnd(d, 6) < 0.3) record(d, ball());
+  } else if (how === "missed") continue;
+  else if (how === "replaced") record(d, ball(), { status: "replaced", plan: p });
+  else if (how === "partial") record(d, p.again(p.reps[0] - 1), { status: "partial", plan: p });
   else record(d, p, { status: "done", plan: p });
 }
 // A ride recorded by a second device, close to the watch's but not close
 // enough to be merged without asking.
-record(dn("2027-02-27"), bike(45), {
+record(dn("2027-02-27"), ride(80), {
   suffix: "-b", sources: ["strava"], noHr: true, maybeDuplicate: "2027-02-27",
 });
 ACTIVITIES.sort((a, b) => a.day - b.day || (a.id < b.id ? -1 : 1));
-const activitiesOn = (d) => ACTIVITIES.filter((a) => a.day === d);
+const BY_DAY = new Map();
+ACTIVITIES.forEach((a) => BY_DAY.set(a.day, [...(BY_DAY.get(a.day) || []), a]));
+const activitiesOn = (d) => BY_DAY.get(d) || [];
 const activityById = (id) => ACTIVITIES.find((a) => a.id === id);
 /** What became of a planned workout; "planned" from today on. */
 function statusOf(d) {
@@ -419,7 +581,7 @@ function curves(from, to, plan = PLAN) {
   let fit = 28, fat = 28;
   for (let d = FIRST_DAY; d <= to; d++) {
     const morning = fit - fat;
-    const p = d >= TODAY && d <= RACE_DAY ? plan[weekOf(d) - 1][dow(d)] : null;
+    const p = d >= TODAY && weekOf(d) <= plan.length ? plan[weekOf(d) - 1][dow(d)] : null;
     const load = d < TODAY ? activitiesOn(d).reduce((s, a) => s + a.load, 0) : p ? p.load : 0;
     fit += (load - fit) / 42;
     fat += (load - fat) / 7;
@@ -439,12 +601,21 @@ for (let d = FIRST_DAY; d <= TODAY; d++) {
   HEALTH.push({
     day: d,
     sleep: off ? null : Math.round(428 + (dow(d) >= 5 ? 32 : 0) + noise(d, 11) * 48 + ill * 40),
+    bed: off ? null : Math.round((dow(d) === 4 || dow(d) === 5 ? 20 : -25) + noise(d, 15) * 38), // minutes after midnight
     rhr: off ? null : Math.round(53.5 - trend * 3.5 + noise(d, 12) * 2.6 + ill * 6),
-    hrv: off ? null : Math.round(56 + trend * 8 + noise(d, 13) * 9 - ill * 15),
+    stress: off ? null : Math.round(31 - trend * 3 + noise(d, 13) * 9 + ill * 14),
+    battery: off ? null : Math.round(Math.min(98, 78 + trend * 4 + noise(d, 16) * 16 - ill * 30)), // the morning's highest
     // Today is not over, so it has no step count yet.
     steps: off || d === TODAY ? null : Math.round((6800 + (trained ? 4600 : 0) + noise(d, 14) * 2600) * (ill ? 0.4 : 1)),
   });
 }
+// Garmin renews VO₂max only after a run; between runs the last one stands.
+let vo2 = 46;
+HEALTH.forEach((h, i) => {
+  const ran = activitiesOn(h.day).some((a) => a.sport === "run");
+  if (ran) vo2 = Math.round(46 + (3.5 * i) / HEALTH.length + noise(h.day, 17) * 0.5);
+  h.vo2 = vo2;
+});
 const healthOn = (d) => HEALTH[d - FIRST_DAY] || null;
 const mean = (v) => v.reduce((s, x) => s + x, 0) / v.length;
 function lastDays(key, d, n) {
@@ -468,7 +639,8 @@ function recovery(d) {
     const out = badHigh ? avg > band[1] : avg < band[0];
     return { key, name, state: out ? "out" : "ok", avg, band };
   };
-  return [one("rhr", "Tętno spoczynkowe", true), one("hrv", "HRV", false), one("sleep", "Sen", false)];
+  // Two marks, not one score. HRV would be a third, if Garmin returns any.
+  return [one("rhr", "Tętno spoczynkowe", true), one("sleep", "Sen", false)];
 }
 
 // Formatting, the page frame, dialogs and one small chart function.
@@ -523,15 +695,17 @@ function onSegment(name, fn) {
 function frame(html) {
   const here = document.body.dataset.page;
   const link = (page, text) => `<li><a href="${page}.html"${page === here ? ' aria-current="page"' : ""}>${text}</a></li>`;
+  // From a file there is no app to go back to.
+  const back = location.protocol === "file:" ? "" : '<a href="/makiety">Wszystkie makiety</a>';
   document.body.innerHTML = `
     <nav class="nav"><span class="app">cHART</span>
-      <div><h2>Trening</h2><ul>${link("dashboard", "Pulpit")}${link("calendar", "Kalendarz")}${link("activity", "Aktywności")}${link("plan", "Plan")}</ul></div>
+      <div><h2>Trening</h2><ul>${link("today", "Dziś")}${link("dashboard", "Pulpit")}${link("calendar", "Kalendarz")}${link("activity", "Aktywności")}${link("plan", "Plan")}</ul></div>
+      <div><h2>Postęp i zdrowie</h2><ul>${link("progress", "Postępy")}${link("health", "Zdrowie")}</ul></div>
       <div><h2>Aplikacja</h2><ul>${link("settings", "Ustawienia")}</ul></div>
       <ul class="foot"><li class="other" title="Poza makietą">delFIN</li><li class="other" title="Poza makietą">belFER</li></ul>
-    </nav><main></main><div id="tip" role="status"></div>`;
+    </nav><div class="page"><p class="mockbar"><b>Makieta.</b> Wszystkie dane są zmyślone i nic się nie zapisuje. ${back}</p><main></main></div><div id="tip" role="status"></div>`;
   $("main").innerHTML = html;
 }
-const MOCK_CHIP = '<span class="chip mock">Makieta · dane zmyślone</span>';
 
 /** Rows that lead somewhere: by mouse anywhere, by keyboard on their link. */
 document.addEventListener("click", (e) => {
@@ -572,16 +746,16 @@ const stepsList = (w) => {
   if (!w.reps) return `<ol class="steps">${w.segs.map((s) => li(`${s.min} min`, s.label, s.target)).join("")}</ol>`;
   const [n, m] = w.reps, s = w.segs, rest = s[2];
   return `<ol class="steps">${li(`${s[0].min} min`, s[0].label, s[0].target)}${li(`${n} × ${m} min`, w.kind === "intervals" ? "Mocno" : "Równo i pod kontrolą", s[1].target)}${
-    li(`${rest.min} min`, "Trucht między powtórzeniami", rest.target)}${li(`${s[s.length - 1].min} min`, "Schłodzenie", s[s.length - 1].target)}</ol>`;
+    li(`${rest.min} min`, rest.label, rest.target)}${li(`${s[s.length - 1].min} min`, "Schłodzenie", s[s.length - 1].target)}</ol>`;
 };
 function workoutDialog(d) {
   const w = plannedOn(d), st = statusOf(d);
   dialog({
     title: w.title,
-    body: `<div class="stack"><p class="sub">${DAYS[dow(d)]}, ${fmtDate(d)} · tydzień ${weekOf(d)} z 16</p>
+    body: `<div class="stack"><p class="sub">${DAYS[dow(d)]}, ${fmtDate(d)} · ${phaseText(weekOf(d)).toLowerCase()}</p>
       <div class="row">${statusChip(st)}<span class="chip">${w.importance}</span><span class="chip">Obciążenie ~${num(w.load)}</span><span class="chip">${hm(w.min)}</span></div>
       <p><b>Po co:</b> ${w.purpose.toLowerCase()}.</p>${stepsList(w)}</div>`,
-    actions: [{ label: "Otwórz w planie", run: () => { location.href = `plan.html#${isoOf(monday(d))}`; } }],
+    actions: document.body.dataset.page === "plan" ? [] : [{ label: "Otwórz w planie", run: () => { location.href = `plan.html#${isoOf(monday(d))}`; } }],
   });
 }
 
@@ -597,7 +771,7 @@ function niceTicks(lo, hi, n = 4) {
 /**
  * One chart on one axis, drawn into `host`. A column per index 0..n-1.
  * `right` widens the right margin, where the names of `zones` go.
- *   series: { type: line|bar|ghost|band, name, color, values | lo+hi, dash, area }
+ *   series: { type: line|dots|bar|ghost|band, name, color, values | lo+hi, dash, area }
  * Bars stack; "ghost" is a wide pale bar behind them (what was planned).
  * Charts naming the same `group` share their crosshair.
  */
@@ -615,7 +789,7 @@ function chart(host, o) {
   const ticks = o.ticks || niceTicks(lo, hi, o.height < 130 ? 2 : 4);
   const legend = o.series.filter((s) => s.name && !s.quiet);
 
-  host.innerHTML = `${legend.length > 1 ? `<div class="legend">${legend.map((s) => `<span><i class="${s.type === "line" ? "" : "box"}" style="background:${s.dash ? `repeating-linear-gradient(90deg,${s.color} 0 4px,transparent 4px 7px)` : s.color}"></i>${s.name}</span>`).join("")}</div>` : ""}
+  host.innerHTML = `${legend.length > 1 ? `<div class="legend">${legend.map((s) => `<span><i class="${s.type === "line" ? "" : s.type === "dots" ? "box round" : "box"}" style="background:${s.dash ? `repeating-linear-gradient(90deg,${s.color} 0 4px,transparent 4px 7px)` : s.color}"></i>${s.name}</span>`).join("")}</div>` : ""}
     <div class="plot" tabindex="0" role="img" aria-label="${o.label}. Strzałki w lewo i w prawo odczytują wartości."></div><div class="tbl"></div>`;
   const plot = $(".plot", host), tip = $("#tip");
   const cell = (s, i) => (s.type === "band" ? (s.lo[i] == null ? null : `${fmt(s.lo[i])}–${fmt(s.hi[i])}`) : s.values[i] == null ? null : (s.fmt || fmt)(s.values[i]));
@@ -665,6 +839,8 @@ function chart(host, o) {
         let up = "", down = "";
         q.lo.forEach((v, i) => { if (v == null) return; up += `${up ? "L" : "M"}${x(i)} ${y(q.hi[i])}`; down = `L${x(i)} ${y(v)}` + down; });
         if (up) s += `<path d="${up}${down}Z" fill="${q.color}"/>`;
+      } else if (q.type === "dots") {
+        q.values.forEach((v, i) => { if (v != null) s += `<circle cx="${x(i)}" cy="${y(v)}" r="4" fill="${q.color}" stroke="#fff" stroke-width="1.5"/>`; });
       } else if (q.type === "line") {
         let d = "", pen = false, end = null;
         q.values.forEach((v, i) => { if (v == null) { pen = false; return; } d += `${pen ? "L" : "M"}${x(i).toFixed(1)} ${y(v).toFixed(1)}`; pen = true; end = i; });
@@ -681,7 +857,7 @@ function chart(host, o) {
   function cursor(i) {
     const g = $(".cur", plot);
     if (!g) return;
-    g.innerHTML = i == null ? "" : `<line x1="${x(i)}" x2="${x(i)}" y1="${T}" y2="${H - B}" stroke="#94a3b8"/>${o.series.filter((s) => s.type === "line" && s.values[i] != null).map((s) => `<circle cx="${x(i)}" cy="${y(s.values[i])}" r="4" fill="${s.color}" stroke="#fff" stroke-width="2"/>`).join("")}`;
+    g.innerHTML = i == null ? "" : `<line x1="${x(i)}" x2="${x(i)}" y1="${T}" y2="${H - B}" stroke="#94a3b8"/>${o.series.filter((s) => (s.type === "line" || s.type === "dots") && s.values[i] != null).map((s) => `<circle cx="${x(i)}" cy="${y(s.values[i])}" r="4" fill="${s.color}" stroke="#fff" stroke-width="2"/>`).join("")}`;
   }
   const peers = o.group ? (GROUPS[o.group] = GROUPS[o.group] || []) : [];
   const me = { host, cursor, named, cell };
@@ -715,123 +891,91 @@ function chart(host, o) {
   new ResizeObserver(draw).observe(plot);
   draw();
 }
-const range = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
 /** Month starts for short ranges; every other or third month for long ones. */
 function dayTicks(days) {
   if (days.length <= 62) return days.map((d, i) => [i, fmtShort(d)]).filter(([i]) => dow(days[i]) === 0);
   return days.map((d, i) => [i, d]).filter(([, d]) => parts(d).day === 1).map(([i, d]) => [i, `${MONTHS[parts(d).m].slice(0, 3)}${parts(d).m === 0 ? " " + parts(d).y : ""}`]);
 }
 
-const METHODS = {
-  pyramid: { name: "Piramida", when: "Na start z datą", split: [80, 15, 5], days: "3–6 dni w tygodniu",
-    idea: "Dużo spokojnego biegania, długi bieg co tydzień i jeden lub dwa mocniejsze dni, głównie na progu. Kolejne fazy prowadzą do startu.",
-    plus: "Wybacza opuszczone treningi: większość tygodnia można przesunąć albo pominąć.", minus: "Przy krótkich startach i dużym stażu inne metody mogą dać więcej." },
-  steady: { name: "Stały próg", when: "Między startami, bez daty", split: [75, 25, 0], days: "4–6 dni w tygodniu",
-    idea: "Ten sam tydzień w kółko: dwa lub trzy treningi tuż pod progiem, reszta spokojnie. Bez faz.",
-    plus: "Najprostszy do utrzymania; nie trzeba wybierać celu.", minus: "Nie szykuje formy na konkretny dzień. Popularny, ale słabo zbadany." },
-  base: { name: "Spokojna baza", when: "Po przerwie lub chorobie", split: [100, 0, 0], days: "3–5 dni w tygodniu",
-    idea: "Tylko spokojne biegi pod górną granicą tętna. Raz w miesiącu porównanie tempa przy tym samym tętnie.",
-    plus: "Najmniejsze ryzyko przy powrocie.", minus: "Po kilku tygodniach brakuje mocniejszego bodźca." },
-};
-let method = "pyramid", tab = "plan", asked = true;
-let selected = weekOf(TODAY);
-const wanted = /^#(\d{4}-\d{2}-\d{2})$/.exec(location.hash);
-if (wanted) { const w = weekOf(dn(wanted[1])); if (w >= 1 && w <= 16) selected = w; }
-if (location.hash === "#method") tab = "method";
-// Next week as the app proposes it after the two bad days: no growth.
-const softWeek = planWeek(11, RECIPE[9][0] / RECIPE[10][0]);
-const normalWeek = PLAN[10];
-
-frame(`<div class="head"><div><h1>Plan</h1><p class="sub">Półmaraton, ${fmtDate(RACE_DAY)}</p></div><div class="row">${MOCK_CHIP}${segmented("tab", [["plan", "Plan"], ["method", "Cel i metoda"]], tab)}</div></div><div id="view" class="grid" style="grid-template-columns:minmax(0,1fr)"></div>`);
-
-const weekStart = (w) => PLAN_START + 7 * (w - 1);
-const doneIn = (w) => range(weekStart(w), weekStart(w) + 6).flatMap(activitiesOn).reduce((s, a) => s + a.load, 0);
-
-function planView() {
-  const now = weekOf(TODAY), end = curves(RACE_DAY, RACE_DAY);
-  $("#view").innerHTML = `
-    <div class="grid g4">
-      ${tile("Do startu", `${RACE_DAY - TODAY} dni`, `${DAYS[dow(RACE_DAY)]}, ${fmtDay(RACE_DAY)}`)}
-      ${tile("Cel", "1:45:00", "4:58 /km, realny przy obecnym progu")}
-      ${tile("Teraz", `Tydzień ${now} z 16`, `${phaseOf(now).name}. ${phaseOf(now).about}`)}
-      ${tile("Metoda", METHODS[method].name, '<a href="#method" id="change">Zmień cel lub metodę</a>')}
-    </div>
-    ${asked ? `<div class="banner"><p><b>Propozycja po zeszłym tygodniu.</b> Interwały były skrócone, a rower wypadł. Tydzień 11 mógłby zostać na poziomie tygodnia 10: obciążenie ${num(weekLoad(softWeek))} zamiast ${num(weekLoad(normalWeek))}, krócej na spokojnie, mocne dni bez zmian.</p><button type="button" class="btn small primary" id="yes">Przyjmij</button><button type="button" class="btn small" id="no">Zostaw plan</button></div>` : ""}
-    ${card("Obciążenie tygodni", `<div class="phases">${PHASES.map((p) => `<div class="${phaseOf(selected) === p ? "on" : ""}" style="flex:${p.to - p.from + 1} 1 0;min-width:0" title="${p.name}: ${p.about}">${p.name}</div>`).join("")}</div><div id="load"></div><p class="note" style="margin-top:8px">Wybierz tydzień, żeby zobaczyć jego treningi. Co czwarty tydzień jest lżejszy.</p>`)}
-    <div id="week"></div>
-    ${card("Dokąd prowadzi plan", `<div id="future"></div><p class="sub-title">Forma</p><div id="form"></div><p class="note" style="margin-top:8px">Linia przerywana: jeśli plan zostanie wykonany. Rano w dniu startu: kondycja około ${num(end.fitness[0] - (race().load - end.fitness[0]) / 41)}, forma ${signed(end.form[0])}. Spadek kondycji przed startem jest zamierzony.</p>`)}`;
-  $("#change").addEventListener("click", (e) => { e.preventDefault(); $('[data-seg="tab"] [data-v="method"]').click(); });
-  const answer = (ok) => { asked = false; PLAN[10] = ok ? softWeek : normalWeek; if (ok) selected = 11; planView(); };
-  if (asked) { $("#yes").onclick = () => answer(true); $("#no").onclick = () => answer(false); }
-  loadChart(); weekView();
-
-  const days = range(PLAN_START, RACE_DAY), t = days.indexOf(TODAY), c = curves(PLAN_START, RACE_DAY);
-  const past = (v) => v.map((x, i) => (i < t ? x : null)), next = (v) => v.map((x, i) => (i >= t - 1 ? x : null));
-  const base = { n: days.length, group: "future", x: (i) => fmtDate(days[i]), xTicks: days.map((d, i) => [i, fmtShort(d)]).filter(([i]) => i % 14 === 0) };
-  const marks = [{ i: t, name: "dziś" }, { i: days.length - 1, name: "start" }];
-  const duo = (name, color, v) => [{ type: "line", name, color, values: past(v) }, { type: "line", name: `${name}, prognoza`, color, dash: true, values: next(v) }];
-  chart($("#future"), { ...base, height: 230, top: 18, noX: true, min: 0, marks, label: "Kondycja i zmęczenie do startu", series: [...duo("Kondycja", "#2563eb", c.fitness), ...duo("Zmęczenie", "#d97706", c.fatigue)] });
-  chart($("#form"), { ...base, height: 120, fmt: signed, min: -30, max: 30, ticks: [-20, 0, 20], label: "Forma do startu", series: duo("Forma", "#334155", c.form).map((s) => ({ ...s, quiet: true })) });
-}
-function loadChart() {
-  chart($("#load"), { n: 16, height: 200, xName: "Tydzień", x: (i) => `Tydzień ${i + 1}, od ${fmtDay(weekStart(i + 1))}`, xTicks: range(0, 15).map((i) => [i, `${i + 1}`]), label: "Obciążenie zaplanowane i wykonane", selected: selected - 1,
-    series: [{ type: "ghost", name: "Plan", color: "#cbd5e1", values: PLAN.map(weekLoad) }, { type: "bar", name: "Wykonane", color: "#2563eb", values: range(1, 16).map((w) => (weekStart(w) < TODAY ? doneIn(w) : null)) }],
-    onPick: (i) => { selected = i + 1; $$(".phases div").forEach((el, k) => el.classList.toggle("on", PHASES[k] === phaseOf(selected))); loadChart(); weekView(); } });
-}
-/** What the app would say about a week after a workout is moved by hand. */
-function warnings(w) {
-  const days = PLAN[w - 1], out = [];
-  days.forEach((x, i) => {
-    const y = days[i + 1];
-    if (x && y && (x.hard || x.kind === "long") && (y.hard || y.kind === "long") && y.kind !== "race") out.push(`${x.title} i ${y.title.toLowerCase()} wypadają dzień po dniu (${DAYS_SHORT[i]}, ${DAYS_SHORT[i + 1]}).`);
-  });
-  return out;
-}
-function weekView() {
-  const w = selected, days = PLAN[w - 1], from = weekStart(w), warn = warnings(w);
-  $("#week").innerHTML = card(`Tydzień ${w} · ${phaseOf(w).name} · ${fmtDay(from)} – ${fmtDay(from + 6)}`, `
-    ${warn.length ? `<div class="banner" style="margin-bottom:16px"><p><b>Uwaga:</b> ${warn.join(" ")} Możesz tak zostawić.</p></div>` : ""}
-    <div class="scroll"><table><thead><tr><th>Dzień</th><th>Trening</th><th>Po co</th><th>Waga</th><th class="num">Czas</th><th class="num">Obciążenie</th><th>Stan</th><th>Przenieś na</th></tr></thead><tbody>${days.map((x, i) => {
-    const d = from + i;
-    if (!x) return `<tr><td>${DAYS_SHORT[i]} ${fmtShort(d)}</td><td class="muted" colspan="7">odpoczynek</td></tr>`;
-    const st = statusOf(d), a = activitiesOn(d).find((q) => q.plan);
-    return `<tr class="${d === TODAY ? "on" : ""}"><td>${DAYS_SHORT[i]} ${fmtShort(d)}${d === TODAY ? " <b>dziś</b>" : ""}</td><td><button type="button" class="btn small" data-w="${d}">${x.title}</button></td><td>${x.purpose}</td><td>${x.importance}</td><td class="num">${a ? `${hmShort(a.sec / 60)} z ` : ""}${hmShort(x.min)}</td><td class="num">${a ? `${num(a.load)} z ` : ""}${num(x.load)}</td><td>${a ? `<a href="activity.html#${a.id}">${statusChip(st)}</a>` : statusChip(st)}</td>
-      <td>${d >= TODAY && x.kind !== "race" ? `<select data-move="${i}" aria-label="Przenieś ${x.title}"><option value="">–</option>${range(0, 6).filter((k) => k !== i && from + k >= TODAY && days[k]?.kind !== "race").map((k) => `<option value="${k}">${DAYS[k]}</option>`).join("")}</select>` : ""}</td></tr>`;
-  }).join("")}</tbody></table></div>`, { actions: `<span class="note">Plan ${num(weekLoad(days))}${from < TODAY ? `, wykonano ${num(doneIn(w))}` : ""}</span><button type="button" class="btn small" id="w-prev" aria-label="Poprzedni tydzień"${w > 1 ? "" : " disabled"}>‹</button><button type="button" class="btn small" id="w-next" aria-label="Następny tydzień"${w < 16 ? "" : " disabled"}>›</button>` });
-  $$("[data-w]").forEach((b) => b.addEventListener("click", () => workoutDialog(+b.dataset.w)));
-  $$("[data-move]").forEach((s) => s.addEventListener("change", () => { const i = +s.dataset.move, k = +s.value; [days[i], days[k]] = [days[k], days[i]]; weekView(); }));
-  $("#w-prev").onclick = () => pick(w - 1);
-  $("#w-next").onclick = () => pick(w + 1);
-}
-function pick(w) { selected = w; $$(".phases div").forEach((el, k) => el.classList.toggle("on", PHASES[k] === phaseOf(w))); loadChart(); weekView(); }
-
-const DAY_LIMITS = [0, 60, 60, 60, 45, 90, 150];
-function methodView() {
-  const shade = ["#84b9f3", "#2563eb", "#1e3a5f"], names = ["spokojnie", "umiarkowanie", "mocno"];
-  $("#view").innerHTML = `
-    ${card("1. Cel", `<div class="row" style="gap:16px;align-items:flex-end">
-      <label class="field"><span>Rodzaj</span><select id="goal"><option>Start w zawodach</option><option>Ogólna sprawność</option></select></label>
-      <span class="row race" style="gap:16px"><label class="field"><span>Dystans</span><select><option>5 km</option><option>10 km</option><option selected>Półmaraton</option><option>Maraton</option></select></label>
-      <label class="field"><span>Data</span><input type="date" value="${isoOf(RACE_DAY)}"></label><label class="field"><span>Czas docelowy (opcjonalnie)</span><input value="1:45:00" size="8"></label></span></div>`)}
-    <div><h2 class="sub-title" style="font-size:16px;margin:0 0 12px">2. Metoda</h2><div class="grid g3">${Object.entries(METHODS).map(([k, m]) => `<section class="tile method ${k === method ? "on" : ""}">
-      <div class="row" style="justify-content:space-between"><h3 style="font-size:16px">${m.name}</h3>${k === method ? '<span class="chip both">✓ Wybrana</span>' : k === "pyramid" ? '<span class="chip">Polecana na start</span>' : ""}</div>
+// ---- Shared by several pages ---------------------------------------------
+const PERIODS = [["42", "6 tygodni"], ["91", "3 miesiące"], ["182", "6 miesięcy"], ["364", "Rok"]];
+const INTENSITY = [["#84b9f3", "spokojnie"], ["#2563eb", "umiarkowanie"], ["#1e3a5f", "mocno"]];
+/** The methods side by side. `onPick` runs once the change is confirmed. */
+function methodPicker(host, current, onPick) {
+  host.innerHTML = `<div class="grid g3">${Object.entries(METHODS).map(([k, m]) => `<section class="tile method ${k === current ? "on" : ""}">
+      <div class="row" style="justify-content:space-between"><h3 style="font-size:16px">${m.name}</h3>${k === current ? '<span class="chip both">✓ Wybrana</span>' : k === "pyramid" ? '<span class="chip">Domyślna</span>' : ""}</div>
       <p class="note">${m.when} · ${m.days}</p><p>${m.idea}</p>
-      <div><div class="split" role="img" aria-label="${m.split.map((v, i) => `${names[i]} ${v}%`).join(", ")}">${m.split.map((v, i) => (v ? `<i style="flex:${v};background:${shade[i]}${i ? "" : ";color:#0f172a"}" title="${names[i]} ${v}%">${v >= 15 ? v + "%" : ""}</i>` : "")).join("")}</div>
-      <p class="legend" style="margin:6px 0 0">${m.split.map((v, i) => (v ? `<span><i class="box" style="background:${shade[i]}"></i>${names[i]}${v < 15 ? ` ${v}%` : ""}</span>` : "")).join("")}</p></div>
-      <p><b>Za:</b> ${m.plus}</p><p><b>Przeciw:</b> ${m.minus}</p>${k === method ? "" : `<button type="button" class="btn" data-m="${k}">Wybierz</button>`}</section>`).join("")}</div>
-      <p class="note" style="margin-top:8px">Podział czasu na intensywności jest przybliżony.</p></div>
-    ${card("3. Kiedy możesz trenować", `<div class="row" style="gap:16px;align-items:flex-end">${DAYS.map((d, i) => `<label class="field"><span>${d}</span><select data-day="${i}">${[0, 30, 45, 60, 90, 120, 150, 180].map((m) => `<option value="${m}"${m === DAY_LIMITS[i] ? " selected" : ""}>${m ? `do ${hm(m)}` : "wolne"}</option>`).join("")}</select></label>`).join("")}</div><p class="note" id="days" style="margin-top:12px"></p>`)}
-    <div class="row"><button type="button" class="btn primary" id="build">Przelicz plan</button><span class="note" id="built">Wykonane treningi zostają. Zmienią się tylko tygodnie od następnego.</span></div>`;
-  const count = () => { const n = DAY_LIMITS.filter(Boolean).length; $("#days").textContent = n < 3 ? `${n} dni to za mało na tę metodę: potrzebne są co najmniej trzy.` : `Dni z treningiem: ${n}. Długi bieg trafi na najdłuższy z nich. Pojedynczy tydzień można zmienić osobno.`; $("#build").disabled = n < 3; };
-  $$("[data-day]").forEach((s) => s.addEventListener("change", () => { DAY_LIMITS[+s.dataset.day] = +s.value; count(); }));
-  count();
-  $("#goal").addEventListener("change", (e) => { $(".race").style.display = e.target.selectedIndex ? "none" : ""; });
-  $$("[data-m]").forEach((b) => b.addEventListener("click", () => confirmDialog(`Zmienić metodę na: ${METHODS[b.dataset.m].name}?`, "Tydzień 10 zostaje bez zmian. Od tygodnia 11 plan powstanie na nowo, a historia i kondycja się nie zmienią.", "Zmień metodę", () => { method = b.dataset.m; methodView(); $("#built").textContent = "Metoda zmieniona. W makiecie treningi na wykresie pozostają te same."; })));
-  $("#build").addEventListener("click", () => confirmDialog("Przeliczyć plan?", `Tygodnie 11–16 powstaną na nowo: ${METHODS[method].name}, dni i limity jak wyżej. Start od średniego obciążenia z ostatnich czterech tygodni: ${num(mean([6, 7, 8, 9].map(doneIn)))}.`, "Przelicz", () => { $("#built").textContent = "Przeliczono (makieta: treningi pozostają te same)."; }));
+      <div><div class="split" role="img" aria-label="${m.split.map((v, i) => `${INTENSITY[i][1]} ${v}%`).join(", ")}">${m.split.map((v, i) => (v ? `<i style="flex:${v};background:${INTENSITY[i][0]}${i ? "" : ";color:#0f172a"}" title="${INTENSITY[i][1]} ${v}%">${v >= 15 ? v + "%" : ""}</i>` : "")).join("")}</div>
+      <p class="legend" style="margin:6px 0 0">${m.split.map((v, i) => (v ? `<span><i class="box" style="background:${INTENSITY[i][0]}"></i>${INTENSITY[i][1]}${v < 15 ? ` ${v}%` : ""}</span>` : "")).join("")}</p></div>
+      <p><b>Za:</b> ${m.plus}</p><p><b>Przeciw:</b> ${m.minus}</p>${k === current ? "" : `<button type="button" class="btn" data-m="${k}">Wybierz</button>`}</section>`).join("")}</div>
+    <p class="note" style="margin-top:8px">Podział na intensywności jest przybliżony: w 80/20 liczą się treningi, w pozostałych czas.</p>`;
+  $$("[data-m]", host).forEach((b) => b.addEventListener("click", () => confirmDialog(`Zmienić metodę na: ${METHODS[b.dataset.m].name}?`,
+    `Tydzień ${NOW} zostaje bez zmian. Od tygodnia ${NOW + 1} plan powstanie na nowo, a historia i kondycja się nie zmienią.`, "Zmień metodę", () => onPick(b.dataset.m))));
 }
-const show = () => (tab === "plan" ? planView : methodView)();
-onSegment("tab", (v) => { tab = v; show(); });
-show();
+/** Whole weeks inside the period, the current one included. */
+function weeksOf(days) {
+  const weeks = [];
+  for (let m = monday(days[0] + 6); m <= TODAY; m += 7) weeks.push(m);
+  return { weeks, base: { n: weeks.length, xName: "Tydzień od", x: (i) => `${fmtDay(weeks[i])}${weeks[i] === monday(TODAY) ? " (trwa)" : ""}`,
+    xTicks: weeks.map((m, i) => [i, fmtShort(m)]).filter(([i]) => i % Math.ceil(weeks.length / 7) === 0), height: 210 } };
+}
+
+const today = plannedOn(TODAY), rec = recovery(TODAY), night = healthOn(TODAY), before = healthOn(TODAY - 1);
+const weekDays = range(monday(TODAY), monday(TODAY) + 6);
+const doneLoad = weekDays.flatMap(activitiesOn).reduce((s, a) => s + a.load, 0), planLoad = weekLoad(PLAN[NOW - 1]);
+const lately = curves(TODAY - 8, TODAY - 1), lastOf = (v) => v[v.length - 1];
+const formNow = lastOf(lately.fitness) - lastOf(lately.fatigue);
+const recText = {
+  rhr: (r) => `${num(r.avg)} ud./min, zwykle ${num(r.band[0])}–${num(r.band[1])}`,
+  sleep: (r) => `${hmShort(r.avg)} h, zwykle ${hmShort(r.band[0])}–${hmShort(r.band[1])}`,
+};
+const figure = (label, value, note) => `<div><p class="label">${label}</p><p class="value">${value}</p><p class="note">${note}</p></div>`;
+const since = (v) => `${signed(lastOf(v) - v[0])} od zeszłego tygodnia`;
+
+frame(`
+  <div class="head"><div><h1>Pulpit</h1><p class="sub">${DAYS[dow(TODAY)]}, ${fmtDate(TODAY)}</p></div><span class="note">Garmin: zsynchronizowano o 7:42</span></div>
+  <section class="card today-strip" aria-label="Dziś">
+    <div><p class="label">Dziś w planie</p><p class="value">${today.title}</p>
+      <div class="row" style="margin-top:4px">${sportTag(today.sport)}<span class="chip">${hm(today.min)}</span><span class="chip">${today.segs[0].target}</span></div>
+      <p style="margin-top:8px">Wtorkowy próg przepadł. <a href="plan.html#propozycja">Jest propozycja, żeby zrobić go dziś</a>.</p>
+      <div class="row" style="margin-top:8px"><button type="button" class="btn small" id="details">Szczegóły</button></div></div>
+    <div><p class="label">Regeneracja</p>${rec.map((r) => `<div class="row" style="justify-content:space-between;margin-top:8px"><div><b>${r.name}</b><p class="note">${r.avg == null ? "" : recText[r.key](r)}</p></div>${recoveryChip(r.state)}</div>`).join("")}
+      <p class="note" style="margin-top:8px">Według Garmina: Body Battery rano ${night.battery}, stres wczoraj ${before.stress}. <a href="health.html">Zdrowie</a></p></div>
+    <div><p class="label">Ten tydzień</p><p class="value">${num(doneLoad)} <span class="note">z ${num(planLoad)} obciążenia</span></p>
+      <div class="meter" style="margin:6px 0"><i style="width:${(100 * doneLoad) / planLoad}%"></i></div>
+      <p class="note">${phaseText(NOW)}. Cel: ogólna sprawność. <a href="plan.html">Plan</a></p></div>
+  </section>
+  ${card("Kondycja, zmęczenie, forma", `<div class="numbers">
+      ${figure("Kondycja", num(lastOf(lately.fitness)), since(lately.fitness))}
+      ${figure("Zmęczenie", num(lastOf(lately.fatigue)), since(lately.fatigue))}
+      ${figure("Forma dziś rano", signed(formNow), "kondycja minus zmęczenie")}</div>
+    <div id="fit"></div><p class="sub-title">Forma</p><div id="form"></div>
+    <p class="note" style="margin-top:8px">Kondycja mówi, ile trenujesz, a nie jak szybko biegasz; to drugie pokazują <a href="progress.html">Postępy</a>. Kliknij dzień, żeby zobaczyć jego aktywności w kalendarzu.</p>`, { actions: segmented("range", PERIODS, "182") })}
+  ${card("Godziny w tygodniu według sportu", '<div id="volume"></div>')}
+  ${card("Ostatnie aktywności", `<div class="rows"><table><thead><tr><th>Dzień</th><th>Aktywność</th><th>Sport</th><th class="num">Czas</th><th class="num">Dystans</th><th class="num">Śr. tętno</th><th class="num">Obciążenie</th><th>Plan</th><th>Źródło</th></tr></thead><tbody>
+    ${ACTIVITIES.slice(-6).reverse().map((a) => `<tr data-go="activity.html#${a.id}"><td>${DAYS_SHORT[dow(a.day)]} ${fmtShort(a.day)}</td><td><a href="activity.html#${a.id}">${a.title}</a></td><td>${sportTag(a.sport)}</td><td class="num">${clock(a.sec)}</td><td class="num">${a.dist ? km(a.dist) : ""}</td><td class="num" data-l="Tętno">${a.avgHr ?? "–"}</td><td class="num" data-l="Obciążenie">${loadText(a)}</td><td>${statusChip(a.status)}</td><td>${sourceChip(a)}</td></tr>`).join("")}
+  </tbody></table></div><p class="note" style="margin-top:12px">~ oznacza obciążenie szacowane, nie policzone z tętna.</p>`, { actions: '<a href="calendar.html">Kalendarz</a>' })}`);
+
+$("#details").addEventListener("click", () => workoutDialog(TODAY));
+
+function trends(length) {
+  const days = range(TODAY - length + 1, TODAY);
+  const base = { n: days.length, x: (i) => fmtDate(days[i]), xTicks: dayTicks(days), group: "fit", onPick: (i) => { location.href = `calendar.html#week=${isoOf(monday(days[i]))}`; } };
+  // Today has a morning's form already, but no load yet.
+  const c = curves(days[0], TODAY - 1);
+  c.form.push(formNow);
+  const start = days.indexOf(PLAN_START), marks = start > 0 ? [{ i: start, name: "początek planu" }] : [];
+  chart($("#fit"), { ...base, height: 250, min: 0, noX: true, marks, label: "Kondycja i zmęczenie", series: [
+    { type: "line", name: "Kondycja (42 dni)", color: "#2563eb", values: c.fitness, dotEnd: true },
+    { type: "line", name: "Zmęczenie (7 dni)", color: "#d97706", values: c.fatigue, dotEnd: true }] });
+  chart($("#form"), { ...base, height: 120, label: "Forma", fmt: signed, series: [{ type: "line", name: "Forma", color: "#334155", values: c.form, dotEnd: true }], ticks: [-20, 0, 20], min: -26, max: 26 });
+  const { weeks, base: weekly } = weeksOf(days);
+  const hours = (m, sport) => range(m, m + 6).flatMap(activitiesOn).filter((a) => a.sport === sport).reduce((t, a) => t + a.sec / 3600, 0);
+  chart($("#volume"), { ...weekly, label: "Godziny w tygodniu według sportu", fmt: (v) => num(v, 1) + " h", tickFmt: (v) => num(v, v % 1 ? 1 : 0) + " h",
+    series: Object.entries(SPORTS).map(([k, s]) => ({ type: "bar", name: s.name, color: s.color, values: weeks.map((m) => hours(m, k)) })) });
+}
+trends(182);
+onSegment("range", (v) => trends(+v));
 </script>
 </body>
 </html>

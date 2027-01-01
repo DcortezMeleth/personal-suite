@@ -1,0 +1,17 @@
+load("@bazel_skylib//rules:build_test.bzl", "build_test")
+
+# The generated pages are committed, because Vite's dev server reads them from
+# the frontend's public/. This fails when they no longer match src/, or when
+# one of them would fetch something.
+genrule(
+    name = "check",
+    srcs = ["//services/cHART/frontend:mockups"] + glob(["src/**"]),
+    outs = ["checked.txt"],
+    cmd = "python3 $(location build.py) --check > $@",
+    tools = ["build.py"],
+)
+
+build_test(
+    name = "mockups_test",
+    targets = [":check"],
+)

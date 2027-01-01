@@ -50,15 +50,17 @@ function onSegment(name, fn) {
 function frame(html) {
   const here = document.body.dataset.page;
   const link = (page, text) => `<li><a href="${page}.html"${page === here ? ' aria-current="page"' : ""}>${text}</a></li>`;
+  // From a file there is no app to go back to.
+  const back = location.protocol === "file:" ? "" : '<a href="/makiety">Wszystkie makiety</a>';
   document.body.innerHTML = `
     <nav class="nav"><span class="app">cHART</span>
-      <div><h2>Trening</h2><ul>${link("dashboard", "Pulpit")}${link("calendar", "Kalendarz")}${link("activity", "Aktywności")}${link("plan", "Plan")}</ul></div>
+      <div><h2>Trening</h2><ul>${link("today", "Dziś")}${link("dashboard", "Pulpit")}${link("calendar", "Kalendarz")}${link("activity", "Aktywności")}${link("plan", "Plan")}</ul></div>
+      <div><h2>Postęp i zdrowie</h2><ul>${link("progress", "Postępy")}${link("health", "Zdrowie")}</ul></div>
       <div><h2>Aplikacja</h2><ul>${link("settings", "Ustawienia")}</ul></div>
       <ul class="foot"><li class="other" title="Poza makietą">delFIN</li><li class="other" title="Poza makietą">belFER</li></ul>
-    </nav><main></main><div id="tip" role="status"></div>`;
+    </nav><div class="page"><p class="mockbar"><b>Makieta.</b> Wszystkie dane są zmyślone i nic się nie zapisuje. ${back}</p><main></main></div><div id="tip" role="status"></div>`;
   $("main").innerHTML = html;
 }
-const MOCK_CHIP = '<span class="chip mock">Makieta · dane zmyślone</span>';
 
 /** Rows that lead somewhere: by mouse anywhere, by keyboard on their link. */
 document.addEventListener("click", (e) => {
@@ -99,16 +101,16 @@ const stepsList = (w) => {
   if (!w.reps) return `<ol class="steps">${w.segs.map((s) => li(`${s.min} min`, s.label, s.target)).join("")}</ol>`;
   const [n, m] = w.reps, s = w.segs, rest = s[2];
   return `<ol class="steps">${li(`${s[0].min} min`, s[0].label, s[0].target)}${li(`${n} × ${m} min`, w.kind === "intervals" ? "Mocno" : "Równo i pod kontrolą", s[1].target)}${
-    li(`${rest.min} min`, "Trucht między powtórzeniami", rest.target)}${li(`${s[s.length - 1].min} min`, "Schłodzenie", s[s.length - 1].target)}</ol>`;
+    li(`${rest.min} min`, rest.label, rest.target)}${li(`${s[s.length - 1].min} min`, "Schłodzenie", s[s.length - 1].target)}</ol>`;
 };
 function workoutDialog(d) {
   const w = plannedOn(d), st = statusOf(d);
   dialog({
     title: w.title,
-    body: `<div class="stack"><p class="sub">${DAYS[dow(d)]}, ${fmtDate(d)} · tydzień ${weekOf(d)} z 16</p>
+    body: `<div class="stack"><p class="sub">${DAYS[dow(d)]}, ${fmtDate(d)} · ${phaseText(weekOf(d)).toLowerCase()}</p>
       <div class="row">${statusChip(st)}<span class="chip">${w.importance}</span><span class="chip">Obciążenie ~${num(w.load)}</span><span class="chip">${hm(w.min)}</span></div>
       <p><b>Po co:</b> ${w.purpose.toLowerCase()}.</p>${stepsList(w)}</div>`,
-    actions: [{ label: "Otwórz w planie", run: () => { location.href = `plan.html#${isoOf(monday(d))}`; } }],
+    actions: document.body.dataset.page === "plan" ? [] : [{ label: "Otwórz w planie", run: () => { location.href = `plan.html#${isoOf(monday(d))}`; } }],
   });
 }
 
@@ -124,7 +126,7 @@ function niceTicks(lo, hi, n = 4) {
 /**
  * One chart on one axis, drawn into `host`. A column per index 0..n-1.
  * `right` widens the right margin, where the names of `zones` go.
- *   series: { type: line|bar|ghost|band, name, color, values | lo+hi, dash, area }
+ *   series: { type: line|dots|bar|ghost|band, name, color, values | lo+hi, dash, area }
  * Bars stack; "ghost" is a wide pale bar behind them (what was planned).
  * Charts naming the same `group` share their crosshair.
  */
@@ -142,7 +144,7 @@ function chart(host, o) {
   const ticks = o.ticks || niceTicks(lo, hi, o.height < 130 ? 2 : 4);
   const legend = o.series.filter((s) => s.name && !s.quiet);
 
-  host.innerHTML = `${legend.length > 1 ? `<div class="legend">${legend.map((s) => `<span><i class="${s.type === "line" ? "" : "box"}" style="background:${s.dash ? `repeating-linear-gradient(90deg,${s.color} 0 4px,transparent 4px 7px)` : s.color}"></i>${s.name}</span>`).join("")}</div>` : ""}
+  host.innerHTML = `${legend.length > 1 ? `<div class="legend">${legend.map((s) => `<span><i class="${s.type === "line" ? "" : s.type === "dots" ? "box round" : "box"}" style="background:${s.dash ? `repeating-linear-gradient(90deg,${s.color} 0 4px,transparent 4px 7px)` : s.color}"></i>${s.name}</span>`).join("")}</div>` : ""}
     <div class="plot" tabindex="0" role="img" aria-label="${o.label}. Strzałki w lewo i w prawo odczytują wartości."></div><div class="tbl"></div>`;
   const plot = $(".plot", host), tip = $("#tip");
   const cell = (s, i) => (s.type === "band" ? (s.lo[i] == null ? null : `${fmt(s.lo[i])}–${fmt(s.hi[i])}`) : s.values[i] == null ? null : (s.fmt || fmt)(s.values[i]));
@@ -192,6 +194,8 @@ function chart(host, o) {
         let up = "", down = "";
         q.lo.forEach((v, i) => { if (v == null) return; up += `${up ? "L" : "M"}${x(i)} ${y(q.hi[i])}`; down = `L${x(i)} ${y(v)}` + down; });
         if (up) s += `<path d="${up}${down}Z" fill="${q.color}"/>`;
+      } else if (q.type === "dots") {
+        q.values.forEach((v, i) => { if (v != null) s += `<circle cx="${x(i)}" cy="${y(v)}" r="4" fill="${q.color}" stroke="#fff" stroke-width="1.5"/>`; });
       } else if (q.type === "line") {
         let d = "", pen = false, end = null;
         q.values.forEach((v, i) => { if (v == null) { pen = false; return; } d += `${pen ? "L" : "M"}${x(i).toFixed(1)} ${y(v).toFixed(1)}`; pen = true; end = i; });
@@ -208,7 +212,7 @@ function chart(host, o) {
   function cursor(i) {
     const g = $(".cur", plot);
     if (!g) return;
-    g.innerHTML = i == null ? "" : `<line x1="${x(i)}" x2="${x(i)}" y1="${T}" y2="${H - B}" stroke="#94a3b8"/>${o.series.filter((s) => s.type === "line" && s.values[i] != null).map((s) => `<circle cx="${x(i)}" cy="${y(s.values[i])}" r="4" fill="${s.color}" stroke="#fff" stroke-width="2"/>`).join("")}`;
+    g.innerHTML = i == null ? "" : `<line x1="${x(i)}" x2="${x(i)}" y1="${T}" y2="${H - B}" stroke="#94a3b8"/>${o.series.filter((s) => (s.type === "line" || s.type === "dots") && s.values[i] != null).map((s) => `<circle cx="${x(i)}" cy="${y(s.values[i])}" r="4" fill="${s.color}" stroke="#fff" stroke-width="2"/>`).join("")}`;
   }
   const peers = o.group ? (GROUPS[o.group] = GROUPS[o.group] || []) : [];
   const me = { host, cursor, named, cell };
@@ -242,9 +246,31 @@ function chart(host, o) {
   new ResizeObserver(draw).observe(plot);
   draw();
 }
-const range = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
 /** Month starts for short ranges; every other or third month for long ones. */
 function dayTicks(days) {
   if (days.length <= 62) return days.map((d, i) => [i, fmtShort(d)]).filter(([i]) => dow(days[i]) === 0);
   return days.map((d, i) => [i, d]).filter(([, d]) => parts(d).day === 1).map(([i, d]) => [i, `${MONTHS[parts(d).m].slice(0, 3)}${parts(d).m === 0 ? " " + parts(d).y : ""}`]);
+}
+
+// ---- Shared by several pages ---------------------------------------------
+const PERIODS = [["42", "6 tygodni"], ["91", "3 miesiące"], ["182", "6 miesięcy"], ["364", "Rok"]];
+const INTENSITY = [["#84b9f3", "spokojnie"], ["#2563eb", "umiarkowanie"], ["#1e3a5f", "mocno"]];
+/** The methods side by side. `onPick` runs once the change is confirmed. */
+function methodPicker(host, current, onPick) {
+  host.innerHTML = `<div class="grid g3">${Object.entries(METHODS).map(([k, m]) => `<section class="tile method ${k === current ? "on" : ""}">
+      <div class="row" style="justify-content:space-between"><h3 style="font-size:16px">${m.name}</h3>${k === current ? '<span class="chip both">✓ Wybrana</span>' : k === "pyramid" ? '<span class="chip">Domyślna</span>' : ""}</div>
+      <p class="note">${m.when} · ${m.days}</p><p>${m.idea}</p>
+      <div><div class="split" role="img" aria-label="${m.split.map((v, i) => `${INTENSITY[i][1]} ${v}%`).join(", ")}">${m.split.map((v, i) => (v ? `<i style="flex:${v};background:${INTENSITY[i][0]}${i ? "" : ";color:#0f172a"}" title="${INTENSITY[i][1]} ${v}%">${v >= 15 ? v + "%" : ""}</i>` : "")).join("")}</div>
+      <p class="legend" style="margin:6px 0 0">${m.split.map((v, i) => (v ? `<span><i class="box" style="background:${INTENSITY[i][0]}"></i>${INTENSITY[i][1]}${v < 15 ? ` ${v}%` : ""}</span>` : "")).join("")}</p></div>
+      <p><b>Za:</b> ${m.plus}</p><p><b>Przeciw:</b> ${m.minus}</p>${k === current ? "" : `<button type="button" class="btn" data-m="${k}">Wybierz</button>`}</section>`).join("")}</div>
+    <p class="note" style="margin-top:8px">Podział na intensywności jest przybliżony: w 80/20 liczą się treningi, w pozostałych czas.</p>`;
+  $$("[data-m]", host).forEach((b) => b.addEventListener("click", () => confirmDialog(`Zmienić metodę na: ${METHODS[b.dataset.m].name}?`,
+    `Tydzień ${NOW} zostaje bez zmian. Od tygodnia ${NOW + 1} plan powstanie na nowo, a historia i kondycja się nie zmienią.`, "Zmień metodę", () => onPick(b.dataset.m))));
+}
+/** Whole weeks inside the period, the current one included. */
+function weeksOf(days) {
+  const weeks = [];
+  for (let m = monday(days[0] + 6); m <= TODAY; m += 7) weeks.push(m);
+  return { weeks, base: { n: weeks.length, xName: "Tydzień od", x: (i) => `${fmtDay(weeks[i])}${weeks[i] === monday(TODAY) ? " (trwa)" : ""}`,
+    xTicks: weeks.map((m, i) => [i, fmtShort(m)]).filter(([i]) => i % Math.ceil(weeks.length / 7) === 0), height: 210 } };
 }
