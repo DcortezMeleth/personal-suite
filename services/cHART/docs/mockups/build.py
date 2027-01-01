@@ -9,6 +9,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 SRC = HERE / "src"
 PAGES = {
+    "today": "Dziś",
     "dashboard": "Pulpit",
     "calendar": "Kalendarz",
     "activity": "Aktywność",

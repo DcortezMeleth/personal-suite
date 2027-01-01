@@ -179,12 +179,41 @@ dt { color: var(--n-500); } dd { margin: 0; text-align: right; font-weight: 500;
   body { flex-direction: column; }
   .nav { position: static; width: 100%; height: auto; flex-direction: row; gap: 4px; align-items: center; padding: 8px; }
   .nav h2, .nav .foot { display: none; }
+  .nav { overflow-x: auto; }
   .nav ul { display: flex; }
   main { padding: 16px; }
   .g2 { grid-template-columns: minmax(0, 1fr); }
   .week { grid-template-columns: 1fr; min-width: 0; }
   .week > div { border-right: 0; border-bottom: 1px solid var(--n-200); }
 }
+
+/* Today: drawn for a phone first, two columns when there is room */
+.today-page { display: flex; flex-direction: column; gap: 16px; max-width: 1040px; }
+.today-cols, .today-col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.today-page h3 { margin-bottom: 4px; font-size: 14px; font-weight: 600; color: var(--n-700); }
+.today-page fieldset { min-width: 0; margin: 0; border: 0; padding: 0; }
+.today-page fieldset + fieldset { margin-top: 16px; }
+.today-page legend { padding: 0 0 6px; font-weight: 600; }
+.today-page legend small { font-weight: 400; color: var(--n-500); }
+.today-page .btn:not(.small) { min-height: 44px; }
+.wide { width: 100%; font-size: 16px; }
+.picks { display: flex; flex-wrap: wrap; gap: 8px; }
+.picks button, .situations button, .other-way { min-height: 44px; border: 1px solid var(--n-300); border-radius: 8px; background: #fff; padding: 8px 14px; cursor: pointer; }
+.picks button[aria-pressed=true], .situations button[aria-pressed=true] { border-color: var(--primary-600); background: var(--primary-600); color: #fff; font-weight: 500; }
+.situations { display: flex; flex-direction: column; gap: 8px; }
+.situations button, .other-way { width: 100%; text-align: left; }
+.other-way { margin-top: 8px; }
+.other-way span { display: block; font-size: 12px; color: var(--n-500); }
+.answer { border: 2px solid var(--primary-500); scroll-margin-top: 12px; }
+#answer { scroll-margin-top: 12px; }
+.answer.none { border-color: var(--n-300); }
+.why { list-style: disc; padding-left: 18px; }
+.why li + li { margin-top: 4px; }
+.why small { color: var(--n-500); }
+.wx-now { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+.wx-now b { font-size: 20px; }
+.wx-hours th, .wx-hours td { padding: 4px 8px 4px 0; }
+@media (min-width: 1000px) { .today-cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; } }
 </style>
 </head>
 <body data-page="activity">
@@ -525,7 +554,7 @@ function frame(html) {
   const link = (page, text) => `<li><a href="${page}.html"${page === here ? ' aria-current="page"' : ""}>${text}</a></li>`;
   document.body.innerHTML = `
     <nav class="nav"><span class="app">cHART</span>
-      <div><h2>Trening</h2><ul>${link("dashboard", "Pulpit")}${link("calendar", "Kalendarz")}${link("activity", "Aktywności")}${link("plan", "Plan")}</ul></div>
+      <div><h2>Trening</h2><ul>${link("today", "Dziś")}${link("dashboard", "Pulpit")}${link("calendar", "Kalendarz")}${link("activity", "Aktywności")}${link("plan", "Plan")}</ul></div>
       <div><h2>Aplikacja</h2><ul>${link("settings", "Ustawienia")}</ul></div>
       <ul class="foot"><li class="other" title="Poza makietą">delFIN</li><li class="other" title="Poza makietą">belFER</li></ul>
     </nav><main></main><div id="tip" role="status"></div>`;
