@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { AlertBanner, DataCard } from "@delfin/ui";
+import { AlertBanner, ApiError, DataCard } from "@delfin/ui";
 import { api, type Status } from "../api/client";
 
 /**
@@ -14,7 +14,8 @@ export function DashboardPage() {
     api
       .status()
       .then(setStatus)
-      .catch((err) => setError(err instanceof Error ? err.message : String(err)));
+      // Without an answer the message is the browser's own, in its language.
+      .catch((err) => setError(err instanceof ApiError ? err.message : "Serwer nie odpowiada."));
   }, []);
 
   return (
