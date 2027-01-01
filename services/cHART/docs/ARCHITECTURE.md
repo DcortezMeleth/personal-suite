@@ -701,13 +701,16 @@ Decision: [0005](decisions/0005-metrics-are-derived-and-replaceable.md).
 flowchart LR
   A[activity + streams] --> L
   S[zones and thresholds<br/>valid on that date] --> L
-  L["LoadMethod<br/>(issue #7 picks it)"] --> T[(activity_load<br/>method, version, value, basis)]
+  L["LoadMethod<br/>(METRICS §2.3)"] --> T[(activity_load<br/>method, version, value, basis)]
   T --> D[load per day]
   D --> F["FitnessModel<br/>fold over days"]
   F --> C[fitness, fatigue, form]
   P[planned workouts] -. later: projection .-> D
 ```
 
+- **The calculations are pure code** in the package `hart.metrics`:
+  `BanisterLoad` is the first `LoadMethod`, `AverageLoadModel` the first
+  `FitnessModel`. Time in zones and the long-run check stand beside them.
 - **Load per activity is computed in the backend and stored**, with the name
   and version of the method. It needs the streams, so it is too slow to do on
   every page view.

@@ -4,8 +4,10 @@ How training load, fitness, recovery and VO₂max are measured, how far each
 number can be trusted, and which ones cHART should compute itself. Written
 2026-12-31 for issue #7; [PLANNING.md](PLANNING.md) is the other half.
 
-This is research for the owner to decide from. Nothing here is built, and
-nothing here is medical advice. All example numbers are invented.
+This is research for the owner to decide from, and nothing here is medical
+advice. The load, zones, curves and long-run warning it recommends are built
+in the backend's `hart.metrics` package; the rest is not. All example numbers
+are invented.
 
 `Qn` refers to the owner's questions in `OPEN_ITEMS.md`. Brought in line with
 the answers of 2027-01-01: every sport counts towards fitness, running and
@@ -278,6 +280,10 @@ run much longer than recent ones**.
 It is one observational study, so it shows an association. But it is large,
 on this kind of watch, and easy to compute and explain: *"this run is 25%
 longer than any in the last 30 days"*. That is the warning UC-20 needs.
+
+Runs are compared by distance, or all by time if one of them has no distance.
+The 30 days are those before the run's own day. Without a run in them there is
+nothing to compare with, and the answer says so.
 
 ### 4.3 Monotony and strain
 
