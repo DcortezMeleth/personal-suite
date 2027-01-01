@@ -136,6 +136,9 @@ headless screenshot of the page you changed and look at it:
 ```
 
 The screenshot shows real data: look at it, **never attach or upload it**.
+**Not for cHART once its database holds real health data**: then take no
+screenshot at all. Verify with tests on invented data, and say so in the PR
+(`run-app`, *cHART notes*).
 Stop the processes you started, by PID.
 
 ## 5. Hand back

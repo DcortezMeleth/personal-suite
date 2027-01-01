@@ -54,7 +54,7 @@ keeping data over seven days, analysing it and combining it with other data
 *Is there anything on Strava that is not in Garmin?* If not, C is enough.
 
 ~~**Q1. Name and address?**~~ **Settled 2027-01-01 by the owner:** the app is
-cHART (*chart*, a greyhound; HART, grit), at `trening.lab.piernik.dev`.
+cHART (*chart*, a greyhound; HART, grit), at `chart.lab.piernik.dev`.
 
 **Q10. Interface language?** *(blocks step 0.3)*
 - **A. Polish**, like belFER.

@@ -1,7 +1,8 @@
 # cHART
 
 The suite's fitness app (slot 2): activities, sleep, steps and heart rate in
-one place, and help with planning training. One user, the owner.
+one place, and help with planning training. One user, the owner. The interface
+is in Polish; code and docs are in English.
 
 So far it is a skeleton: the suite's layout with empty pages, `/health`, and
 `GET /api/status`, a placeholder that reads the one row of `app_state`.

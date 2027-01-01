@@ -11,7 +11,7 @@ export function EmptyPage({ title, purpose }: EmptyPageProps) {
   return (
     <DataCard title={title}>
       <p className="text-neutral-700">{purpose}</p>
-      <p className="mt-2 text-sm text-neutral-500">Nothing here yet.</p>
+      <p className="mt-2 text-sm text-neutral-500">Jeszcze nic tu nie ma.</p>
     </DataCard>
   );
 }
