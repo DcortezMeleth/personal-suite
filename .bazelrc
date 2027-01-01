@@ -12,6 +12,11 @@ build --java_language_version=25
 # TASTy metadata, causing AssertionErrors in the dotty compiler.
 build --nojava_header_compilation
 
+# Download protobuf's released compiler (checksummed in the protobuf module)
+# instead of building it from some 600 C++ files. The Scala rules need it for
+# their compiler worker, so every cold build did.
+common --@protobuf//bazel/toolchains:prefer_prebuilt_protoc
+
 # Show errors in tests
 test --test_output=errors
 

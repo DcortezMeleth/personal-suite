@@ -24,6 +24,11 @@ register_toolchains("//platforms:temurin_in_image_toolchain")
 bazel_dep(name = "rules_scala", version = "7.4.1")
 bazel_dep(name = "rules_jvm_external", version = "7.3")
 
+# Nothing here uses protobuf directly; rules_scala's compiler worker does.
+# Named so .bazelrc can set its prefer_prebuilt_protoc flag. The version is
+# the one the module graph already resolves to.
+bazel_dep(name = "protobuf", version = "33.4")
+
 scala_config = use_extension(
     "@rules_scala//scala/extensions:config.bzl",
     "scala_config",

@@ -18,7 +18,8 @@
 | bazel_skylib | Common Bazel utilities |
 | rules_pkg | Packaging |
 
-`.bazelrc` enables bzlmod, sets JVM 25, disables Java header compilation.
+`.bazelrc` enables bzlmod, sets JVM 25, disables Java header compilation,
+and has protobuf's compiler downloaded rather than built from C++.
 
 ---
 
