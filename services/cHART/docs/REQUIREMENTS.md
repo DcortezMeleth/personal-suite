@@ -317,12 +317,13 @@ and workouts recorded without the watch.
 
 ### 5.3 Open-Meteo: the weather
 
-Needed only by the assistant and the Today page. [Open-Meteo](https://open-meteo.com/en/terms)
+Needed by the dashboard, the assistant and the Today page. [Open-Meteo](https://open-meteo.com/en/terms)
 is free for non-commercial use without a key, under 10,000 calls a day, and its
 data is CC BY 4.0, so the app names the source. Its server logs may hold
 coordinates and are deleted after 90 days, by its own account. cHART therefore
-sends rounded coordinates of the town and nothing else. When it does not
-answer, everything but the weather works.
+sends rounded coordinates of the town and nothing else, except when the owner
+looks the town up in Settings: the name typed there goes to Open-Meteo's
+search for places. When it does not answer, everything but the weather works.
 
 ---
 
@@ -332,8 +333,8 @@ Health data is treated like delFIN's finance data.
 
 - It stays on the home lab: no analytics, and no sending to an outside AI
   model (Q19). The sources are only read from.
-- The one other service is Open-Meteo, which gets the town's rounded
-  coordinates and no health data (§5.3).
+- The one other service is Open-Meteo, which gets the town's name when it is
+  looked up, its rounded coordinates after that, and no health data (§5.3).
 - Routes show where the owner lives. Drawing them on a map from an outside
   tile server would reveal them, so there is no map at first (Q17).
 - API keys and tokens live in `infra/.env`, never in git, never in logs, and

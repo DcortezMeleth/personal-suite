@@ -155,8 +155,13 @@ service, not part of an app's lifecycle.
 ## cHART notes
 
 - **The interface is Polish.** A skeleton so far: Pulpit says hello and shows
-  when the database was set up, which it reads from the backend; Kalendarz,
-  Aktywności, Plan and Ustawienia are empty on purpose.
+  when the database was set up, which it reads from the backend, and the
+  weather; Ustawienia picks the town for it; Kalendarz, Aktywności and Plan
+  are empty on purpose.
+- **With a town set, Pulpit calls the real Open-Meteo**, at most once an hour
+  while it answers. To see it fail, start the backend with
+  `CHART_OPEN_METEO_FORECAST_URL=http://localhost:1/x`. In a smoke test pick a
+  large city, never the owner's town, and remove it afterwards.
 - Smoke endpoint: `/api/status`. It reads the database, `/health` does not.
 - **Never screenshot real health data**, not even to keep on the laptop
   (services/cHART/docs/README.md). Screenshot cHART only while its database
